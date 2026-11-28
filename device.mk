@@ -53,7 +53,9 @@ PRODUCT_PACKAGES += \
     init.device.rc \
     rild.rc \
     init.hisi.odm.rc \
+    init.hisi.usb.rc \
     android.hardware.keymaster@3.0-service.ppa.rc \
+    android.hardware.gatekeeper@1.0-service.ppa.rc \
     ppa_dfxlog.rc \
     ppa_dfxlog.sh \
     init.odm.rc
@@ -91,7 +93,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     Aperture
 
-# DRM & Security (OSS wrappers loading Kirin TEE libs)
+# DRM & Security (stock tee clients, aosp passthrough impls)
 PRODUCT_PACKAGES += \
     android.hardware.drm-service.clearkey \
     android.hardware.gatekeeper@1.0-service \

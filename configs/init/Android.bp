@@ -136,3 +136,17 @@ prebuilt_etc {
     sub_dir: "init",
     vendor: true,
 }
+
+prebuilt_etc {
+    name: "init.hisi.usb.rc",
+    src: "init.hisi.usb.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "android.hardware.gatekeeper@1.0-service.ppa.rc",
+    src: "android.hardware.gatekeeper@1.0-service.ppa.rc",
+    device_specific: true,
+    sub_dir: "init",
+}
