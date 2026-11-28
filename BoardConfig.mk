@@ -36,6 +36,10 @@ TARGET_USES_VULKAN := false
 $(call soong_config_set_bool,libion,legacy_impl,true)
 $(call soong_config_set_bool,libui,legacy_gralloc,true)
 
+# Health (no Qualcomm charging_enabled sysfs on Kirin 710A; avoid infinite probe loop)
+$(call soong_config_set_bool,lineage_health,charging_control_supports_toggle,false)
+$(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,false)
+
 # Kernel
 TARGET_KERNEL_SOURCE := kernel/huawei/kirin710
 TARGET_KERNEL_CONFIG := ppa_lx2_defconfig
