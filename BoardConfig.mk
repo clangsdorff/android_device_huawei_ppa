@@ -32,8 +32,9 @@ BOARD_HAVE_BLUETOOTH := true
 TARGET_SCREEN_DENSITY := 480
 TARGET_USES_VULKAN := false
 
-# Legacy ION (4.14 kernel exposes /dev/ion)
+# Legacy ION & Gralloc 2.x (4.14 kernel / Android 10 vendor)
 $(call soong_config_set_bool,libion,legacy_impl,true)
+$(call soong_config_set_bool,libui,legacy_gralloc,true)
 
 # Kernel
 TARGET_KERNEL_SOURCE := kernel/huawei/kirin710
