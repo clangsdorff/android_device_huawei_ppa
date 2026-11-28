@@ -241,6 +241,7 @@ service hwemerffu /vendor/bin/hwemerffu
 
 service oeminfo_nvm /vendor/bin/oeminfo_nvm_server
     class core
+    user root
     group system readproc root
     critical
     ioprio rt 4
