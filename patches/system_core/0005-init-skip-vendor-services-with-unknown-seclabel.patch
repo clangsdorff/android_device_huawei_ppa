@@ -1,0 +1,36 @@
+From 9f3ff6047e6dff53b3f70a55d118e1945b2d9422 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Mon, 23 Nov 2026 19:53:39 +0300
+Subject: [PATCH 5/6] init: skip vendor services with unknown seclabel
+
+vendor and odm rc services on gsi (such as xiaomi poweroffm64) can
+specify selinux domains absent from the gsi sepolicy, causing
+setexeccon() to fail with einval and plog(fatal) to abort with a
+tombstone on every boot.
+
+when setexeccon() fails with einval for a service defined under /vendor/
+or /odm/, log an error and exit cleanly instead of aborting.
+---
+ init/service.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/init/service.cpp b/init/service.cpp
+index f7053618a..05d4a6d36 100644
+--- a/init/service.cpp
++++ b/init/service.cpp
+@@ -264,6 +264,12 @@ void Service::SetProcessAttributesAndCaps(InterprocessFifo setsid_finished) {
+ 
+     if (!seclabel_.empty()) {
+         if (setexeccon(seclabel_.c_str()) < 0) {
++            if (errno == EINVAL &&
++                (filename_.starts_with("/vendor/") || filename_.starts_with("/odm/"))) {
++                PLOG(ERROR) << "cannot setexeccon('" << seclabel_ << "') for " << name_
++                            << ", skipping";
++                _exit(127);
++            }
+             PLOG(FATAL) << "cannot setexeccon('" << seclabel_ << "') for " << name_;
+         }
+     }
+-- 
+2.43.0
+
