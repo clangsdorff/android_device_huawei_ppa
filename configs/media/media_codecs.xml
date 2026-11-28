@@ -152,7 +152,4 @@
             <Limit name="performance-point-1280x720" value="120" />
         </MediaCodec>
     </Encoders>
-
-    <Include href="media_codecs_c2_audio.xml" />
-    <Include href="media_codecs_sw.xml" />
 </MediaCodecs>
