@@ -1,0 +1,4 @@
+allow hal_keymaster_default tee_device:chr_file rw_file_perms;
+allow hal_keymaster_default ion_device:chr_file rw_file_perms;
+allow hal_keymaster_default hal_libteec_hwservice:hwservice_manager find;
+binder_call(hal_keymaster_default, tee)

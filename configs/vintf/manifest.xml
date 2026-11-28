@@ -1,0 +1,184 @@
+<manifest version="8.0" type="device" target-level="7">
+    <hal format="hidl">
+        <name>android.hardware.audio</name>
+        <transport>hwbinder</transport>
+        <fqname>@5.0::IDevicesFactory/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.audio.effect</name>
+        <transport>hwbinder</transport>
+        <fqname>@5.0::IEffectsFactory/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.bluetooth</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::IBluetoothHci/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.camera.provider</name>
+        <transport>hwbinder</transport>
+        <fqname>@2.4::ICameraProvider/legacy/0</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.drm</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.2::ICryptoFactory/widevine</fqname>
+        <fqname>@1.2::IDrmFactory/widevine</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.gatekeeper</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::IGatekeeper/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.gnss</name>
+        <transport>hwbinder</transport>
+        <fqname>@2.0::IGnss/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.graphics.allocator</name>
+        <transport>hwbinder</transport>
+        <fqname>@2.0::IAllocator/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.graphics.composer</name>
+        <transport>hwbinder</transport>
+        <fqname>@2.2::IComposer/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.graphics.mapper</name>
+        <transport arch="32+64">passthrough</transport>
+        <fqname>@2.1::IMapper/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.keymaster</name>
+        <transport>hwbinder</transport>
+        <fqname>@3.0::IKeymasterDevice/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.media.omx</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::IOmx/default</fqname>
+        <fqname>@1.0::IOmxStore/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.radio</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.4::IRadio/slot1</fqname>
+        <fqname>@1.4::IRadio/slot2</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.radio.config</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.1::IRadioConfig/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.sensors</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::ISensors/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.wifi</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.3::IWifi/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.ai</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.2::IAiModelMngr/default</fqname>
+        <fqname>@2.1::IAiModelMngr/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.bluetooth</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::IBluetooth/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.camera.camResource</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.3::ICamResource/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.camera.cfgsvr</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.1::ICameraCfgSvr/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.fusd</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.5::IFusd/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.gnss</name>
+        <transport>hwbinder</transport>
+        <fqname>@2.0::IGnss/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.graphics.mediacomm</name>
+        <transport>hwbinder</transport>
+        <fqname>@2.0::IMediaComm/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.hinetmanager</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::IHinetManager/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.hisiradio</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.2::IHisiRadio/slot1</fqname>
+        <fqname>@1.2::IHisiRadio/slot2</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.hwdisplay</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::IHwDisplay/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.hwdisplay.displayengine</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.2::IDisplayEngine/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.iked</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::IIked/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.libteec</name>
+        <transport>hwbinder</transport>
+        <fqname>@3.0::ILibteec/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.perfgenius</name>
+        <transport>hwbinder</transport>
+        <fqname>@2.0::IPerfGenius/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.radio</name>
+        <transport>hwbinder</transport>
+        <fqname>@2.0::IRadio/slot1</fqname>
+        <fqname>@2.0::IRadio/slot2</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.radio.ims</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.2::IRadioIms/slot1</fqname>
+        <fqname>@1.2::IRadioIms/slot2</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.sensors</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::ISensors/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.tp</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::ITouchscreen/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.wifi</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.1::IWifi/default</fqname>
+    </hal>
+</manifest>

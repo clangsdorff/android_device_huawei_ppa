@@ -1,0 +1,26 @@
+type cameradaemon, domain;
+type cameradaemon_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(cameradaemon)
+hwbinder_use(cameradaemon)
+vndbinder_use(cameradaemon)
+
+hal_server_domain(cameradaemon, hal_camera)
+hal_client_domain(cameradaemon, hal_graphics_allocator)
+
+allow cameradaemon camera_device:chr_file rw_file_perms;
+allow cameradaemon video_device:chr_file rw_file_perms;
+allow cameradaemon ion_device:chr_file rw_file_perms;
+allow cameradaemon dsm_device:chr_file rw_file_perms;
+allow cameradaemon hisi_log_device:chr_file rw_file_perms;
+allow cameradaemon hisi_camera_data_file:dir create_dir_perms;
+allow cameradaemon hisi_camera_data_file:file create_file_perms;
+allow cameradaemon sysfs_camera_writable:dir r_dir_perms;
+allow cameradaemon sysfs_camera_writable:file rw_file_perms;
+allow cameradaemon sysfs_camera_writable:lnk_file r_file_perms;
+allow cameradaemon hal_camera_hwservice:hwservice_manager { add find };
+allow cameradaemon self:capability sys_nice;
+
+binder_call(cameradaemon, hal_camera_default)
+set_prop(cameradaemon, vendor_camera_prop)
+get_prop(cameradaemon, vendor_huawei_prop)

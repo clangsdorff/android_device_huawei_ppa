@@ -1,0 +1,8 @@
+type hal_hiaiserver_hwservice, hwservice_manager_type;
+type hal_fusd_hwservice, hwservice_manager_type;
+type hal_mediacomm_hwservice, hwservice_manager_type;
+type hal_hinetmanager_hwservice, hwservice_manager_type;
+type hal_iked_hwservice, hwservice_manager_type;
+type hal_libteec_hwservice, hwservice_manager_type;
+type hal_perfgenius_hwservice, hwservice_manager_type;
+type hal_tp_hwservice, hwservice_manager_type;

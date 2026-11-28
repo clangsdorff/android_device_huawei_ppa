@@ -1,0 +1,13 @@
+allow init splash2_data_file:dir mounton;
+allow init teecd_data_file:dir mounton;
+allow init hisee_data_file:dir mounton;
+allow init modem_secure_file:dir mounton;
+allow init modem_log_file:dir mounton;
+allow init modem_fw_file:dir mounton;
+allow init modem_nv_file:dir mounton;
+
+allow init swap_block_device:blk_file { read write open getattr ioctl };
+allow init ram_device:blk_file { read write open getattr ioctl };
+
+# init.kirin710.rc / init.hisi.rc mount debugfs, not allowed on user builds
+dontaudit init debugfs:filesystem mount;

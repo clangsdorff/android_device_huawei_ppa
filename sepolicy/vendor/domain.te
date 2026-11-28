@@ -1,0 +1,2 @@
+# Allow all domains to read public vendor media properties
+get_prop(domain, vendor_media_prop)

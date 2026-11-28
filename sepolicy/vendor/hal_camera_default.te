@@ -1,0 +1,29 @@
+# Camera HAL (@2.4-service)
+hal_client_domain(hal_camera_default, hal_graphics_allocator)
+allow hal_camera_default hal_perfgenius_hwservice:hwservice_manager find;
+binder_call(hal_camera_default, perfgenius)
+
+allow hal_camera_default camera_device:chr_file rw_file_perms;
+allow hal_camera_default video_device:chr_file rw_file_perms;
+allow hal_camera_default ion_device:chr_file rw_file_perms;
+allow hal_camera_default gpu_device:chr_file rw_file_perms;
+allow hal_camera_default hisi_camera_data_file:dir create_dir_perms;
+allow hal_camera_default hisi_camera_data_file:file create_file_perms;
+allow hal_camera_default sysfs_camera_writable:dir r_dir_perms;
+allow hal_camera_default sysfs_camera_writable:file rw_file_perms;
+allow hal_camera_default sysfs_camera_writable:lnk_file r_file_perms;
+allow hal_camera_default sysfs_power_writable:file rw_file_perms;
+allow hal_camera_default hal_camera_hwservice:hwservice_manager { add find };
+allow hal_camera_default hal_graphics_composer_default:fd use;
+allow hal_camera_default cameradaemon:unix_stream_socket connectto;
+allow hal_camera_default dsm_device:chr_file rw_file_perms;
+allow hal_camera_default hisi_log_device:chr_file rw_file_perms;
+
+vndbinder_use(hal_camera_default)
+binder_call(hal_camera_default, cameradaemon)
+binder_call(hal_camera_default, system_server)
+binder_call(system_server, hal_camera_default)
+
+get_prop(hal_camera_default, exported_camera_prop)
+set_prop(hal_camera_default, vendor_camera_prop)
+get_prop(hal_camera_default, vendor_huawei_prop)

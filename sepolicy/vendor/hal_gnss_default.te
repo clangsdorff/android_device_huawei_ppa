@@ -1,0 +1,11 @@
+allow hal_gnss_default gnss_device:chr_file rw_file_perms;
+allow hal_gnss_default hisi_gnss_data_file:dir create_dir_perms;
+allow hal_gnss_default hisi_gnss_data_file:file create_file_perms;
+allow hal_gnss_default hi1102a_data_file:dir r_dir_perms;
+allow hal_gnss_default hi1102a_data_file:file r_file_perms;
+allow hal_gnss_default hal_fusd_hwservice:hwservice_manager find;
+allow hal_gnss_default hal_gnss_hwservice:hwservice_manager { add find };
+
+binder_call(hal_gnss_default, hi1102a)
+get_prop(hal_gnss_default, vendor_hi1102a_prop)
+get_prop(hal_gnss_default, vendor_huawei_prop)

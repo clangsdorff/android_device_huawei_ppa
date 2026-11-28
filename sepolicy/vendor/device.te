@@ -1,0 +1,17 @@
+type teecd_block_device, dev_type;
+type oeminfo_block_device, dev_type;
+type nve_block_device, dev_type;
+type modem_block_device, dev_type;
+type splash2_block_device, dev_type;
+type hisee_block_device, dev_type;
+
+type teelog_device, dev_type;
+type fingerprint_device, dev_type;
+type rild_device, dev_type;
+type perf_ctrl_device, dev_type;
+type nve_device, dev_type;
+type oeminfo_device, dev_type;
+type pmom_device, dev_type;
+type hisi_log_device, dev_type;
+type dsm_device, dev_type;
+type latency_device, dev_type;

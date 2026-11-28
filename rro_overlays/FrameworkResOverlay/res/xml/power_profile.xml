@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<device name="Android">
+    <item name="none">0</item>
+    <item name="screen.on">110</item>
+    <item name="screen.full">380</item>
+    <item name="bluetooth.active">86</item>
+    <item name="bluetooth.on">0.6</item>
+    <item name="bluetooth.at">0.6</item>
+    <item name="wifi.on">0.6</item>
+    <item name="wifi.active">128</item>
+    <item name="wifi.scan">146</item>
+    <item name="audio">43</item>
+    <item name="video">176</item>
+    <item name="radio.active">190</item>
+    <item name="radio.scanning">65</item>
+    <array name="radio.on">
+        <value>13.0</value>
+        <value>10.0</value>
+        <value>10.0</value>
+        <value>10.0</value>
+        <value>10.0</value>
+    </array>
+    <item name="gps.on">70</item>
+    <array name="cpu.clusters.cores">
+        <value>4</value>
+        <value>4</value>
+    </array>
+    <array name="cpu.core_speeds.cluster0">
+        <value>480000</value>
+        <value>960000</value>
+        <value>1152000</value>
+        <value>1325000</value>
+        <value>1440000</value>
+        <value>1536000</value>
+        <value>1709000</value>
+    </array>
+    <array name="cpu.core_power.cluster0">
+        <value>23</value>
+        <value>61</value>
+        <value>80</value>
+        <value>106</value>
+        <value>126</value>
+        <value>140</value>
+        <value>183</value>
+    </array>
+    <array name="cpu.core_speeds.cluster1">
+        <value>807000</value>
+        <value>1037000</value>
+        <value>1268000</value>
+        <value>1460000</value>
+        <value>1671000</value>
+        <value>1824000</value>
+        <value>1997000</value>
+        <value>2189000</value>
+    </array>
+    <array name="cpu.core_power.cluster1">
+        <value>119</value>
+        <value>177</value>
+        <value>238</value>
+        <value>313</value>
+        <value>408</value>
+        <value>496</value>
+        <value>608</value>
+        <value>836</value>
+    </array>
+    <item name="cpu.idle">5</item>
+    <item name="cpu.awake">35</item>
+    <item name="battery.capacity">5000</item>
+    <item name="battery.typical.capacity">5000</item>
+</device>

@@ -1,0 +1,17 @@
+# Audio HAL (HIDL 5.0 + HiFi DSP)
+binder_call(hal_audio_default, system_suspend_server)
+allow hal_audio_default hal_system_suspend_service:service_manager find;
+
+allow hal_audio_default audio_device:chr_file rw_file_perms;
+allow hal_audio_default proc_hifidsp:dir r_dir_perms;
+allow hal_audio_default proc_hifidsp:file rw_file_perms;
+allow hal_audio_default rild:unix_stream_socket connectto;
+allow hal_audio_default rild_device:chr_file rw_file_perms;
+allow hal_audio_default hisi_log_device:chr_file rw_file_perms;
+allow hal_audio_default dsm_device:chr_file rw_file_perms;
+
+get_prop(hal_audio_default, vendor_radio_prop)
+get_prop(hal_audio_default, vendor_huawei_prop)
+
+# radio_prop reads are neverallowed for vendor HALs
+dontaudit hal_audio_default radio_prop:file r_file_perms;

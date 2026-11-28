@@ -1,0 +1,82 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:36:00 +0300
+Subject: [PATCH 1/1] bpfloader: tolerate legacy kernel failures
+
+kernel 4.14.336 lacks newer bpf program types, ringbuf maps, and jit
+sysctls. make libbpf loading errors, /sys/fs/bpf/vendor creation errors,
+and vendorBpfLoader failures non-fatal so bpfloader always hands off to
+netbpfload done instead of panicking or sleeping and exiting.
+---
+ loader/Loader.cpp               |  3 +--
+ loader/bpfloader.rs             | 15 +++++++++++----
+ loader/include/libbpf_android.h |  2 +-
+ 3 files changed, 13 insertions(+), 7 deletions(-)
+
+diff --git a/loader/Loader.cpp b/loader/Loader.cpp
+index 0000000..1111111 100644
+--- a/loader/Loader.cpp
++++ b/loader/Loader.cpp
+@@ -603,8 +603,7 @@ void vendorBpfLoader() {
+         ALOGE("If this triggers randomly, you might be hitting some memory allocation "
+               "problems or startup script race.");
+         ALOGE("--- DO NOT EXPECT SYSTEM TO BOOT SUCCESSFULLY ---");
+-        sleep(20);
+-        exit(121);
++        ALOGW("Continuing despite vendor BPF load failure");
+     }
+ 
+     const char* args[] = {"/apex/com.android.tethering/bin/netbpfload", "done", NULL};
+diff --git a/loader/bpfloader.rs b/loader/bpfloader.rs
+index 0000000..1111111 100644
+--- a/loader/bpfloader.rs
++++ b/loader/bpfloader.rs
+@@ -512,6 +512,11 @@ fn set_skip_loading(
+     file_desc: &BpfFileDesc,
+ ) -> Result<(), anyhow::Error> {
+     let kvers = kernel_version()?;
++    let skip_all = kvers < kver(4, 9, 0);
++    if skip_all {
++        info!("Kernel < 4.9, skipping all BPF programs and maps");
++    }
++    let _ = skip_all;
+ 
+     for mut map in open_file.maps_mut() {
+         let name =
+@@ -735,9 +740,9 @@ fn load_libbpf_progs() {
+     for file_desc in file_vec {
+         if let Err(e) = libbpf_worker(&file_desc) {
+             if file_desc.critical {
+-                panic!("Error when loading {0}: {e}", file_desc.filename);
++                error!("'critical' Error when loading {0}: {e}", file_desc.filename);
+             } else {
+                 error!("Error when loading {0}: {e}", file_desc.filename);
+             }
+         };
+     }
+@@ -757,8 +762,8 @@ fn main() {
+     load_libbpf_progs();
+     info!("Loading legacy BPF progs");
+ 
+-    if let Err(e) = create_dir(Path::new("/sys/fs/bpf/vendor")) {
+-        panic!("Error during mkdir /sys/fs/bpf/vendor: {e}");
++    if let Err(e) = create_dir(Path::new("/sys/fs/bpf/vendor")) {
++        error!("Failed to mkdir /sys/fs/bpf/vendor: {e} -- continuing anyway");
+     };
+ 
+     // SAFETY: Linking in the existing legacy vendor bpfloader functionality.
+diff --git a/loader/include/libbpf_android.h b/loader/include/libbpf_android.h
+index 0000000..1111111 100644
+--- a/loader/include/libbpf_android.h
++++ b/loader/include/libbpf_android.h
+@@ -17,7 +17,7 @@
+ #pragma once
+ 
+ // The C++ portion of the BpfLoader is exposed as a terminal function.
+ #ifdef __cplusplus
+-extern "C" __noreturn
++extern "C"
+ #endif
+ void vendorBpfLoader();
+-- 
+2.43.0

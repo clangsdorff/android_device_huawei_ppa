@@ -1,0 +1,20 @@
+type oeminfo_nvm, domain;
+type oeminfo_nvm_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(oeminfo_nvm)
+
+allow oeminfo_nvm oeminfo_block_device:blk_file rw_file_perms;
+allow oeminfo_nvm oeminfo_device:chr_file rw_file_perms;
+allow oeminfo_nvm nve_block_device:blk_file rw_file_perms;
+allow oeminfo_nvm nve_device:chr_file rw_file_perms;
+allow oeminfo_nvm block_device:dir search;
+allow oeminfo_nvm hisi_log_device:chr_file rw_file_perms;
+
+dontaudit oeminfo_nvm self:capability dac_override;
+
+type hwemerffu, domain;
+type hwemerffu_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(hwemerffu)
+allow hwemerffu proc_bootdevice:dir r_dir_perms;
+allow hwemerffu proc_bootdevice:file r_file_perms;
+allow hwemerffu block_device:dir search;

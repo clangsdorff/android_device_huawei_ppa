@@ -1,0 +1,265 @@
+From 47dc47293fdb021f7ebfdd9a1a15ff49b0dae0ec Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 07:10:02 +0000
+Subject: [PATCH] camera: allow huawei aux and highres streams
+
+---
+ .../camera/libcameraservice/CameraService.cpp |   8 +
+ .../common/CameraProviderManager.cpp          |   6 +-
+ .../device3/Camera3Device.cpp                 |   8 +
+ .../utils/SessionConfigurationUtils.cpp       | 139 ++++++++++++++++++
+ .../utils/SessionConfigurationUtils.h         |   5 +
+ 5 files changed, 165 insertions(+), 1 deletion(-)
+
+diff --git a/services/camera/libcameraservice/CameraService.cpp b/services/camera/libcameraservice/CameraService.cpp
+index 222aaa4172..fdde4a42da 100644
+--- a/services/camera/libcameraservice/CameraService.cpp
++++ b/services/camera/libcameraservice/CameraService.cpp
+@@ -2366,6 +2366,10 @@ bool CameraService::shouldSkipStatusUpdates(SystemCameraKind systemCameraKind,
+     //   a) the camera is a publicly hidden secure camera OR
+     //   b) the camera is a system only camera and the client doesn't
+     //      have android.permission.SYSTEM_CAMERA permissions.
++    if (property_get_bool("persist.vendor.camera.expose_aux", true) &&
++            systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA) {
++        return false;
++    }
+     if (!isVendorListener && (systemCameraKind == SystemCameraKind::HIDDEN_SECURE_CAMERA ||
+             (systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA &&
+             !hasPermissionsForSystemCamera(std::string(), clientPid, clientUid)))) {
+@@ -2407,6 +2411,10 @@ bool CameraService::shouldRejectSystemCameraConnection(const std::string& camera
+     //     getCameraCharacteristics() allows for calls to succeed (albeit after hiding some
+     //     characteristics) even if clients don't have android.permission.CAMERA. We do not want the
+     //     same behavior for system camera devices.
++    if (property_get_bool("persist.vendor.camera.expose_aux", true) &&
++            systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA) {
++        return false;
++    }
+     if (!systemClient && systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA &&
+             !hasPermissionsForSystemCamera(cameraId, cPid, cUid)) {
+         ALOGW("Rejecting access to system only camera %s, inadequete permissions",
+diff --git a/services/camera/libcameraservice/common/CameraProviderManager.cpp b/services/camera/libcameraservice/common/CameraProviderManager.cpp
+index 5f8e58f851..47bd81202d 100644
+--- a/services/camera/libcameraservice/common/CameraProviderManager.cpp
++++ b/services/camera/libcameraservice/common/CameraProviderManager.cpp
+@@ -22,6 +22,7 @@
+ //#define LOG_NDEBUG 0
+ 
+ #include "CameraProviderManager.h"
++#include "utils/SessionConfigurationUtils.h"
+ 
+ #include "config/SharedSessionConfigReader.h"
+ 
+@@ -329,7 +330,9 @@ std::vector<std::string> CameraProviderManager::getAPI1CompatibleCameraDeviceIds
+         // API1 app doesn't handle logical and physical camera devices well. So
+         // for each camera facing, only take the first id advertised by HAL in
+         // all [logical, physical1, physical2, ...] id combos, and filter out the rest.
+-        filterLogicalCameraIdsLocked(providerDeviceIds);
++        if (!property_get_bool("persist.vendor.camera.expose_aux", true)) {
++            filterLogicalCameraIdsLocked(providerDeviceIds);
++        }
+         collectDeviceIdsLocked(providerDeviceIds, publicDeviceIds, systemDeviceIds);
+     }
+     auto sortFunc =
+@@ -3312,6 +3315,7 @@ status_t CameraProviderManager::ProviderInfo::DeviceInfo3::getCameraCharacterist
+         *characteristics = mCameraCharacteristics;
+     }
+ 
++    camera3::SessionConfigurationUtils::addHuaweiRemosaicJpegSizes(characteristics);
+     if (compatInfo.shouldRotateAndCrop() && compatInfo.shouldOverrideSensorOrientation()) {
+         const auto &lensFacingEntry = characteristics->find(ANDROID_LENS_FACING);
+         const auto &sensorOrientationEntry = characteristics->find(ANDROID_SENSOR_ORIENTATION);
+diff --git a/services/camera/libcameraservice/device3/Camera3Device.cpp b/services/camera/libcameraservice/device3/Camera3Device.cpp
+index c6839e09e5..2cf54d9634 100644
+--- a/services/camera/libcameraservice/device3/Camera3Device.cpp
++++ b/services/camera/libcameraservice/device3/Camera3Device.cpp
+@@ -1503,6 +1503,14 @@ status_t Camera3Device::filterParamsAndConfigureLocked(const CameraMetadata& par
+         filteredParams = request->mSettingsList.begin()->metadata;
+     }
+ 
++    int64_t maxOutputArea = 0;
++    for (size_t i = 0; i < mOutputStreams.size(); i++) {
++        sp<camera3::Camera3OutputStreamInterface> stream = mOutputStreams[i];
++        maxOutputArea = std::max(maxOutputArea,
++                static_cast<int64_t>(stream->getWidth()) * stream->getHeight());
++    }
++    SessionConfigurationUtils::setHuaweiRemosaicMode(mDeviceInfo, maxOutputArea, filteredParams);
++
+     return configureStreamsLocked(operatingMode, filteredParams);
+ }
+ 
+diff --git a/services/camera/libcameraservice/utils/SessionConfigurationUtils.cpp b/services/camera/libcameraservice/utils/SessionConfigurationUtils.cpp
+index 42b59d49b7..1dedccf8ae 100644
+--- a/services/camera/libcameraservice/utils/SessionConfigurationUtils.cpp
++++ b/services/camera/libcameraservice/utils/SessionConfigurationUtils.cpp
+@@ -15,6 +15,8 @@
+  */
+ 
+ #include <cutils/properties.h>
++#include <algorithm>
++#include <camera/VendorTagDescriptor.h>
+ 
+ #include "SessionConfigurationUtils.h"
+ #include <android/data_space.h>
+@@ -1380,6 +1382,143 @@ status_t overrideDefaultRequestKeys(CameraMetadata *request) {
+     return OK;
+ }
+ 
++static constexpr int64_t kHuaweiHighResMinFrameDurationNs = 50000000LL;
++
++static bool getHuaweiVendorTagByName(const CameraMetadata& info, const char* fullName,
++        uint32_t* tagOut) {
++    sp<VendorTagDescriptorCache> cache = VendorTagDescriptorCache::getGlobalVendorTagCache();
++    if (cache == nullptr) return false;
++    metadata_vendor_id_t vendorId = info.getVendorId();
++    sp<VendorTagDescriptor> desc;
++    if (cache->getVendorTagDescriptor(vendorId, &desc) != OK || desc == nullptr) {
++        return false;
++    }
++    std::string full(fullName);
++    size_t dot = full.rfind(".");
++    if (dot == std::string::npos) return false;
++    std::string section = full.substr(0, dot);
++    std::string name = full.substr(dot + 1);
++    return desc->lookupTag(name, section, tagOut) == OK;
++}
++
++static int64_t findHuaweiBlobDuration(const std::vector<int64_t>& durations,
++        int32_t width, int32_t height) {
++    for (size_t i = 0; i + 3 < durations.size(); i += 4) {
++        if (durations[i] == HAL_PIXEL_FORMAT_BLOB &&
++                durations[i + 1] == width && durations[i + 2] == height) {
++            return durations[i + 3];
++        }
++    }
++    return -1;
++}
++
++void addHuaweiRemosaicJpegSizes(CameraMetadata* info) {
++    uint32_t overdefaultTag = 0;
++    uint32_t hwStreamTag = 0;
++    bool hasOverdefault = getHuaweiVendorTagByName(*info,
++            "com.huawei.device.capabilities.overdefaultResolutionPictureSize", &overdefaultTag);
++    bool hasHwStream = getHuaweiVendorTagByName(*info,
++            "com.huawei.device.capabilities.hwStreamConfigurations", &hwStreamTag);
++    if (!hasOverdefault && !hasHwStream) {
++        return;
++    }
++
++    const CameraMetadata& constInfo = *info;
++    camera_metadata_ro_entry activeArray = constInfo.find(ANDROID_SENSOR_INFO_ACTIVE_ARRAY_SIZE);
++    camera_metadata_ro_entry configsEntry =
++            constInfo.find(ANDROID_SCALER_AVAILABLE_STREAM_CONFIGURATIONS);
++    camera_metadata_ro_entry minEntry =
++            constInfo.find(ANDROID_SCALER_AVAILABLE_MIN_FRAME_DURATIONS);
++    camera_metadata_ro_entry stallEntry =
++            constInfo.find(ANDROID_SCALER_AVAILABLE_STALL_DURATIONS);
++    if (activeArray.count != 4 || configsEntry.count == 0) return;
++
++    int32_t activeW = activeArray.data.i32[2];
++    int32_t activeH = activeArray.data.i32[3];
++    int64_t activeArea = static_cast<int64_t>(activeW) * activeH;
++    std::vector<int32_t> configs(configsEntry.data.i32, configsEntry.data.i32 + configsEntry.count);
++    std::vector<int64_t> minDurations(minEntry.data.i64, minEntry.data.i64 + minEntry.count);
++    std::vector<int64_t> stallDurations(stallEntry.data.i64,
++            stallEntry.data.i64 + stallEntry.count);
++    int64_t refMin = findHuaweiBlobDuration(minDurations, activeW, activeH);
++    int64_t refStall = findHuaweiBlobDuration(stallDurations, activeW, activeH);
++    if (refMin < 0) refMin = kHuaweiHighResMinFrameDurationNs + 1;
++    if (refStall < 0) refStall = refMin;
++
++    bool added = false;
++    auto tryAddSize = [&](int32_t width, int32_t height) {
++        if (width <= 0 || height <= 0) return;
++        int64_t area = static_cast<int64_t>(width) * height;
++        if (area <= activeArea) return;
++        if (findHuaweiBlobDuration(minDurations, width, height) >= 0) return;
++
++        double scale = static_cast<double>(area) / activeArea;
++        int64_t minDuration = static_cast<int64_t>(refMin * scale);
++        if (minDuration <= kHuaweiHighResMinFrameDurationNs) {
++            minDuration = kHuaweiHighResMinFrameDurationNs + 1;
++        }
++        configs.insert(configs.end(), {HAL_PIXEL_FORMAT_BLOB, width, height,
++                ANDROID_SCALER_AVAILABLE_STREAM_CONFIGURATIONS_OUTPUT});
++        minDurations.insert(minDurations.end(), {HAL_PIXEL_FORMAT_BLOB, width, height, minDuration});
++        stallDurations.insert(stallDurations.end(), {HAL_PIXEL_FORMAT_BLOB, width, height,
++                static_cast<int64_t>(refStall * scale)});
++        ALOGI("%s: exposing %dx%d jpeg from huawei high-res capabilities", __FUNCTION__,
++                width, height);
++        added = true;
++    };
++
++    if (hasOverdefault) {
++        camera_metadata_ro_entry overdefault = constInfo.find(overdefaultTag);
++        for (size_t i = 0; i + 1 < overdefault.count; i += 2) {
++            tryAddSize(overdefault.data.i32[i], overdefault.data.i32[i + 1]);
++        }
++    }
++    if (hasHwStream) {
++        camera_metadata_ro_entry hwStream = constInfo.find(hwStreamTag);
++        for (size_t i = 0; i + 3 < hwStream.count; i += 4) {
++            if (hwStream.data.i32[i] == HAL_PIXEL_FORMAT_BLOB &&
++                    hwStream.data.i32[i + 3] ==
++                            ANDROID_SCALER_AVAILABLE_STREAM_CONFIGURATIONS_OUTPUT) {
++                tryAddSize(hwStream.data.i32[i + 1], hwStream.data.i32[i + 2]);
++            }
++        }
++    }
++    if (!added) return;
++
++    info->update(ANDROID_SCALER_AVAILABLE_STREAM_CONFIGURATIONS, configs.data(), configs.size());
++    info->update(ANDROID_SCALER_AVAILABLE_MIN_FRAME_DURATIONS, minDurations.data(),
++            minDurations.size());
++    info->update(ANDROID_SCALER_AVAILABLE_STALL_DURATIONS, stallDurations.data(),
++            stallDurations.size());
++
++    camera_metadata_ro_entry capsEntry = constInfo.find(ANDROID_REQUEST_AVAILABLE_CAPABILITIES);
++    std::vector<uint8_t> caps(capsEntry.data.u8, capsEntry.data.u8 + capsEntry.count);
++    if (std::find(caps.begin(), caps.end(),
++            ANDROID_REQUEST_AVAILABLE_CAPABILITIES_BURST_CAPTURE) == caps.end()) {
++        caps.push_back(ANDROID_REQUEST_AVAILABLE_CAPABILITIES_BURST_CAPTURE);
++        info->update(ANDROID_REQUEST_AVAILABLE_CAPABILITIES, caps.data(), caps.size());
++    }
++}
++
++void setHuaweiRemosaicMode(const CameraMetadata& deviceInfo, int64_t maxOutputArea,
++        CameraMetadata& sessionParams) {
++    camera_metadata_ro_entry activeArray = deviceInfo.find(ANDROID_SENSOR_INFO_ACTIVE_ARRAY_SIZE);
++    if (activeArray.count != 4 ||
++            maxOutputArea <= static_cast<int64_t>(activeArray.data.i32[2]) *
++                    activeArray.data.i32[3]) {
++        return;
++    }
++    uint32_t remosaicTag;
++    if (!getHuaweiVendorTagByName(deviceInfo, "com.huawei.capture.metadata.quadraRemosaicHdMode",
++            &remosaicTag)) {
++        return;
++    }
++    uint8_t mode = 1;
++    status_t res = sessionParams.update(remosaicTag, &mode, 1);
++    ALOGI("%s: output larger than active array, huawei quadraRemosaicHdMode %u: %s (%d)",
++            __FUNCTION__, mode, strerror(-res), res);
++}
++
+ } // namespace SessionConfigurationUtils
+ } // namespace camera3
+ } // namespace android
+diff --git a/services/camera/libcameraservice/utils/SessionConfigurationUtils.h b/services/camera/libcameraservice/utils/SessionConfigurationUtils.h
+index a398ffad33..86cc4e37a6 100644
+--- a/services/camera/libcameraservice/utils/SessionConfigurationUtils.h
++++ b/services/camera/libcameraservice/utils/SessionConfigurationUtils.h
+@@ -190,6 +190,11 @@ void filterParameters(const CameraMetadata& src, const CameraMetadata& deviceInf
+ 
+ status_t overrideDefaultRequestKeys(CameraMetadata *request);
+ 
++void addHuaweiRemosaicJpegSizes(CameraMetadata* info);
++
++void setHuaweiRemosaicMode(const CameraMetadata& deviceInfo, int64_t maxOutputArea,
++        CameraMetadata& sessionParams);
++
+ template <typename T> bool contains(std::set<T> container, T value) {
+     return container.find(value) != container.end();
+ }
+-- 
+2.43.0
+

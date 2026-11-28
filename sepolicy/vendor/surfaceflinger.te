@@ -1,0 +1,6 @@
+r_dir_file(surfaceflinger, sysfs_gpu)
+allow surfaceflinger sysfs_vendor_display:dir r_dir_perms;
+allow surfaceflinger sysfs_vendor_display:file r_file_perms;
+
+dontaudit surfaceflinger shell_data_file:dir r_dir_perms;
+dontaudit surfaceflinger unlabeled:filesystem getattr;

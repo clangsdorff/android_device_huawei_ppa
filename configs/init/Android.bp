@@ -1,0 +1,119 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-FileCopyrightText: 2026 Langsdorff
+// SPDX-License-Identifier: Apache-2.0
+//
+
+soong_namespace {
+}
+
+prebuilt_etc {
+    name: "fstab.kirin710",
+    src: "fstab.kirin710",
+    vendor: true,
+}
+
+prebuilt_root {
+    name: "fstab.kirin710.vendor_ramdisk",
+    src: "fstab.kirin710",
+    filename_from_src: true,
+    vendor_ramdisk: true,
+    install_in_root: true,
+}
+
+prebuilt_etc {
+    name: "fstab.modem",
+    src: "fstab.modem",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "fstab.zram2240m",
+    src: "fstab.zram2240m",
+    vendor: true,
+}
+
+prebuilt_root {
+    name: "ueventd.kirin710.rc",
+    src: "ueventd.kirin710.rc",
+    filename: "ueventd.rc",
+    vendor: true,
+    install_in_root: true,
+}
+
+prebuilt_etc {
+    name: "init.kirin710.rc",
+    src: "init.kirin710.rc",
+    sub_dir: "init/hw",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.hisi.rc",
+    src: "init.hisi.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.balong_modem.rc",
+    src: "init.balong_modem.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.tee.rc",
+    src: "init.tee.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.connectivity.rc",
+    src: "init.connectivity.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.connectivity.hi1102a.rc",
+    src: "init.connectivity.hi1102a.rc",
+    sub_dir: "init/connectivity",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.audio.rc",
+    src: "init.audio.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.device.rc",
+    src: "init.device.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "rild.rc",
+    src: "rild.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.hisi.odm.rc",
+    src: "init.hisi.odm.rc",
+    sub_dir: "init",
+    device_specific: true,
+}
+
+prebuilt_etc {
+    name: "init.odm.rc",
+    src: "init.odm.rc",
+    sub_dir: "init",
+    device_specific: true,
+}

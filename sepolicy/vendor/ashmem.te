@@ -1,0 +1,3 @@
+# Kernel 4.14 lacks memfd_class; allow VNDK 29 /dev/ashmem and zram0 swap
+allow domain ashmem_libcutils_device:chr_file { open read write getattr ioctl };
+allow toolbox ram_device:blk_file { read write open getattr ioctl };

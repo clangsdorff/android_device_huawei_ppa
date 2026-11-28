@@ -1,0 +1,76 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:38:00 +0300
+Subject: [PATCH 2/2] libeventpolling: degrade gracefully when ringbuf is missing
+
+the local net access and loopback metrics event pollers construct
+bpf ringbuf wrappers with the fatal constructor, which aborts
+system_server on 4.14 kernels without BPF_MAP_TYPE_RINGBUF.
+
+use the non-fatal Create/Init paths so the loopback poller returns
+null and the local net listener skips registration when no fd exists.
+---
+ .../libs/libeventpolling/LoopbackEventHandler.cpp     | 11 ++++++++++-
+ .../include/libeventpolling/LocalNetEventHandler.h    |  9 +++++++--
+ .../server/connectivity/LocalNetEventListener.java    | 10 ++++++++--
+ 3 files changed, 25 insertions(+), 5 deletions(-)
+
+diff --git a/service/native/libs/libeventpolling/LoopbackEventHandler.cpp b/service/native/libs/libeventpolling/LoopbackEventHandler.cpp
+index 0000000..1111111 100644
+--- a/service/native/libs/libeventpolling/LoopbackEventHandler.cpp
++++ b/service/native/libs/libeventpolling/LoopbackEventHandler.cpp
+@@ -53,8 +53,15 @@ bpf::RingbufEventPoller<LoopbackAccessEvent> *
+ LoopbackEventHandler::GetPoller() {
+     static bpf::RingbufEventPoller<LoopbackAccessEvent> *const sPoller =
+         []() -> bpf::RingbufEventPoller<LoopbackAccessEvent> * {
+-        auto rb = std::make_unique<BpfRingbuf<LoopbackAccessEvent>>(
++        // Ringbuf maps require kernel 5.8+; return null so system_server survives on 4.14.
++        auto rbResult = BpfRingbuf<LoopbackAccessEvent>::Create(
+             LOOPBACK_ACCESS_RINGBUF_NETD_PATH);
++        if (!rbResult.ok()) {
++            ALOGE("Failed to create loopback access ringbuf: %s",
++                  rbResult.error().message().c_str());
++            return nullptr;
++        }
++        auto rb = std::move(rbResult).value();
+ 
+         auto callback = [](const std::vector<LoopbackAccessEvent> &events) {
+             for (const LoopbackAccessEvent &event : events) {
+diff --git a/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h b/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h
+index 0000000..1111111 100644
+--- a/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h
++++ b/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h
+@@ -48,8 +48,10 @@ class LocalNetEventHandler {
+   private:
+     class LocalNetEventRingbuf : public bpf::BpfRingbuf<LocalNetNoteOp> {
+       public:
+-        LocalNetEventRingbuf(const char *path)
+-            : BpfRingbuf<LocalNetNoteOp>(path) {}
++        LocalNetEventRingbuf(const char *path) {
++            // Non-fatal init for kernels without BPF_MAP_TYPE_RINGBUF.
++            (void)Init(path);
++        }
+ 
+         android::base::unique_fd GetDuplicateFd() {
+             return android::base::unique_fd(
+diff --git a/service/src/com/android/server/connectivity/LocalNetEventListener.java b/service/src/com/android/server/connectivity/LocalNetEventListener.java
+index 0000000..1111111 100644
+--- a/service/src/com/android/server/connectivity/LocalNetEventListener.java
++++ b/service/src/com/android/server/connectivity/LocalNetEventListener.java
+@@ -99,8 +99,12 @@ public class LocalNetEventListener {
+             return;
+         }
+         if (mMetricsEnabled || mNoteOpsEnabled) {
+-            mLooper.getQueue().addOnFileDescriptorEventListener(mRingbufFd,
+-                    EVENT_INPUT | EVENT_ERROR, this::consumeEvents);
++            if (mRingbufFd == null) {
++                Log.w(TAG, "No local net event ringbuf fd, not registering listener");
++            } else {
++                mLooper.getQueue().addOnFileDescriptorEventListener(mRingbufFd,
++                        EVENT_INPUT | EVENT_ERROR, this::consumeEvents);
++            }
+         }
+         mStarted = true;
+     }
+-- 
+2.43.0

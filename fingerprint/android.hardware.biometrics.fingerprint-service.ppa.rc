@@ -1,0 +1,8 @@
+on post-fs-data
+    mkdir /data/vendor/silead 0770 system system
+    mkdir /data/vendor/silead/fp 0770 system system
+
+service vendor.fingerprint-ppa /vendor/bin/hw/android.hardware.biometrics.fingerprint-service.ppa
+    class hal
+    user system
+    group system input

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2019 The Android Open Source Project
+    SPDX-FileCopyrightText: 2026 Langsdorff
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- 22.5W SuperCharge threshold in micro watts -->
+    <integer name="config_chargingFastThreshold">10800000</integer>
+    <bool name="config_drawRoundedCornerOverlay">false</bool>
+</resources>

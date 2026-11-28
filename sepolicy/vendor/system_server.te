@@ -1,0 +1,10 @@
+allow system_server hal_tp_hwservice:hwservice_manager find;
+binder_call(system_server, aptouch_daemon)
+
+allow system_server hal_perfgenius_hwservice:hwservice_manager find;
+binder_call(system_server, perfgenius)
+
+allow system_server sysfs_touchscreen:dir r_dir_perms;
+allow system_server sysfs_touchscreen:file rw_file_perms;
+allow system_server sysfs_vendor_display:dir r_dir_perms;
+allow system_server sysfs_vendor_display:file r_file_perms;

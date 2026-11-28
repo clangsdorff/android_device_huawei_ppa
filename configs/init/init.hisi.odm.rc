@@ -1,0 +1,19 @@
+on boot
+    # add for multi scale
+    setprop debug.enable.rawnfds.flag 1
+    setprop debug.enable.yuvnfds.flag 1
+    setprop debug.enable.yuvnfds.offline.flag 1
+
+    # camera
+    chown system system /sys/class/camerafs/node/rear_frequency_node
+    chmod 0660 /sys/class/camerafs/node/rear_frequency_node
+    chown system system /sys/class/camerafs/node/fore_frequency_node
+    chmod 0660 /sys/class/camerafs/node/fore_frequency_node
+
+service CameraDaemon /vendor/bin/CameraDaemon kirin710 PPA
+    class main
+    user media
+    group audio camera inet net_bt net_bt_admin net_bw_acct drmrpc mediadrm system dsm
+    ioprio rt 4
+    capabilities SYS_NICE
+    writepid /dev/cpuset/top-app/tasks /dev/stune/top-app/tasks

@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:35:00 +0300
+Subject: [PATCH 1/1] ImageWallpaper: cap surface to display size
+
+the surface was sized to the wallpaper bitmap, so a bitmap larger than
+the display reached hwcomposer as a downscaled layer. kirin 710a hwc
+falls back to client composition for every frame when scaling an
+oversized wallpaper layer. scale the surface down to cover the display
+instead so the bitmap is scaled once in systemui and presented 1:1.
+---
+ .../systemui/wallpapers/ImageWallpaper.java       | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
+index 0000000..1111111 100644
+--- a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
++++ b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
+@@ -36,6 +36,7 @@ import android.service.wallpaper.WallpaperService;
+ import android.util.Log;
+ import android.view.Surface;
+ import android.view.SurfaceHolder;
++import android.view.WindowManager;
+ 
+ import androidx.annotation.NonNull;
+ 
+@@ -191,8 +192,18 @@ public class ImageWallpaper extends WallpaperService {
+             mSurfaceHolder = surfaceHolder;
+             Rect dimensions = mWallpaperManager.peekBitmapDimensionsAsUser(getSourceFlag(), true,
+                     mUserTracker.getUserId());
+-            int width = Math.max(MIN_SURFACE_WIDTH, dimensions.width());
+-            int height = Math.max(MIN_SURFACE_HEIGHT, dimensions.height());
++            int width = dimensions.width();
++            int height = dimensions.height();
++            Rect display = getDisplayContext().getSystemService(WindowManager.class)
++                    .getMaximumWindowMetrics().getBounds();
++            float scale = Math.max((float) display.width() / width,
++                    (float) display.height() / height);
++            if (scale < 1f) {
++                width = Math.round(width * scale);
++                height = Math.round(height * scale);
++            }
++            width = Math.max(MIN_SURFACE_WIDTH, width);
++            height = Math.max(MIN_SURFACE_HEIGHT, height);
+             mSurfaceHolder.setFixedSize(width, height);
+ 
+             getDisplayContext().getSystemService(DisplayManager.class)
+-- 
+2.43.0

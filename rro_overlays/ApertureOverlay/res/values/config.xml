@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Langsdorff
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Stock media_profiles_V1_0.xml declares camera IDs 0..5 -->
+    <bool name="config_enableAuxCameras">true</bool>
+    <bool name="config_ignoreLogicalAuxCameras">false</bool>
+    <bool name="config_enableHuaweiCameraModes">true</bool>
+</resources>

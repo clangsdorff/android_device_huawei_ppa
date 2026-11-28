@@ -1,0 +1,25 @@
+set_prop(vendor_init, vendor_power_prop)
+set_prop(vendor_init, vendor_hi1102a_prop)
+set_prop(vendor_init, vendor_camera_prop)
+set_prop(vendor_init, vendor_huawei_prop)
+set_prop(vendor_init, vendor_thermal_prop)
+set_prop(vendor_init, vendor_media_prop)
+get_prop(vendor_init, vendor_radio_prop)
+
+allow vendor_init cgroup:file getattr;
+allow vendor_init proc_sched:file w_file_perms;
+allow vendor_init proc:file w_file_perms;
+allow vendor_init proc_hung_task:file w_file_perms;
+allow vendor_init proc_modem:file w_file_perms;
+allow vendor_init proc_hifidsp:file setattr;
+allow vendor_init proc_bootdevice:file getattr;
+allow vendor_init sysfs_power_writable:dir r_dir_perms;
+allow vendor_init sysfs_power_writable:file rw_file_perms;
+allow vendor_init sysfs_thermal:file rw_file_perms;
+allow vendor_init sysfs_zram:file w_file_perms;
+allow vendor_init nve_device:chr_file { getattr setattr };
+allow vendor_init teecd_data_file:dir { create_dir_perms relabelfrom relabelto };
+
+dontaudit vendor_init system_data_file:dir create_dir_perms;
+dontaudit vendor_init tmpfs:dir { write add_name };
+dontaudit vendor_init { default_prop vold_prop }:property_service set;

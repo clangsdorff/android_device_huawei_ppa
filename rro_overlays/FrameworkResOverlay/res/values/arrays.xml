@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Langsdorff
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Auto-brightness curve from stock hw_product/etc/xml/lcd/LABCConfig.xml -->
+    <integer-array name="config_autoBrightnessLevels">
+        <item>10</item>
+        <item>25</item>
+        <item>50</item>
+        <item>100</item>
+        <item>400</item>
+        <item>1000</item>
+        <item>2000</item>
+        <item>4000</item>
+    </integer-array>
+
+    <integer-array name="config_autoBrightnessLcdBacklightValues">
+        <item>5</item>
+        <item>39</item>
+        <item>56</item>
+        <item>67</item>
+        <item>73</item>
+        <item>83</item>
+        <item>115</item>
+        <item>178</item>
+        <item>255</item>
+    </integer-array>
+</resources>

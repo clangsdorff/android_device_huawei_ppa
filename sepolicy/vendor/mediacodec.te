@@ -1,0 +1,8 @@
+allow mediacodec video_device:chr_file rw_file_perms;
+allow mediacodec ion_device:chr_file rw_file_perms;
+allow mediacodec camera_device:chr_file rw_file_perms;
+allow mediacodec gpu_device:chr_file rw_file_perms;
+allow mediacodec hal_mediacomm_hwservice:hwservice_manager find;
+allow mediacodec hisi_log_device:chr_file rw_file_perms;
+
+get_prop(mediacodec, vendor_huawei_prop)

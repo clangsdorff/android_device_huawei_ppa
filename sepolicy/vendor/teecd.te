@@ -1,0 +1,20 @@
+hwbinder_use(tee)
+add_hwservice(tee, hal_libteec_hwservice)
+
+allow tee tee_device:chr_file rw_file_perms;
+allow tee teelog_device:chr_file rw_file_perms;
+allow tee teecd_block_device:blk_file rw_file_perms;
+allow tee teecd_data_file:dir create_dir_perms;
+allow tee teecd_data_file:file create_file_perms;
+allow tee oeminfo_nvm:unix_stream_socket connectto;
+allow tee hisi_log_device:chr_file rw_file_perms;
+
+get_prop(tee, vendor_huawei_prop)
+
+type tlogcat, domain;
+type tlogcat_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(tlogcat)
+allow tlogcat teelog_device:chr_file r_file_perms;
+allow tlogcat teecd_data_file:dir create_dir_perms;
+allow tlogcat teecd_data_file:file create_file_perms;
+allow tlogcat hisi_log_device:chr_file rw_file_perms;

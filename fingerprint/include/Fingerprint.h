@@ -1,0 +1,38 @@
+#pragma once
+
+#include "SileadAlgo.h"
+#include "SileadDevice.h"
+#include "SileadSensor.h"
+#include "Session.h"
+
+#include <aidl/android/hardware/biometrics/fingerprint/BnFingerprint.h>
+#include <memory>
+#include <mutex>
+#include <vector>
+
+namespace aidl::android::hardware::biometrics::fingerprint {
+
+class Fingerprint : public BnFingerprint {
+  public:
+    Fingerprint();
+    ~Fingerprint() override;
+
+    ndk::ScopedAStatus getSensorProps(std::vector<SensorProps>* out) override;
+
+    ndk::ScopedAStatus createSession(int32_t sensorId, int32_t userId,
+                                     const std::shared_ptr<ISessionCallback>& cb,
+                                     std::shared_ptr<ISession>* out) override;
+
+    bool isReady() const { return mHardwareReady; }
+
+  private:
+    std::unique_ptr<ppa::SileadDevice> mDevice;
+    std::unique_ptr<ppa::SileadSensor> mSensor;
+    std::unique_ptr<ppa::SileadAlgo> mAlgo;
+    bool mHardwareReady = false;
+
+    std::mutex mSessionMutex;
+    std::shared_ptr<Session> mSession;
+};
+
+}  // namespace aidl::android::hardware::biometrics::fingerprint

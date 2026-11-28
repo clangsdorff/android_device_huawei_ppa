@@ -1,0 +1,29 @@
+type hi1102a, domain;
+type hi1102a_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(hi1102a)
+hwbinder_use(hi1102a)
+add_hwservice(hi1102a, hal_fusd_hwservice)
+
+allow hi1102a bt_device:chr_file rw_file_perms;
+allow hi1102a hci_attach_dev:chr_file rw_file_perms;
+allow hi1102a gnss_device:chr_file rw_file_perms;
+allow hi1102a rild_device:chr_file rw_file_perms;
+allow hi1102a sensors_device:chr_file rw_file_perms;
+allow hi1102a hisi_log_device:chr_file rw_file_perms;
+allow hi1102a sysfs_hi1102a:dir r_dir_perms;
+allow hi1102a sysfs_hi1102a:file rw_file_perms;
+allow hi1102a hi1102a_data_file:dir create_dir_perms;
+allow hi1102a hi1102a_data_file:file create_file_perms;
+allow hi1102a hisi_gnss_data_file:dir create_dir_perms;
+allow hi1102a hisi_gnss_data_file:file create_file_perms;
+allow hi1102a hisi_bt_data_file:dir create_dir_perms;
+allow hi1102a hisi_bt_data_file:file create_file_perms;
+allow hi1102a wifi_vendor_data_file:dir create_dir_perms;
+allow hi1102a wifi_vendor_data_file:file create_file_perms;
+allow hi1102a self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
+allow hi1102a self:netlink_generic_socket create_socket_perms_no_ioctl;
+allow hi1102a self:capability { net_admin net_raw };
+
+set_prop(hi1102a, vendor_hi1102a_prop)
+get_prop(hi1102a, vendor_huawei_prop)

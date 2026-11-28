@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2019 The Android Open Source Project
+    SPDX-FileCopyrightText: 2026 Langsdorff
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="wifi_tether_configure_ssid_default" translatable="false">HUAWEI P smart 2021</string>
+    <bool name="config_wifi_fast_bss_transition_enabled">true</bool>
+    <bool name="config_wifi_background_scan_support">true</bool>
+    <bool name="config_wifi_connected_mac_randomization_supported">true</bool>
+    <bool name="config_wifiSoftApDynamicCountryCodeUpdateSupported">true</bool>
+
+    <!-- Hi1102A on PPA-LX2 has no 5GHz RF path -->
+    <bool name="config_wifi5ghzSupport">false</bool>
+    <bool name="config_wifiSoftap5ghzSupported">false</bool>
+    <bool name="config_wifi_softap_ieee80211ac_supported">false</bool>
+    <integer name="config_wifiHardwareSoftapMaxClientCount">8</integer>
+    <bool name="config_wifi_softap_acs_supported">false</bool>
+    <string name="config_wifiSoftap2gChannelList">1-11</string>
+</resources>
