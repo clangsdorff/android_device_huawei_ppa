@@ -72,20 +72,15 @@
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.audio@5\.0-service             u:object_r:hal_audio_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.bluetooth@1\.0-service         u:object_r:hal_bluetooth_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.drm@1\.2-service\.widevine            u:object_r:hal_drm_widevine_exec:s0
-/(vendor|system/vendor)/bin/hw/android\.hardware\.gatekeeper@1\.0-service               u:object_r:hal_gatekeeper_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.gnss@1\.0-service              u:object_r:hal_gnss_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.gnss@2\.0-service              u:object_r:hal_gnss_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.hisupl@1\.0-service            u:object_r:hal_gnss_default_exec:s0
-/(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.allocator@2\.0-service      u:object_r:hal_graphics_allocator_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.composer@2\.2-service       u:object_r:hal_graphics_composer_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.hwdisplay@1\.0-service         u:object_r:hal_graphics_composer_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.hwdisplay\.displayengine@1\.2-service u:object_r:hal_graphics_composer_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.graphics\.mediacomm@2\.0-service u:object_r:hal_graphics_composer_default_exec:s0
-/(vendor|system/vendor)/bin/hw/android\.hardware\.keymaster@3\.0-service                u:object_r:hal_keymaster_default_exec:s0
-/(vendor|system/vendor)/bin/hw/android\.hardware\.media\.omx@1\.0-service               u:object_r:mediacodec_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.sensors@1\.0-service           u:object_r:hal_sensors_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.wifi@1\.1-service              u:object_r:hal_wifi_default_exec:s0
-/(vendor|system/vendor)/bin/hw/rild                                                     u:object_r:rild_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.modempatch@1\.0-service        u:object_r:rild_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.otasimlock@1\.1-service        u:object_r:rild_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.perfgenius@2\.0-service        u:object_r:perfgenius_exec:s0
@@ -121,12 +116,10 @@
 # Same Process HALs
 /(vendor|system/vendor)/lib(64)?/hw/gralloc\.kirin710\.so                               u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/lib(64)?/hw/vulkan\.kirin710\.so                                u:object_r:same_process_hal_file:s0
-/(vendor|system/vendor)/lib(64)?/hw/android\.hardware\.graphics\.mapper@2\.0-impl-2\.1\.so u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/lib(64)?/egl/libGLES_mali\.so                                   u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/lib(64)?/libdrm_gralloc\.so                                     u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/lib(64)?/libgralloc_ext\.so                                     u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/lib(64)?/libhiion\.so                                           u:object_r:same_process_hal_file:s0
-/(vendor|system/vendor)/lib(64)?/libion\.so                                             u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/lib(64)?/libui-v29\.so                                          u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/lib(64)?/libOpenCL\.so                                          u:object_r:same_process_hal_file:s0
 
@@ -149,5 +142,6 @@
 /data/vendor/fingerprint_dump(/.*)?                                 u:object_r:hisi_fp_data_file:s0
 /data/vendor/fingerprint(/.*)?                                      u:object_r:hisi_fp_data_file:s0
 /data/vendor/silead(/.*)?                                           u:object_r:hisi_fp_data_file:s0
+/data/vendor/wifi(/.*)?                                             u:object_r:wifi_vendor_data_file:s0
 /data/vendor/bluedroid(/.*)?                                        u:object_r:hisi_bt_data_file:s0
 /data/vendor/hwcdump(/.*)?                                          u:object_r:vendor_data_file:s0

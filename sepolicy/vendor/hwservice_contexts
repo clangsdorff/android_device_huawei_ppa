@@ -13,6 +13,8 @@ vendor.huawei.hardware.iked::IIked                                  u:object_r:h
 vendor.huawei.hardware.libteec::ILibteec                            u:object_r:hal_libteec_hwservice:s0
 vendor.huawei.hardware.perfgenius::IPerfGenius                      u:object_r:hal_perfgenius_hwservice:s0
 vendor.huawei.hardware.radio::IRadio                                u:object_r:hal_telephony_hwservice:s0
+vendor.huawei.hardware.radio.chr::IRadioChr                         u:object_r:hal_telephony_hwservice:s0
+vendor.huawei.hardware.radio.deprecated::IOemHook                   u:object_r:hal_telephony_hwservice:s0
 vendor.huawei.hardware.radio.ims::IRadioIms                         u:object_r:hal_telephony_hwservice:s0
 vendor.huawei.hardware.sensors::ISensors                            u:object_r:hal_sensors_hwservice:s0
 vendor.huawei.hardware.tp::ITouchscreen                             u:object_r:hal_tp_hwservice:s0

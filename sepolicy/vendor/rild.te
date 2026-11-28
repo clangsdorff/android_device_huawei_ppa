@@ -32,3 +32,4 @@ allow pmom_cat modem_log_file:dir create_dir_perms;
 allow pmom_cat modem_log_file:file create_file_perms;
 allow pmom_cat vendor_data_file:dir create_dir_perms;
 allow pmom_cat vendor_data_file:file create_file_perms;
+set_prop(rild, rild_vendor_prop)

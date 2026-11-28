@@ -65,4 +65,3 @@ genfscon proc /bootdevice                                           u:object_r:p
 genfscon proc /sensorhub_logbuff                                    u:object_r:proc_sensorhub:s0
 
 # ZRAM
-genfscon sysfs /devices/virtual/block/zram0                         u:object_r:sysfs_zram:s0

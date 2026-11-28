@@ -4,7 +4,6 @@ set_prop(vendor_init, vendor_camera_prop)
 set_prop(vendor_init, vendor_huawei_prop)
 set_prop(vendor_init, vendor_thermal_prop)
 set_prop(vendor_init, vendor_media_prop)
-get_prop(vendor_init, vendor_radio_prop)
 
 allow vendor_init cgroup:file getattr;
 allow vendor_init proc_sched:file w_file_perms;

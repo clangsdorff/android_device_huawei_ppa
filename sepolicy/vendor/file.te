@@ -4,7 +4,7 @@ type splash2_data_file, file_type, data_file_type;
 type hisee_data_file, file_type, data_file_type;
 type modem_secure_file, file_type;
 type modem_log_file, file_type;
-type modem_fw_file, file_type;
+type modem_fw_file, vendor_file_type, file_type;
 type modem_nv_file, file_type;
 type mediadrm_vendor_data_file, file_type, data_file_type;
 type hisi_camera_data_file, file_type, data_file_type;
@@ -13,13 +13,12 @@ type hi1102a_data_file, file_type, data_file_type;
 type perfgenius_data_file, file_type, data_file_type;
 type hisi_fp_data_file, file_type, data_file_type;
 type hisi_bt_data_file, file_type, data_file_type;
+type wifi_vendor_data_file, file_type, data_file_type;
 
-# Sysfs (keep writable nodes free of r_fs_type to avoid neverallows)
-type sysfs_power_writable, sysfs_type, rw_fs_type, fs_type;
-type sysfs_gpu, sysfs_type, fs_type;
+type sysfs_power_writable, sysfs_type, fs_type;
 type sysfs_vendor_display, sysfs_type, fs_type;
-type sysfs_camera_writable, sysfs_type, rw_fs_type, fs_type;
-type sysfs_fingerprint_rw, sysfs_type, rw_fs_type, fs_type;
+type sysfs_camera_writable, sysfs_type, fs_type;
+type sysfs_fingerprint_rw, sysfs_type, fs_type;
 type sysfs_touchscreen, sysfs_type, fs_type;
 type sysfs_hisi_sensors, sysfs_type, fs_type;
 type sysfs_hw_power, sysfs_type, fs_type;
