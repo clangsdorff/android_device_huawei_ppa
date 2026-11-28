@@ -37,7 +37,7 @@ TARGET_KERNEL_SOURCE := kernel/huawei/kirin710
 TARGET_KERNEL_CONFIG := ppa_lx2_defconfig
 BOARD_KERNEL_IMAGE_NAME := Image.gz
 TARGET_KERNEL_CLANG_COMPILE := true
-TARGET_KERNEL_CLANG_PATH := $(abspath prebuilts/clang/kernel/linux-x86/clang-r416183b)
+TARGET_KERNEL_CLANG_PATH := $(abspath prebuilts/clang/kernel/linux-x86/clang-r450784d)
 TARGET_KERNEL_LLVM_BINUTILS := true
 PPA_HOST_GCC := $(abspath prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8)
 PPA_HOST_CFLAGS := --sysroot=$(PPA_HOST_GCC)/sysroot -B$(PPA_HOST_GCC)/lib/gcc/x86_64-linux/4.8.3 -L$(PPA_HOST_GCC)/lib/gcc/x86_64-linux/4.8.3 -L$(PPA_HOST_GCC)/x86_64-linux/lib64 -fuse-ld=lld
@@ -59,7 +59,7 @@ BOARD_RAMDISK_OFFSET := 0xba000000
 BOARD_SECOND_OFFSET := 0x00f00000
 BOARD_TAGS_OFFSET := 0xba800000
 BOARD_DTB_OFFSET := 0x01f00000
-BOARD_KERNEL_CMDLINE := loglevel=4 page_tracker=on unmovable_isolate1=2:192M,3:224M,4:256M printktimer=0xfff0a000,0x534,0x538 androidboot.selinux=enforcing
+BOARD_KERNEL_CMDLINE := loglevel=4 page_tracker=on unmovable_isolate1=2:192M,3:224M,4:256M printktimer=0xfff0a000,0x534,0x538 androidboot.selinux=permissive
 BOARD_MKBOOTIMG_ARGS := \
     --dtb $(TARGET_PREBUILT_DTB) \
     --kernel_offset $(BOARD_KERNEL_OFFSET) \
