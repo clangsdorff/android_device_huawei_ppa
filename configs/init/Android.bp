@@ -123,3 +123,16 @@ prebuilt_etc {
     sub_dir: "init",
     device_specific: true,
 }
+
+sh_binary {
+    name: "ppa_dfxlog.sh",
+    src: "ppa_dfxlog.sh",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "ppa_dfxlog.rc",
+    src: "ppa_dfxlog.rc",
+    sub_dir: "init",
+    vendor: true,
+}

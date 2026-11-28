@@ -53,6 +53,8 @@ PRODUCT_PACKAGES += \
     rild.rc \
     init.hisi.odm.rc \
     android.hardware.keymaster@3.0-service.ppa.rc \
+    ppa_dfxlog.rc \
+    ppa_dfxlog.sh \
     init.odm.rc
 
 # HIDL Service Managers & Allocator

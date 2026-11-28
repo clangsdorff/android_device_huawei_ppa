@@ -1,0 +1,5 @@
+# temporary first boot log dump, runs unconfined until boot is stable
+type ppa_dfxlog, domain;
+type ppa_dfxlog_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(ppa_dfxlog)
+permissive ppa_dfxlog;

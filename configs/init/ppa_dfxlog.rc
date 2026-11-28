@@ -1,0 +1,9 @@
+# temporary first boot log dump to the dfx partition (offset 8 MiB), read back from fastboot
+service ppa_dfxlog /vendor/bin/ppa_dfxlog.sh
+    class core
+    user root
+    group root log system readproc
+    oneshot
+
+on post-fs
+    start ppa_dfxlog
