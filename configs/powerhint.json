@@ -2,9 +2,11 @@
     "Nodes": [
         {
             "Name": "CPULittleClusterMinFreq",
-            "Path": "/sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq",
+            "Paths": [
+                "/sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq"
+            ],
             "Values": [
-                "1709000",
+                "1697000",
                 "1536000",
                 "1440000",
                 "1325000",
@@ -17,19 +19,23 @@
         },
         {
             "Name": "CPULittleClusterMaxFreq",
-            "Path": "/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq",
+            "Paths": [
+                "/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq"
+            ],
             "Values": [
                 "1152000",
                 "1440000",
                 "1536000",
-                "1709000"
+                "1697000"
             ],
             "DefaultIndex": 3,
             "ResetOnInit": true
         },
         {
             "Name": "CPUBigClusterMinFreq",
-            "Path": "/sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq",
+            "Paths": [
+                "/sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq"
+            ],
             "Values": [
                 "1997000",
                 "1901000",
@@ -46,7 +52,9 @@
         },
         {
             "Name": "CPUBigClusterMaxFreq",
-            "Path": "/sys/devices/system/cpu/cpu4/cpufreq/scaling_max_freq",
+            "Paths": [
+                "/sys/devices/system/cpu/cpu4/cpufreq/scaling_max_freq"
+            ],
             "Values": [
                 "1364000",
                 "1536000",
@@ -58,7 +66,9 @@
         },
         {
             "Name": "GPUMinFreq",
-            "Path": "/sys/class/devfreq/gpufreq/min_freq",
+            "Paths": [
+                "/sys/class/devfreq/gpufreq/min_freq"
+            ],
             "Values": [
                 "999000000",
                 "903000000",
@@ -74,7 +84,9 @@
         },
         {
             "Name": "GPUMaxFreq",
-            "Path": "/sys/class/devfreq/gpufreq/max_freq",
+            "Paths": [
+                "/sys/class/devfreq/gpufreq/max_freq"
+            ],
             "Values": [
                 "413000000",
                 "567000000",
@@ -87,7 +99,9 @@
         },
         {
             "Name": "DDRMinFreq",
-            "Path": "/sys/class/devfreq/ddrfreq/min_freq",
+            "Paths": [
+                "/sys/class/devfreq/ddrfreq/min_freq"
+            ],
             "Values": [
                 "1622000000",
                 "1245000000",
@@ -101,7 +115,9 @@
         },
         {
             "Name": "EASBoost",
-            "Path": "/sys/kernel/eas/boost",
+            "Paths": [
+                "/sys/kernel/eas/boost"
+            ],
             "Values": [
                 "1",
                 "0"
@@ -111,7 +127,9 @@
         },
         {
             "Name": "PMQoSCpuDmaLatency",
-            "Path": "/dev/cpu_dma_latency",
+            "Paths": [
+                "/dev/cpu_dma_latency"
+            ],
             "Values": [
                 "0x0000002c",
                 "0x00000064"
@@ -166,7 +184,7 @@
             "PowerHint": "LAUNCH",
             "Node": "CPULittleClusterMinFreq",
             "Duration": 3000,
-            "Value": "1709000"
+            "Value": "1697000"
         },
         {
             "PowerHint": "LAUNCH",
@@ -202,7 +220,7 @@
             "PowerHint": "CAMERA_LAUNCH",
             "Node": "CPULittleClusterMinFreq",
             "Duration": 1000,
-            "Value": "1709000"
+            "Value": "1697000"
         },
         {
             "PowerHint": "CAMERA_LAUNCH",
@@ -316,13 +334,13 @@
             "PowerHint": "FIXED_PERFORMANCE",
             "Node": "CPULittleClusterMinFreq",
             "Duration": 0,
-            "Value": "1709000"
+            "Value": "1697000"
         },
         {
             "PowerHint": "FIXED_PERFORMANCE",
             "Node": "CPULittleClusterMaxFreq",
             "Duration": 0,
-            "Value": "1709000"
+            "Value": "1697000"
         },
         {
             "PowerHint": "FIXED_PERFORMANCE",

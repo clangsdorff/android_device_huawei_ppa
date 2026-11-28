@@ -32,7 +32,7 @@
         <value>1325000</value>
         <value>1440000</value>
         <value>1536000</value>
-        <value>1709000</value>
+        <value>1697000</value>
     </array>
     <array name="cpu.core_power.cluster0">
         <value>23</value>
@@ -46,22 +46,24 @@
     <array name="cpu.core_speeds.cluster1">
         <value>807000</value>
         <value>1037000</value>
-        <value>1268000</value>
-        <value>1460000</value>
-        <value>1671000</value>
-        <value>1824000</value>
+        <value>1172000</value>
+        <value>1364000</value>
+        <value>1536000</value>
+        <value>1690000</value>
+        <value>1844000</value>
+        <value>1901000</value>
         <value>1997000</value>
-        <value>2189000</value>
     </array>
     <array name="cpu.core_power.cluster1">
         <value>119</value>
-        <value>177</value>
-        <value>238</value>
-        <value>313</value>
-        <value>408</value>
-        <value>496</value>
+        <value>173</value>
+        <value>193</value>
+        <value>283</value>
+        <value>315</value>
+        <value>429</value>
+        <value>463</value>
+        <value>582</value>
         <value>608</value>
-        <value>836</value>
     </array>
     <item name="cpu.idle">5</item>
     <item name="cpu.awake">35</item>

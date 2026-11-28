@@ -35,6 +35,10 @@
     {
       "Name": "SCHED_QOS_SENSITIVE_EXTREME",
       "Actions": []
+    },
+    {
+      "Name": "PreferIdleSet",
+      "Actions": []
     }
   ]
 }
