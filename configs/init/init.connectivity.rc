@@ -1,4 +1,4 @@
-import /vendor/etc/init/connectivity/init.connectivity.${ro.boot.odm.conn.chiptype}.rc
+import /vendor/etc/init/connectivity/init.connectivity.hi1102a.rc
 
 on post-fs-data
     mkdir /data/vendor/wifi 0771 wifi wifi
