@@ -163,8 +163,20 @@
     <hal format="hidl">
         <name>vendor.huawei.hardware.radio.ims</name>
         <transport>hwbinder</transport>
-        <fqname>@1.2::IRadioIms/slot1</fqname>
-        <fqname>@1.2::IRadioIms/slot2</fqname>
+        <fqname>@1.2::IRadioIms/rildi</fqname>
+        <fqname>@1.2::IRadioIms/rildi2</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.radio.chr</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::IRadioChr/slot1</fqname>
+        <fqname>@1.0::IRadioChr/slot2</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.huawei.hardware.radio.deprecated</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.0::IOemHook/slot1</fqname>
+        <fqname>@1.0::IOemHook/slot2</fqname>
     </hal>
     <hal format="hidl">
         <name>vendor.huawei.hardware.sensors</name>

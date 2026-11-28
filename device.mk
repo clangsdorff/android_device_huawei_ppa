@@ -52,6 +52,7 @@ PRODUCT_PACKAGES += \
     init.device.rc \
     rild.rc \
     init.hisi.odm.rc \
+    android.hardware.keymaster@3.0-service.ppa.rc \
     init.odm.rc
 
 # HIDL Service Managers & Allocator
@@ -219,6 +220,57 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.lmk.swap_compression_ratio=3 \
     ro.frp.pst=/dev/block/by-name/frp \
     drm.service.enabled=true
+
+# Radio (stock odm/phone.prop section 0X38521000, loaded by huawei init on emui)
+PRODUCT_VENDOR_PROPERTIES += \
+    vendor.rild.libpath=/vendor/lib64/libbalong-ril.so \
+    vendor.rild.libargs=-m modem0 \
+    odm.rild.libargs1=-m modem1 \
+    odm.rild.libargs=-m modem0 \
+    odm.rild.libpath1=/vendor/lib64/libbalong-ril-1.so \
+    odm.rild.libpath=/vendor/lib64/libbalong-ril.so \
+    odm.rild.rild1_ready_to_start=false \
+    persist.odm.diffcell_plmn_srch_timer=1200 \
+    persist.odm.dsds.enabled=true \
+    persist.odm.maxfailnum_plmn_srch_timer=86400 \
+    persist.odm.radio.c_roam=true \
+    persist.odm.radio.nv_by_card=2 \
+    persist.odm.radio.overseas=true \
+    persist.odm.radio.test_card_nv=false \
+    persist.odm.samecell_plmn_srch_timer=2400 \
+    persist.odm.support_lte_modem1=true \
+    persist.radio.defdualltecap=0 \
+    persist.radio.defdualsimltemenu=true \
+    persist.radio.modem.cap=09B9D52 \
+    ro.config.cl_volte_autoswitch=true \
+    ro.config.del_default_link=false \
+    ro.config.dns.two_threads=true \
+    ro.config.dsds_mode=umts_gsm \
+    ro.config.fast_switch_simslot=true \
+    ro.config.full_network_support=false \
+    ro.config.hisi_cdma_supported=false \
+    ro.config.hw_ReduceSAR=false \
+    ro.config.hw_dsdspowerup=true \
+    ro.config.sup_lte_high_speed=false \
+    ro.config.support_wcdma_modem1=true \
+    ro.odm.config.client_number=5 \
+    ro.odm.config.def_commril=ALL_MODE \
+    ro.odm.config.hw_dsda=false \
+    ro.odm.config.hw_ipv6_support=true \
+    ro.odm.config.hw_save_pin=true \
+    ro.odm.config.is_start_commril=true \
+    ro.odm.config.m1csimlteflwims=true \
+    ro.odm.config.modem_number=2 \
+    ro.odm.config.rep_cell_list=true \
+    ro.odm.config.sup_six_at_chan=true \
+    ro.odm.config.support_crrconn=true \
+    ro.odm.disable_m1_gw_ps_attach=true \
+    ro.odm.dual_imsi_hplmn_cust=21421,26832,74807,73212,20404,46605,72207,73002,71606,20826 \
+    ro.odm.multi.rild=false \
+    ro.odm.phycomcfg_version=PPA_Lx2 \
+    ro.odm.pwroff_card_if_tray_out=true \
+    ro.odm.radio.elevator_config=1,0,1,1,0,0,1,0,1,0,0,0,0,0,0,0 \
+    ro.quick_broadcast_cardstatus=false
 
 # System_ext / Product properties
 PRODUCT_SYSTEM_EXT_PROPERTIES += \

@@ -256,6 +256,24 @@
         <version>1.2</version>
         <interface>
             <name>IRadioIms</name>
+            <instance>rildi</instance>
+            <instance>rildi2</instance>
+        </interface>
+    </hal>
+    <hal format="hidl" optional="true">
+        <name>vendor.huawei.hardware.radio.chr</name>
+        <version>1.0</version>
+        <interface>
+            <name>IRadioChr</name>
+            <instance>slot1</instance>
+            <instance>slot2</instance>
+        </interface>
+    </hal>
+    <hal format="hidl" optional="true">
+        <name>vendor.huawei.hardware.radio.deprecated</name>
+        <version>1.0</version>
+        <interface>
+            <name>IOemHook</name>
             <instance>slot1</instance>
             <instance>slot2</instance>
         </interface>
