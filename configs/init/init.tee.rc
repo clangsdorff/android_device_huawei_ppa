@@ -1,6 +1,6 @@
 on init
     # mount secure storage partition for teeos
-    mount ext4 /dev/block/bootdevice/by-name/secure_storage /sec_storage nosuid nodev noatime wait crypt discard,auto_da_alloc,mblk_io_submit,data=journal,context=u:object_r:teecd_data_file:s0
+    mount ext4 /dev/block/by-name/secure_storage /sec_storage nosuid nodev noatime wait crypt discard,auto_da_alloc,mblk_io_submit,data=journal,context=u:object_r:teecd_data_file:s0
     chown root root /sec_storage
     chmod 600 /sec_storage
 
@@ -12,13 +12,6 @@ service teecd /vendor/bin/teecd
     user root
     group root system readproc
     seclabel u:r:tee:s0
-
-service teelogcat /vendor/bin/tlogcat -f
-    class late_start
-    user root
-    group system
-    disabled
-    seclabel u:r:tlogcat:s0
 
 on post-fs-data
     mkdir /data/vendor/sec_storage_data 0700 system system

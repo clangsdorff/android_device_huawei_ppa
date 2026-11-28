@@ -9,7 +9,7 @@
 
 on property:ro.vendor.user_hota_update=1
     write /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 1536000
-    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_max_freq 1671000
+    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_max_freq 1690000
     write /dev/kmsg "first boot, user_hota_update = 1.  limit cpufreq."
 
 on early-init
@@ -173,9 +173,7 @@ on init
     write /sys/module/dm_bufio/parameters/max_cache_size_bytes 383385600
 
 #cpuset config
-    # Create cgroup mount points for process groups
-    mkdir /dev/cpuctl
-    mount cgroup none /dev/cpuctl cpu
+    # /dev/cpuctl and /dev/cpuset are mounted in early-init from cgroups.json
     chown system system /dev/cpuctl
     chown system system /dev/cpuctl/tasks
     chmod 0666 /dev/cpuctl/tasks
@@ -189,11 +187,6 @@ on init
     write /dev/cpuctl/limit/cpu.shares 1024
     write /dev/cpuctl/limit/cpu.rt_runtime_us 50000
     write /dev/cpuctl/limit/cpu.rt_period_us 1000000
-
-    # sets up initial cpusets for ActivityManager
-    mkdir /dev/cpuset
-    mount cgroup none /dev/cpuset cpuset,cpuset_noprefix
-    mount cgroup none /dev/cpuset remount cpuset,blkio,cpuset_noprefix
 
     # this ensures that the cpusets are present and usable, but the device's
     # init.rc must actually set the correct cpus
@@ -315,9 +308,9 @@ on property:sys.boot_completed=1
 
     write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor schedutil
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/go_hispeed_load 90
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/hispeed_freq 1268000
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/target_loads 80:1268000:85:1671000:95
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/above_hispeed_delay 39000:1460000:79000:1671000:19000
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/hispeed_freq 1364000
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/target_loads 80:1364000:85:1690000:95
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/above_hispeed_delay 39000:1536000:79000:1690000:19000
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/min_sample_time 19000
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_down 1
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_up 0
@@ -427,15 +420,6 @@ on boot
 
     chown system system /sys/class/leds/lcd_backlight0/brightness
     chmod 644 /sys/class/leds/lcd_backlight0/brightness
-
-    # isp Support
-    mkdir /lib/firmware/ 0666 root root
-    chown media media /system/vendor/firmware/isp_fw.elf
-    chown media media /system/vendor/firmware/isp_bw.elf
-    chmod 0400 /system/vendor/firmware/isp_fw.elf
-    chmod 0400 /system/vendor/firmware/isp_bw.elf
-    symlink /system/vendor/firmware/isp_fw.elf /lib/firmware/isp_fw.elf
-    symlink /system/vendor/firmware/isp_bw.elf /lib/firmware/isp_bw.elf
 
     # pmic_record_log
     write /sys/kernel/pmic_mntn/pmic_exch 1
@@ -733,9 +717,6 @@ on property:sys.boot_completed=1
     write /sys/kernel/rcc/event BOOT_COMPLETE
     write /sys/class/hw_power/interface/iin_limit "rc all 0"
 
-on data_ready
-    exec u:r:blkcginit:s0 root root -- /vendor/bin/sh /vendor/etc/blkcg_init.sh 0 0
-
 on property:service.bootanim.exit=1
     write /proc/balong/stats/boot_time 1
 
@@ -800,25 +781,3 @@ service bugreport /system/bin/dumpstate -d -p -B -z \
     disabled
     oneshot
     keycodes 114 115 116
-
-# disable ir hidl service for kirin710
-service vendor.ir-hal-1-0 /vendor/bin/hw/android.hardware.ir@1.0-service
-    override
-    user system
-    group system
-    class hal
-    disabled
-
-service irsl-hal-1-0 /vendor/bin/hw/vendor.huawei.hardware.irsl@1.0-service
-    override
-    user system
-    group system
-    class hal
-    disabled
-
-service motion-hal-1-0 /vendor/bin/hw/vendor.huawei.hardware.motion@1.0-service
-    class late_start
-    user system
-    group system readproc
-    disabled
-    oneshot

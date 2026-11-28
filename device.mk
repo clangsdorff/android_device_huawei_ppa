@@ -56,9 +56,16 @@ PRODUCT_PACKAGES += \
     init.hisi.usb.rc \
     android.hardware.keymaster@3.0-service.ppa.rc \
     android.hardware.gatekeeper@1.0-service.ppa.rc \
+    android.hardware.graphics.allocator@2.0-service.ppa.rc \
+    android.hardware.graphics.composer@2.2-service.ppa.rc \
     ppa_dfxlog.rc \
-    ppa_dfxlog.sh \
-    init.odm.rc
+    ppa_dfxlog.sh
+
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/init/.keep:$(TARGET_COPY_OUT_ROOT)/sec_storage/.keep \
+    $(LOCAL_PATH)/configs/init/.keep:$(TARGET_COPY_OUT_ROOT)/splash2/.keep \
+    $(LOCAL_PATH)/configs/init/.keep:$(TARGET_COPY_OUT_ROOT)/modem_log/.keep \
+    $(LOCAL_PATH)/configs/init/.keep:$(TARGET_COPY_OUT_VENDOR)/modem/modem_fw/.keep
 
 # HIDL Service Managers & Allocator
 PRODUCT_PACKAGES += \

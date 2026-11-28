@@ -16,8 +16,6 @@ on early-fs
 
 on early-boot
     chown media media /sys/class/graphics/fb0/effect_ce
-    # for eMMC/UFS FFU
-    start hwemerffu
 
 on boot
     chown system system /sys/class/leds/lcd_backlight0/brightness
@@ -232,12 +230,6 @@ on boot
     chmod 0750 /sys/bus/platform/devices
     chown system system /sys/bus/platform/drivers/lcd_kit_mipi_panel
     chmod 0750 /sys/bus/platform/drivers/lcd_kit_mipi_panel
-
-service hwemerffu /vendor/bin/hwemerffu
-    class main
-    user root
-    group root system
-    oneshot
 
 service oeminfo_nvm /vendor/bin/oeminfo_nvm_server
     class core

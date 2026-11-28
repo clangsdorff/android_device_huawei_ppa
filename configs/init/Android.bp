@@ -117,13 +117,6 @@ prebuilt_etc {
     device_specific: true,
 }
 
-prebuilt_etc {
-    name: "init.odm.rc",
-    src: "init.odm.rc",
-    sub_dir: "init",
-    device_specific: true,
-}
-
 sh_binary {
     name: "ppa_dfxlog.sh",
     src: "ppa_dfxlog.sh",
@@ -147,6 +140,20 @@ prebuilt_etc {
 prebuilt_etc {
     name: "android.hardware.gatekeeper@1.0-service.ppa.rc",
     src: "android.hardware.gatekeeper@1.0-service.ppa.rc",
+    device_specific: true,
+    sub_dir: "init",
+}
+
+prebuilt_etc {
+    name: "android.hardware.graphics.allocator@2.0-service.ppa.rc",
+    src: "android.hardware.graphics.allocator@2.0-service.ppa.rc",
+    device_specific: true,
+    sub_dir: "init",
+}
+
+prebuilt_etc {
+    name: "android.hardware.graphics.composer@2.2-service.ppa.rc",
+    src: "android.hardware.graphics.composer@2.2-service.ppa.rc",
     device_specific: true,
     sub_dir: "init",
 }

@@ -1,9 +1,0 @@
-on boot
-    setprop ro.odm.build.fingerprint ${ro.product.odm.brand}/${ro.product.odm.name}/${ro.product.odm.device}_${ro.boot.product.hardware.sku}:${ro.build.version.release}/${ro.vendor.build.id}/${ro.vendor.build.version.incremental}:${ro.vendor.build.type}/${ro.vendor.build.tags}
-
-service hal_gnss_service_1-0 /vendor/bin/hw/vendor.huawei.hardware.gnss@1.0-service
-    override
-    user system
-    group system
-    class hal
-    disabled
