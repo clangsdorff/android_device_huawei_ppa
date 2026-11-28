@@ -443,9 +443,6 @@ vendor/lib64/libsl_fp_nosec.so
 system/lib/vndk-29/libcrypto.so:vendor/lib/libcrypto-v29.so;FIX_SONAME
 system/lib64/vndk-29/libcrypto.so:vendor/lib64/libcrypto-v29.so;FIX_SONAME
 system/lib64/vndk-29/libssl.so:vendor/lib64/libssl-v29.so;FIX_SONAME
-system/lib64/vndk-29/libprotobuf-cpp-full.so:vendor/lib64/libprotobuf-cpp-full-v29.so;FIX_SONAME
-system/lib/vndk-29/libprotobuf-cpp-lite.so:vendor/lib/libprotobuf-cpp-lite-v29.so;FIX_SONAME
-system/lib64/vndk-29/libprotobuf-cpp-lite.so:vendor/lib64/libprotobuf-cpp-lite-v29.so;FIX_SONAME
 system/lib/vndk-29/libui.so:vendor/lib/libui-v29.so;FIX_SONAME
 system/lib64/vndk-29/libui.so:vendor/lib64/libui-v29.so;FIX_SONAME
 system/lib/vndk-29/libbinder.so:vendor/lib/libbinder-v29.so;FIX_SONAME
