@@ -1,0 +1,59 @@
+From 641f51eee66b3014c489de3b60626cf257bb462a Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 21:11:30 +0000
+Subject: [PATCH] connectivity: tolerate missing bpf maps in dns helper
+
+---
+ bpf/dns_helper/DnsBpfHelper.cpp | 23 +++++++++++++++++------
+ 1 file changed, 17 insertions(+), 6 deletions(-)
+
+diff --git a/bpf/dns_helper/DnsBpfHelper.cpp b/bpf/dns_helper/DnsBpfHelper.cpp
+index 835efee8d2..870c5a0625 100644
+--- a/bpf/dns_helper/DnsBpfHelper.cpp
++++ b/bpf/dns_helper/DnsBpfHelper.cpp
+@@ -72,18 +72,28 @@ base::Result<void> DnsBpfHelper::init() {
+     return {};
+   }
+ 
+-  RETURN_IF_RESULT_NOT_OK(mConfigurationMap.init(CONFIGURATION_MAP_PATH));
+-  RETURN_IF_RESULT_NOT_OK(mUidOwnerMap.init(UID_OWNER_MAP_PATH));
+-  RETURN_IF_RESULT_NOT_OK(mDataSaverEnabledMap.init(DATA_SAVER_ENABLED_MAP_PATH));
++  if (auto res = mConfigurationMap.init(CONFIGURATION_MAP_PATH); !res.ok()) {
++    LOG(WARNING) << __func__ << ": " << CONFIGURATION_MAP_PATH << ": "
++                 << strerror(res.error().code()) << ", continuing degraded without BPF";
++    return {};
++  }
++  if (auto res = mUidOwnerMap.init(UID_OWNER_MAP_PATH); !res.ok()) {
++    LOG(WARNING) << __func__ << ": " << UID_OWNER_MAP_PATH << ": "
++                 << strerror(res.error().code()) << ", continuing degraded without BPF";
++    return {};
++  }
++  if (auto res = mDataSaverEnabledMap.init(DATA_SAVER_ENABLED_MAP_PATH); !res.ok()) {
++    LOG(WARNING) << __func__ << ": " << DATA_SAVER_ENABLED_MAP_PATH << ": "
++                 << strerror(res.error().code()) << ", continuing degraded without BPF";
++    return {};
++  }
+   return {};
+ }
+ 
+ base::Result<bool> DnsBpfHelper::isUidNetworkingBlocked(uid_t uid, bool metered) {
+   if (is_system_uid(uid)) return false;
+   if (!mConfigurationMap.isValid() || !mUidOwnerMap.isValid()) {
+-    LOG(ERROR) << __func__
+-               << ": BPF maps are not ready. Forgot to call ADnsHelper_init?";
+-    return base::Error(EUNATCH);
++    return false;
+   }
+ 
+   auto enabledRules = mConfigurationMap.readValue(UID_RULES_CONFIGURATION_KEY);
+@@ -109,6 +119,7 @@ base::Result<bool> DnsBpfHelper::isUidNetworkingBlocked(uid_t uid, bool metered)
+     if (uidRules & (PENALTY_BOX_USER_MATCH | PENALTY_BOX_ADMIN_MATCH)) return true;
+     if (uidRules & HAPPY_BOX_MATCH) return false;
+ 
++    if (!mDataSaverEnabledMap.isValid()) return false;
+     auto dataSaverSetting = mDataSaverEnabledMap.readValue(DATA_SAVER_ENABLED_KEY);
+     RETURN_IF_RESULT_NOT_OK(dataSaverSetting);
+     return dataSaverSetting.value();
+-- 
+2.43.0
+
