@@ -1,0 +1,91 @@
+From fb0920459a92279082bf73168c81be9c40a3a42c Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 14:59:44 +0000
+Subject: [PATCH 2/2] instrumentation: spoof build fields for user and google
+ apps
+
+google services refuse huawei devices, so checkin and play show the
+device as uncertified. when ro.spoof.enabled is set, show user apps
+and the google services, gsf and play store the ro.spoof.<field>
+values when their application is created. aosp system apps and apps
+on vendor or odm keep the real values, native getprop is untouched.
+---
+ core/java/android/app/Instrumentation.java | 48 ++++++++++++++++++++++
+ 1 file changed, 48 insertions(+)
+
+diff --git a/core/java/android/app/Instrumentation.java b/core/java/android/app/Instrumentation.java
+index 7402ca5cfa10..0828ee361b43 100644
+--- a/core/java/android/app/Instrumentation.java
++++ b/core/java/android/app/Instrumentation.java
+@@ -1343,6 +1343,52 @@ public class Instrumentation {
+                 InputManager.INJECT_INPUT_EVENT_MODE_WAIT_FOR_FINISH);
+     }
+ 
++    private static boolean shouldSpoofBuild(Context context) {
++        final android.content.pm.ApplicationInfo ai = context.getApplicationInfo();
++        if (ai == null || !SystemProperties.getBoolean("ro.spoof.enabled", false)) {
++            return false;
++        }
++        final String dir = ai.sourceDir != null ? ai.sourceDir : "";
++        if (dir.startsWith("/vendor/") || dir.startsWith("/odm/")) {
++            return false;
++        }
++        if ((ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0) {
++            return true;
++        }
++        // google services and play store do the device checkin, they must see the spoofed values
++        final String pkg = ai.packageName != null ? ai.packageName : "";
++        return pkg.startsWith("com.google.android.") || pkg.equals("com.android.vending");
++    }
++
++    private static void maybeSpoofBuild(Context context) {
++        if (!shouldSpoofBuild(context)) {
++            return;
++        }
++        final String prefix = "ro.spoof.";
++        spoofBuildField(Build.class, "MANUFACTURER", prefix + "manufacturer");
++        spoofBuildField(Build.class, "BRAND", prefix + "brand");
++        spoofBuildField(Build.class, "MODEL", prefix + "model");
++        spoofBuildField(Build.class, "DEVICE", prefix + "device");
++        spoofBuildField(Build.class, "PRODUCT", prefix + "product");
++        spoofBuildField(Build.class, "FINGERPRINT", prefix + "fingerprint");
++        // SDK_INT stays real, apps pick api code paths from it
++        spoofBuildField(Build.VERSION.class, "RELEASE", prefix + "release");
++    }
++
++    private static void spoofBuildField(Class<?> clazz, String field, String prop) {
++        final String value = SystemProperties.get(prop);
++        if (value.isEmpty()) {
++            return;
++        }
++        try {
++            final java.lang.reflect.Field f = clazz.getDeclaredField(field);
++            f.setAccessible(true);
++            f.set(null, value);
++        } catch (ReflectiveOperationException e) {
++            Log.w(TAG, "Failed to spoof " + field, e);
++        }
++    }
++
+     /**
+      * Perform instantiation of the process's {@link Application} object.  The
+      * default implementation provides the normal system behavior.
+@@ -1358,6 +1404,7 @@ public class Instrumentation {
+     public Application newApplication(ClassLoader cl, String className, Context context)
+             throws InstantiationException, IllegalAccessException, 
+             ClassNotFoundException {
++        maybeSpoofBuild(context);
+         Application app = getFactory(context.getPackageName())
+                 .instantiateApplication(cl, className);
+         app.attach(context);
+@@ -1377,6 +1424,7 @@ public class Instrumentation {
+     static public Application newApplication(Class<?> clazz, Context context)
+             throws InstantiationException, IllegalAccessException, 
+             ClassNotFoundException {
++        maybeSpoofBuild(context);
+         Application app = (Application)clazz.newInstance();
+         app.attach(context);
+         return app;
+-- 
+2.43.0
+

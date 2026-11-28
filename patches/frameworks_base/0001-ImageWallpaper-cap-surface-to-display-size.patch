@@ -1,7 +1,7 @@
 From ca78edbea5eb9967f7ef9a83444e3dc8f870d5b3 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:35:00 +0300
-Subject: [PATCH] ImageWallpaper: cap surface to display size
+Subject: [PATCH 1/2] ImageWallpaper: cap surface to display size
 
 the surface was sized to the wallpaper bitmap, so a bitmap larger than
 the display reached hwcomposer as a downscaled layer. kirin 710a hwc
