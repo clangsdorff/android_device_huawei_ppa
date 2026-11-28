@@ -39,9 +39,11 @@ BOARD_KERNEL_IMAGE_NAME := Image.gz
 TARGET_KERNEL_CLANG_COMPILE := true
 TARGET_KERNEL_CLANG_PATH := $(abspath prebuilts/clang/kernel/linux-x86/clang-r416183b)
 TARGET_KERNEL_LLVM_BINUTILS := true
+PPA_HOST_GCC := $(abspath prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8)
+PPA_HOST_CFLAGS := --sysroot=$(PPA_HOST_GCC)/sysroot -B$(PPA_HOST_GCC)/lib/gcc/x86_64-linux/4.8.3 -L$(PPA_HOST_GCC)/lib/gcc/x86_64-linux/4.8.3 -L$(PPA_HOST_GCC)/x86_64-linux/lib64 -fuse-ld=lld
 TARGET_KERNEL_ADDITIONAL_FLAGS := \
-    HOSTCC=$(TARGET_KERNEL_CLANG_PATH)/bin/clang \
-    HOSTCXX=$(TARGET_KERNEL_CLANG_PATH)/bin/clang++ \
+    HOSTCC="$(TARGET_KERNEL_CLANG_PATH)/bin/clang $(PPA_HOST_CFLAGS)" \
+    HOSTCXX="$(TARGET_KERNEL_CLANG_PATH)/bin/clang++ $(PPA_HOST_CFLAGS)" \
     LD=$(TARGET_KERNEL_CLANG_PATH)/bin/ld.lld \
     LLVM_AR=$(TARGET_KERNEL_CLANG_PATH)/bin/llvm-ar \
     LLVM_DIS=$(TARGET_KERNEL_CLANG_PATH)/bin/llvm-dis
@@ -60,6 +62,10 @@ BOARD_DTB_OFFSET := 0x01f00000
 BOARD_KERNEL_CMDLINE := loglevel=4 page_tracker=on unmovable_isolate1=2:192M,3:224M,4:256M printktimer=0xfff0a000,0x534,0x538 androidboot.selinux=enforcing
 BOARD_MKBOOTIMG_ARGS := \
     --dtb $(TARGET_PREBUILT_DTB) \
+    --kernel_offset $(BOARD_KERNEL_OFFSET) \
+    --ramdisk_offset $(BOARD_RAMDISK_OFFSET) \
+    --second_offset $(BOARD_SECOND_OFFSET) \
+    --tags_offset $(BOARD_TAGS_OFFSET) \
     --dtb_offset $(BOARD_DTB_OFFSET) \
     --header_version $(BOARD_BOOT_HEADER_VERSION) \
     --os_version 10.0.0 \
@@ -99,10 +105,14 @@ TARGET_COPY_OUT_ODM := odm
 TARGET_COPY_OUT_PRODUCT := system/product
 TARGET_COPY_OUT_SYSTEM_EXT := system/system_ext
 
+# RIL (stock huawei rild)
+ENABLE_VENDOR_RIL_SERVICE := true
+
 # Security patch
 VENDOR_SECURITY_PATCH := 2020-11-01
 
-# SELinux
+# SELinux (stock blobs read non-vendor prefixed props)
+BUILD_BROKEN_VENDOR_PROPERTY_NAMESPACE := true
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
 
