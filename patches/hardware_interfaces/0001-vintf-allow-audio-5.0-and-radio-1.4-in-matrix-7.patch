@@ -1,18 +1,18 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 94ee9ff8d01b1044f341ee6d7d1f3ae02f7d8e32 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:34:00 +0300
-Subject: [PATCH 1/1] vintf: allow audio 5.0 and radio 1.4 in matrix 7
+Subject: [PATCH] vintf: allow audio 5.0 and radio 1.4 in matrix 7
 
 kirin 710a vendor exposes android.hardware.audio@5.0,
 android.hardware.audio.effect@5.0, and android.hardware.radio@1.4.
 include these versions in compatibility_matrix.7.xml so checkvintf
 validates cleanly against the vendor manifest.
 ---
- compatibility_matrices/compatibility_matrix.7.xml | 5 ++++-
- 1 file changed, 4 insertions(+), 1 deletion(-)
+ compatibility_matrices/compatibility_matrix.7.xml | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/compatibility_matrices/compatibility_matrix.7.xml b/compatibility_matrices/compatibility_matrix.7.xml
-index 0000000..1111111 100644
+index 2e709cdd6c..32cfb13fa6 100644
 --- a/compatibility_matrices/compatibility_matrix.7.xml
 +++ b/compatibility_matrices/compatibility_matrix.7.xml
 @@ -9,6 +9,7 @@
@@ -42,3 +42,4 @@ index 0000000..1111111 100644
              <instance>slot1</instance>
 -- 
 2.43.0
+

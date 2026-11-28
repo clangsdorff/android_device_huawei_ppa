@@ -1,4 +1,4 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 22cf00d6b33326c512c9ea1dd0eb2af9669a474e Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:30:00 +0300
 Subject: [PATCH 1/2] libaudiohal: restore 5.0 hidl support
@@ -14,7 +14,7 @@ audio hal.
  3 files changed, 29 insertions(+), 1 deletion(-)
 
 diff --git a/media/libaudiohal/Android.bp b/media/libaudiohal/Android.bp
-index 609db07184..7d7befa13e 100644
+index 09f4282c05..9f37e6c742 100644
 --- a/media/libaudiohal/Android.bp
 +++ b/media/libaudiohal/Android.bp
 @@ -23,6 +23,7 @@ cc_library_shared {
@@ -82,3 +82,4 @@ index 00f3929bff..3585402202 100644
      defaults: [
 -- 
 2.43.0
+
