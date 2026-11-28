@@ -1,0 +1,992 @@
+From dd8ff898dac998574c7cb5c9920b7b97b2905fc2 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 13:50:37 +0300
+Subject: [PATCH 11/20] Aperture: add emui arc zoom slider and drag lens pill
+
+---
+ .../org/lineageos/aperture/CameraActivity.kt  | 121 ++++-
+ .../aperture/ui/views/ArcZoomView.kt          | 449 ++++++++++++++++++
+ .../aperture/ui/views/LensSelectorLayout.kt   | 130 ++++-
+ .../lens_selector_button_background.xml       |  22 +-
+ app/src/main/res/layout/activity_camera.xml   |  18 +-
+ .../main/res/layout/lens_selector_button.xml  |  11 +-
+ 6 files changed, 704 insertions(+), 47 deletions(-)
+ create mode 100644 app/src/main/java/org/lineageos/aperture/ui/views/ArcZoomView.kt
+
+diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+index 6c90bbe..2cbb6ff 100644
+--- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
++++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+@@ -137,6 +137,7 @@ import org.lineageos.aperture.models.VideoMirrorMode
+ import org.lineageos.aperture.models.VideoStabilizationMode
+ import org.lineageos.aperture.ui.dialogs.LocationPermissionsDialog
+ import org.lineageos.aperture.ui.dialogs.QrBottomSheetDialog
++import org.lineageos.aperture.ui.views.ArcZoomView
+ import org.lineageos.aperture.ui.views.CameraModeSelectorLayout
+ import org.lineageos.aperture.ui.views.CapturePreviewLayout
+ import org.lineageos.aperture.ui.views.CountDownView
+@@ -218,7 +219,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+     private val videoDynamicRangeButton by lazy { findViewById<Button>(R.id.videoDynamicRangeButton) }
+     private val viewFinder by lazy { findViewById<PreviewView>(R.id.viewFinder) }
+     private val viewFinderFocus by lazy { findViewById<ImageView>(R.id.viewFinderFocus) }
+-    private val zoomLevel by lazy { findViewById<HorizontalSlider>(R.id.zoomLevel) }
++    private val arcZoomView by lazy { findViewById<ArcZoomView>(R.id.arcZoomView) }
+ 
+     // System services
+     private val keyguardManager by lazy { getSystemService(KeyguardManager::class.java) }
+@@ -295,13 +296,16 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         }
+     }
+     private var zoomGestureDetectorIsInProgress = false
++    private var lastObservedZoomRatio: Float? = null
+ 
+     private val handler = object : Handler(Looper.getMainLooper()) {
+         override fun handleMessage(msg: Message) {
+             super.handleMessage(msg)
+             when (msg.what) {
+                 MSG_HIDE_ZOOM_SLIDER -> {
+-                    zoomLevel.isVisible = false
++                    if (!arcZoomView.isUserDragging) {
++                        arcZoomView.isVisible = false
++                    }
+                 }
+ 
+                 MSG_HIDE_FOCUS_RING -> {
+@@ -592,6 +596,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+             handler.sendMessageDelayed(handler.obtainMessage(MSG_HIDE_EXPOSURE_SLIDER), 2000)
+ 
+             secondaryTopBarLayout.hideToTop()
++            hideArcZoomSlider()
+         }
+ 
+         // Observe preview stream state
+@@ -617,13 +622,23 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+             }
+         }
+ 
+-        zoomLevel.onProgressChangedByUser = {
++        arcZoomView.onZoomRatioChangedByUser = { zoomRatio ->
++            if (!viewModel.isZoomLocked.value) {
++                viewModel.cameraController.setZoomRatio(zoomRatio)
++            }
++        }
++        arcZoomView.onZoomStopSelected = { zoomRatio ->
+             if (!viewModel.isZoomLocked.value) {
+-                viewModel.cameraController.setLinearZoom(it)
++                viewModel.smoothZoom(zoomRatio)
++                scheduleHideArcZoomSlider()
+             }
+         }
+-        zoomLevel.textFormatter = {
+-            "%.1fx".format(viewModel.zoomState.value?.zoomRatio)
++        arcZoomView.onInteractionChanged = { active ->
++            if (active) {
++                handler.removeMessages(MSG_HIDE_ZOOM_SLIDER)
++            } else {
++                scheduleHideArcZoomSlider()
++            }
+         }
+ 
+         // Set expose level callback & text formatter
+@@ -679,8 +694,36 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         lensSelectorLayout.onZoomRatioChangeCallback = {
+             viewModel.smoothZoom(it)
+         }
+-        lensSelectorLayout.onResetZoomRatioCallback = {
+-            viewModel.resetZoom()
++        lensSelectorLayout.onActiveZoomTapCallback = {
++            if (!viewModel.isZoomLocked.value) {
++                val zoomState = viewModel.zoomState.value
++                if (arcZoomView.isVisible) {
++                    if (zoomState != null && abs(zoomState.zoomRatio - 1f) > 0.05f) {
++                        viewModel.resetZoom()
++                        scheduleHideArcZoomSlider()
++                    } else {
++                        hideArcZoomSlider()
++                    }
++                } else if (zoomState != null && zoomState.minZoomRatio != zoomState.maxZoomRatio) {
++                    showArcZoomSlider(autoHide = true)
++                }
++            }
++        }
++        lensSelectorLayout.onZoomDragStartCallback = {
++            val zoomState = viewModel.zoomState.value
++            if (!viewModel.isZoomLocked.value &&
++                zoomState != null &&
++                zoomState.minZoomRatio != zoomState.maxZoomRatio
++            ) {
++                showArcZoomSlider(autoHide = false)
++                arcZoomView.beginExternalDrag()
++            }
++        }
++        lensSelectorLayout.onZoomDragMoveCallback = { dx ->
++            arcZoomView.onExternalDragBy(dx)
++        }
++        lensSelectorLayout.onZoomDragEndCallback = {
++            arcZoomView.endExternalDrag()
+         }
+ 
+         // Set capture preview callback
+@@ -894,6 +937,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                 if (visible) {
+                     secondaryTopBarLayout.isVisible = false
+                     proControlsLayout.isVisible = false
++                    hideArcZoomSlider()
+                 }
+                 updateLensSelectorVisibility()
+             }
+@@ -1105,7 +1149,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+ 
+                 // Rotate sliders
+                 exposureLevel.screenRotation = screenRotation
+-                zoomLevel.screenRotation = screenRotation
++                arcZoomView.screenRotation = screenRotation
+ 
+                 // Rotate info chip
+                 islandView.setScreenRotation(screenRotation)
+@@ -1320,18 +1364,33 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                     zoomState?.takeIf { it.zoomRatio != 1f }?.let {
+                         viewModel.cameraController.setZoomRatio(1f)
+                     }
+-                    zoomLevel.isVisible = false
++                    hideArcZoomSlider()
+                     return@collectLatest
+                 }
+ 
+-                zoomState?.takeIf { it.minZoomRatio != it.maxZoomRatio }?.let {
+-                    zoomLevel.progress = it.linearZoom
+-                    zoomLevel.isVisible = true
++                zoomState?.let {
++                    val hasRange = it.minZoomRatio != it.maxZoomRatio
++                    lensSelectorLayout.setZoomDragEnabled(hasRange && lensSelectorLayout.isVisible)
++                    lensSelectorLayout.onZoomRatioChanged(it.zoomRatio)
++                    if (!hasRange) {
++                        hideArcZoomSlider()
++                        lastObservedZoomRatio = it.zoomRatio
++                        return@collectLatest
++                    }
+ 
+-                    handler.removeMessages(MSG_HIDE_ZOOM_SLIDER)
+-                    handler.sendMessageDelayed(handler.obtainMessage(MSG_HIDE_ZOOM_SLIDER), 2000)
++                    arcZoomView.setZoomState(
++                        minZoom = it.minZoomRatio,
++                        maxZoom = it.maxZoomRatio,
++                        currentZoom = it.zoomRatio,
++                        displayMultiplier = lensSelectorLayout.getDisplayZoomMultiplier(),
++                    )
+ 
+-                    lensSelectorLayout.onZoomRatioChanged(it.zoomRatio)
++                    val previous = lastObservedZoomRatio
++                    lastObservedZoomRatio = it.zoomRatio
++                    val zoomChanged = previous != null && abs(it.zoomRatio - previous) > 0.01f
++                    if (zoomGestureDetectorIsInProgress || zoomChanged) {
++                        showArcZoomSlider(autoHide = !arcZoomView.isUserDragging)
++                    }
+                 }
+             }
+         }
+@@ -1797,6 +1856,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         // Show blurred preview
+         previewBlurView.freeze()
+         previewBlurView.isVisible = true
++        lastObservedZoomRatio = null
++        hideArcZoomSlider()
+ 
+         // Unbind previous use cases
+         viewModel.cameraController.unbind()
+@@ -2043,6 +2104,34 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                 || mode == CameraMode.QR
+                 || viewModel.isZoomLocked.value
+         lensSelectorLayout.isInvisible = hide
++        val zoomState = viewModel.zoomState.value
++        val hasRange = zoomState != null && zoomState.minZoomRatio != zoomState.maxZoomRatio
++        lensSelectorLayout.setZoomDragEnabled(!hide && hasRange)
++        if (hide) {
++            hideArcZoomSlider()
++        }
++    }
++
++    private fun showArcZoomSlider(autoHide: Boolean) {
++        if (viewModel.isMoreGridVisible.value || viewModel.isZoomLocked.value) {
++            return
++        }
++        arcZoomView.isVisible = true
++        if (autoHide) {
++            scheduleHideArcZoomSlider()
++        } else {
++            handler.removeMessages(MSG_HIDE_ZOOM_SLIDER)
++        }
++    }
++
++    private fun scheduleHideArcZoomSlider() {
++        handler.removeMessages(MSG_HIDE_ZOOM_SLIDER)
++        handler.sendMessageDelayed(handler.obtainMessage(MSG_HIDE_ZOOM_SLIDER), 2200)
++    }
++
++    private fun hideArcZoomSlider() {
++        handler.removeMessages(MSG_HIDE_ZOOM_SLIDER)
++        arcZoomView.isVisible = false
+     }
+ 
+     private fun rebuildMoreModesGrid(items: List<MoreModeItem>, highResMp: Int) {
+diff --git a/app/src/main/java/org/lineageos/aperture/ui/views/ArcZoomView.kt b/app/src/main/java/org/lineageos/aperture/ui/views/ArcZoomView.kt
+new file mode 100644
+index 0000000..834b3ed
+--- /dev/null
++++ b/app/src/main/java/org/lineageos/aperture/ui/views/ArcZoomView.kt
+@@ -0,0 +1,449 @@
++/*
++ * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.aperture.ui.views
++
++import android.annotation.SuppressLint
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.RectF
++import android.graphics.Typeface
++import android.icu.text.DecimalFormat
++import android.icu.text.DecimalFormatSymbols
++import android.util.AttributeSet
++import android.view.HapticFeedbackConstants
++import android.view.MotionEvent
++import android.view.View
++import android.view.ViewConfiguration
++import androidx.core.content.ContextCompat
++import org.lineageos.aperture.R
++import org.lineageos.aperture.ext.px
++import org.lineageos.aperture.models.Rotation
++import java.util.Locale
++import kotlin.math.PI
++import kotlin.math.abs
++import kotlin.math.atan2
++import kotlin.math.cos
++import kotlin.math.exp
++import kotlin.math.ln
++import kotlin.math.roundToInt
++import kotlin.math.sin
++
++class ArcZoomView @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++    defStyleAttr: Int = 0,
++) : View(context, attrs, defStyleAttr) {
++
++    private val accentColor = ContextCompat.getColor(context, R.color.yellow)
++    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
++
++    private val arcFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = Color.argb(150, 0, 0, 0)
++        style = Paint.Style.FILL
++    }
++
++    private val arcRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = Color.argb(72, 255, 255, 255)
++        style = Paint.Style.STROKE
++        strokeWidth = 1.px.toFloat()
++    }
++
++    private val majorTickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = Color.WHITE
++        style = Paint.Style.STROKE
++        strokeWidth = 2.px.toFloat()
++        strokeCap = Paint.Cap.ROUND
++    }
++
++    private val minorTickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = Color.argb(170, 255, 255, 255)
++        style = Paint.Style.STROKE
++        strokeWidth = 1.25f * resources.displayMetrics.density
++        strokeCap = Paint.Cap.ROUND
++    }
++
++    private val indicatorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = accentColor
++        style = Paint.Style.FILL_AND_STROKE
++        strokeWidth = 2.5f * resources.displayMetrics.density
++        strokeCap = Paint.Cap.ROUND
++    }
++
++    private val tickLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = Color.WHITE
++        textSize = 11f * resources.displayMetrics.scaledDensity
++        textAlign = Paint.Align.CENTER
++        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
++    }
++
++    private val valuePillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = Color.argb(180, 0, 0, 0)
++        style = Paint.Style.FILL
++    }
++
++    private val valuePillBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = Color.argb(110, 255, 255, 255)
++        style = Paint.Style.STROKE
++        strokeWidth = 1.px.toFloat()
++    }
++
++    private val valueTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = accentColor
++        textSize = 13f * resources.displayMetrics.scaledDensity
++        textAlign = Paint.Align.CENTER
++        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
++    }
++
++    private val pointerPath = Path()
++    private val pillRect = RectF()
++    private val arcClipPath = Path()
++
++    private var minZoomRatio = 1f
++    private var maxZoomRatio = 1f
++    private var currentZoomRatio = 1f
++    private var displayZoomMultiplier = 1f
++    private var majorStops = listOf(1f)
++    private var lastHapticStopIndex = -1
++
++    private var lastTouchX = 0f
++    private var downTouchX = 0f
++    private var downTouchY = 0f
++    private var draggedInSelf = false
++    private var internalDragging = false
++    private var externalDragging = false
++
++    val isUserDragging: Boolean
++        get() = internalDragging || externalDragging
++
++    var screenRotation = Rotation.ROTATION_0
++        set(value) {
++            if (field != value) {
++                field = value
++                invalidate()
++            }
++        }
++
++    var onZoomRatioChangedByUser: ((zoomRatio: Float) -> Unit)? = null
++    var onZoomStopSelected: ((zoomRatio: Float) -> Unit)? = null
++    var onInteractionChanged: ((active: Boolean) -> Unit)? = null
++
++    fun setZoomState(
++        minZoom: Float,
++        maxZoom: Float,
++        currentZoom: Float,
++        displayMultiplier: Float = 1f,
++    ) {
++        val safeMin = minZoom.coerceAtLeast(0.1f)
++        val safeMax = maxZoom.coerceAtLeast(safeMin)
++        val rangeChanged = safeMin != minZoomRatio || safeMax != maxZoomRatio
++        minZoomRatio = safeMin
++        maxZoomRatio = safeMax
++        displayZoomMultiplier = displayMultiplier.coerceAtLeast(0.1f)
++        currentZoomRatio = currentZoom.coerceIn(safeMin, safeMax)
++        if (rangeChanged) {
++            majorStops = buildMajorStops(safeMin, safeMax)
++            lastHapticStopIndex = nearestStopIndex(currentZoomRatio)
++        }
++        invalidate()
++    }
++
++    fun beginExternalDrag() {
++        externalDragging = true
++        lastHapticStopIndex = nearestStopIndex(currentZoomRatio)
++        onInteractionChanged?.invoke(true)
++    }
++
++    fun onExternalDragBy(dxPx: Float) {
++        if (!externalDragging) {
++            return
++        }
++        applyHorizontalDelta(dxPx)
++    }
++
++    fun endExternalDrag() {
++        if (!externalDragging) {
++            return
++        }
++        externalDragging = false
++        onInteractionChanged?.invoke(false)
++    }
++
++    @SuppressLint("ClickableViewAccessibility")
++    override fun onTouchEvent(event: MotionEvent): Boolean {
++        if (maxZoomRatio <= minZoomRatio) {
++            return false
++        }
++        when (event.actionMasked) {
++            MotionEvent.ACTION_DOWN -> {
++                parent?.requestDisallowInterceptTouchEvent(true)
++                downTouchX = event.x
++                downTouchY = event.y
++                lastTouchX = event.x
++                draggedInSelf = false
++                internalDragging = true
++                lastHapticStopIndex = nearestStopIndex(currentZoomRatio)
++                onInteractionChanged?.invoke(true)
++                return true
++            }
++
++            MotionEvent.ACTION_MOVE -> {
++                val dx = event.x - lastTouchX
++                lastTouchX = event.x
++                if (!draggedInSelf && abs(event.x - downTouchX) > touchSlop) {
++                    draggedInSelf = true
++                }
++                if (draggedInSelf) {
++                    applyHorizontalDelta(dx)
++                }
++                return true
++            }
++
++            MotionEvent.ACTION_UP -> {
++                val wasTap = !draggedInSelf
++                internalDragging = false
++                draggedInSelf = false
++                if (wasTap) {
++                    findTappedMajorStop(event.x, event.y)?.let { stopZoom ->
++                        onZoomStopSelected?.invoke(stopZoom)
++                    }
++                }
++                onInteractionChanged?.invoke(false)
++                return true
++            }
++
++            MotionEvent.ACTION_CANCEL -> {
++                internalDragging = false
++                draggedInSelf = false
++                onInteractionChanged?.invoke(false)
++                return true
++            }
++        }
++        return super.onTouchEvent(event)
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        super.onDraw(canvas)
++        if (width <= 0 || height <= 0 || maxZoomRatio <= minZoomRatio) {
++            return
++        }
++
++        val cx = width / 2f
++        val arcTopY = 36.px.toFloat()
++        val radius = width * ARC_RADIUS_WIDTH_FACTOR
++        val cy = arcTopY + radius
++        val totalSweepDeg = totalRangeDegrees()
++        val currentU = zoomToLogNorm(currentZoomRatio)
++
++        canvas.save()
++        arcClipPath.reset()
++        arcClipPath.addCircle(cx, cy, radius, Path.Direction.CW)
++        canvas.drawPath(arcClipPath, arcFillPaint)
++        canvas.drawCircle(cx, cy, radius, arcRimPaint)
++        canvas.restore()
++
++        val tickStartY = arcTopY + 10.px
++        val majorLen = 14.px.toFloat()
++        val minorLen = 8.px.toFloat()
++        val labelY = tickStartY + majorLen + 14.px
++
++        for (i in majorStops.indices) {
++            val stop = majorStops[i]
++            val stopU = zoomToLogNorm(stop)
++            val deg = (stopU - currentU) * totalSweepDeg
++            if (abs(deg) <= VISIBLE_HALF_ANGLE_DEG) {
++                val alpha = edgeFadeAlpha(deg)
++                majorTickPaint.alpha = alpha
++                tickLabelPaint.alpha = alpha
++
++                canvas.save()
++                canvas.rotate(deg, cx, cy)
++                canvas.drawLine(cx, tickStartY, cx, tickStartY + majorLen, majorTickPaint)
++                canvas.drawText(formatZoomLabel(stop * displayZoomMultiplier), cx, labelY, tickLabelPaint)
++                canvas.restore()
++            }
++
++            if (i < majorStops.lastIndex) {
++                val nextU = zoomToLogNorm(majorStops[i + 1])
++                for (step in 1 until MINOR_TICKS_PER_SEGMENT) {
++                    val subU = stopU + (nextU - stopU) * (step.toFloat() / MINOR_TICKS_PER_SEGMENT)
++                    val subDeg = (subU - currentU) * totalSweepDeg
++                    if (abs(subDeg) <= VISIBLE_HALF_ANGLE_DEG) {
++                        minorTickPaint.alpha = (edgeFadeAlpha(subDeg) * 0.7f).toInt()
++                        canvas.save()
++                        canvas.rotate(subDeg, cx, cy)
++                        canvas.drawLine(cx, tickStartY + 2.px, cx, tickStartY + 2.px + minorLen, minorTickPaint)
++                        canvas.restore()
++                    }
++                }
++            }
++        }
++
++        val triHalf = 4.5f * resources.displayMetrics.density
++        val triTop = arcTopY - 2.px
++        val triTip = arcTopY + 5.px
++        pointerPath.reset()
++        pointerPath.moveTo(cx - triHalf, triTop)
++        pointerPath.lineTo(cx + triHalf, triTop)
++        pointerPath.lineTo(cx, triTip)
++        pointerPath.close()
++        canvas.drawPath(pointerPath, indicatorPaint)
++        canvas.drawLine(cx, tickStartY - 1.px, cx, tickStartY + majorLen + 2.px, indicatorPaint)
++
++        val valueText = formatZoomLabel(currentZoomRatio * displayZoomMultiplier)
++        val textWidth = valueTextPaint.measureText(valueText)
++        val pillHalfW = (textWidth / 2f + 12.px).coerceAtLeast(28.px.toFloat())
++        val pillCenterY = 16.px.toFloat()
++        val pillHalfH = 12.px.toFloat()
++
++        canvas.save()
++        canvas.rotate(screenRotation.compensationValue.toFloat(), cx, pillCenterY)
++        pillRect.set(
++            cx - pillHalfW,
++            pillCenterY - pillHalfH,
++            cx + pillHalfW,
++            pillCenterY + pillHalfH,
++        )
++        canvas.drawRoundRect(pillRect, pillHalfH, pillHalfH, valuePillPaint)
++        canvas.drawRoundRect(pillRect, pillHalfH, pillHalfH, valuePillBorderPaint)
++        val fm = valueTextPaint.fontMetrics
++        val baselineY = pillCenterY - (fm.ascent + fm.descent) / 2f
++        canvas.drawText(valueText, cx, baselineY, valueTextPaint)
++        canvas.restore()
++    }
++
++    private fun applyHorizontalDelta(dxPx: Float) {
++        if (width <= 0 || maxZoomRatio <= minZoomRatio) {
++            return
++        }
++        val radius = width * ARC_RADIUS_WIDTH_FACTOR
++        val totalSweepDeg = totalRangeDegrees()
++        val deltaDeg = (-dxPx / radius) * (180.0 / PI).toFloat() * DRAG_SENSITIVITY
++        val currentU = zoomToLogNorm(currentZoomRatio)
++        val nextU = (currentU + deltaDeg / totalSweepDeg).coerceIn(0f, 1f)
++        val nextZoom = logNormToZoom(nextU)
++
++        currentZoomRatio = nextZoom
++        val stopIndex = nearestStopIndex(nextZoom)
++        if (stopIndex != lastHapticStopIndex && abs(zoomToLogNorm(majorStops[stopIndex]) - nextU) < 0.03f) {
++            lastHapticStopIndex = stopIndex
++            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
++        }
++        invalidate()
++        onZoomRatioChangedByUser?.invoke(nextZoom)
++    }
++
++    private fun findTappedMajorStop(x: Float, y: Float): Float? {
++        val cx = width / 2f
++        val arcTopY = 36.px.toFloat()
++        if (y < arcTopY - 8.px) {
++            return null
++        }
++        val radius = width * ARC_RADIUS_WIDTH_FACTOR
++        val cy = arcTopY + radius
++        val tapAngleDeg = Math.toDegrees(atan2((x - cx).toDouble(), (cy - y).toDouble())).toFloat()
++        val totalSweepDeg = totalRangeDegrees()
++        val currentU = zoomToLogNorm(currentZoomRatio)
++
++        var bestStop: Float? = null
++        var bestDiff = TAP_ANGLE_TOLERANCE_DEG
++        for (stop in majorStops) {
++            val stopDeg = (zoomToLogNorm(stop) - currentU) * totalSweepDeg
++            val diff = abs(stopDeg - tapAngleDeg)
++            if (diff < bestDiff) {
++                bestDiff = diff
++                bestStop = stop
++            }
++        }
++        return bestStop
++    }
++
++    private fun totalRangeDegrees(): Float {
++        val ratio = (maxZoomRatio / minZoomRatio).coerceAtLeast(1.01f)
++        return (ln(ratio.toDouble()) * DEG_PER_LOG_UNIT).toFloat().coerceIn(28f, 92f)
++    }
++
++    private fun zoomToLogNorm(zoom: Float): Float {
++        val clamped = zoom.coerceIn(minZoomRatio, maxZoomRatio)
++        val denom = ln((maxZoomRatio / minZoomRatio).toDouble())
++        if (denom <= 1e-6) {
++            return 0f
++        }
++        return (ln((clamped / minZoomRatio).toDouble()) / denom).toFloat().coerceIn(0f, 1f)
++    }
++
++    private fun logNormToZoom(u: Float): Float {
++        val clampedU = u.coerceIn(0f, 1f)
++        val ratio = (maxZoomRatio / minZoomRatio).toDouble()
++        return (minZoomRatio * exp(clampedU * ln(ratio))).toFloat()
++            .coerceIn(minZoomRatio, maxZoomRatio)
++    }
++
++    private fun edgeFadeAlpha(deg: Float): Int {
++        val absDeg = abs(deg)
++        if (absDeg <= FADE_START_ANGLE_DEG) {
++            return 255
++        }
++        val t = ((VISIBLE_HALF_ANGLE_DEG - absDeg) / (VISIBLE_HALF_ANGLE_DEG - FADE_START_ANGLE_DEG))
++            .coerceIn(0f, 1f)
++        return (t * 255).toInt()
++    }
++
++    private fun buildMajorStops(minZ: Float, maxZ: Float): List<Float> {
++        val candidates = listOf(0.5f, 0.6f, 1f, 2f, 3f, 5f, 8f, 10f, 15f, 20f)
++        val stops = mutableListOf(minZ)
++        for (c in candidates) {
++            if (c > minZ + 0.08f && c < maxZ - 0.08f) {
++                if (stops.none { abs(it - c) < 0.08f }) {
++                    stops.add(c)
++                }
++            }
++        }
++        if (stops.none { abs(it - maxZ) < 0.08f }) {
++            stops.add(maxZ)
++        }
++        return stops.sorted()
++    }
++
++    private fun nearestStopIndex(zoom: Float): Int {
++        var bestIdx = 0
++        var bestDist = Float.MAX_VALUE
++        for (i in majorStops.indices) {
++            val d = abs(majorStops[i] - zoom)
++            if (d < bestDist) {
++                bestDist = d
++                bestIdx = i
++            }
++        }
++        return bestIdx
++    }
++
++    private fun formatZoomLabel(zoom: Float): String {
++        val rounded = (zoom * 10f).roundToInt() / 10f
++        val formatted = if (rounded < 1f) {
++            SUB_ONE_FORMATTER.format(rounded)
++        } else {
++            ZOOM_FORMATTER.format(rounded)
++        }
++        return "${formatted}x"
++    }
++
++    companion object {
++        private const val ARC_RADIUS_WIDTH_FACTOR = 0.92f
++        private const val VISIBLE_HALF_ANGLE_DEG = 29f
++        private const val FADE_START_ANGLE_DEG = 19f
++        private const val DEG_PER_LOG_UNIT = 26.0
++        private const val DRAG_SENSITIVITY = 1.45f
++        private const val TAP_ANGLE_TOLERANCE_DEG = 6.5f
++        private const val MINOR_TICKS_PER_SEGMENT = 5
++
++        private val DECIMAL_FORMAT_SYMBOLS = DecimalFormatSymbols(Locale.US)
++        private val ZOOM_FORMATTER = DecimalFormat("0.#", DECIMAL_FORMAT_SYMBOLS)
++        private val SUB_ONE_FORMATTER = DecimalFormat("0.#", DECIMAL_FORMAT_SYMBOLS)
++    }
++}
+diff --git a/app/src/main/java/org/lineageos/aperture/ui/views/LensSelectorLayout.kt b/app/src/main/java/org/lineageos/aperture/ui/views/LensSelectorLayout.kt
+index c15c0b3..3070d63 100644
+--- a/app/src/main/java/org/lineageos/aperture/ui/views/LensSelectorLayout.kt
++++ b/app/src/main/java/org/lineageos/aperture/ui/views/LensSelectorLayout.kt
+@@ -5,11 +5,14 @@
+ 
+ package org.lineageos.aperture.ui.views
+ 
++import android.annotation.SuppressLint
+ import android.content.Context
+ import android.icu.text.DecimalFormat
+ import android.icu.text.DecimalFormatSymbols
+ import android.util.AttributeSet
+ import android.view.LayoutInflater
++import android.view.MotionEvent
++import android.view.ViewConfiguration
+ import android.widget.Button
+ import androidx.appcompat.widget.LinearLayoutCompat
+ import androidx.core.view.children
+@@ -21,16 +24,20 @@ import org.lineageos.aperture.models.Camera
+ import org.lineageos.aperture.models.CameraState
+ import org.lineageos.aperture.models.Rotation
+ import java.util.Locale
++import kotlin.math.abs
++import kotlin.math.roundToInt
+ 
+ class LensSelectorLayout @JvmOverloads constructor(
+     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
+ ) : LinearLayoutCompat(context, attrs, defStyleAttr) {
+     private val layoutInflater by lazy { context.getSystemService(LayoutInflater::class.java) }
++    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+ 
+     private lateinit var activeCamera: Camera
+ 
+     private var usesLogicalZoomRatio = false
+     private var currentZoomRatio = 1.0f
++    private var zoomDragEnabled = true
+ 
+     private val buttonToApproximateZoomRatio = mutableMapOf<Button, Float>()
+ 
+@@ -38,10 +45,95 @@ class LensSelectorLayout @JvmOverloads constructor(
+     private val buttonToZoomRatio = mutableMapOf<Button, Float>()
+ 
+     private var screenRotation = Rotation.ROTATION_0
++    private var downX = 0f
++    private var lastX = 0f
++    private var draggingZoom = false
+ 
+     var onCameraChangeCallback: (camera: Camera) -> Unit = {}
+     var onZoomRatioChangeCallback: (zoomRatio: Float) -> Unit = {}
+-    var onResetZoomRatioCallback: () -> Unit = {}
++    var onActiveZoomTapCallback: () -> Unit = {}
++    var onZoomDragStartCallback: () -> Unit = {}
++    var onZoomDragMoveCallback: (dxPx: Float) -> Unit = {}
++    var onZoomDragEndCallback: () -> Unit = {}
++
++    fun setZoomDragEnabled(enabled: Boolean) {
++        zoomDragEnabled = enabled
++    }
++
++    fun getDisplayZoomMultiplier(): Float = if (!::activeCamera.isInitialized || usesLogicalZoomRatio) {
++        1f
++    } else {
++        activeCamera.intrinsicZoomRatio.coerceAtLeast(0.1f)
++    }
++
++    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
++        if (!zoomDragEnabled) {
++            return super.onInterceptTouchEvent(ev)
++        }
++        when (ev.actionMasked) {
++            MotionEvent.ACTION_DOWN -> {
++                downX = ev.x
++                lastX = ev.x
++                draggingZoom = false
++            }
++
++            MotionEvent.ACTION_MOVE -> {
++                if (!draggingZoom && abs(ev.x - downX) > touchSlop) {
++                    draggingZoom = true
++                    lastX = ev.x
++                    parent?.requestDisallowInterceptTouchEvent(true)
++                    onZoomDragStartCallback()
++                    return true
++                }
++            }
++
++            MotionEvent.ACTION_UP,
++            MotionEvent.ACTION_CANCEL -> {
++                draggingZoom = false
++            }
++        }
++        return super.onInterceptTouchEvent(ev)
++    }
++
++    @SuppressLint("ClickableViewAccessibility")
++    override fun onTouchEvent(event: MotionEvent): Boolean {
++        if (!zoomDragEnabled) {
++            return super.onTouchEvent(event)
++        }
++        when (event.actionMasked) {
++            MotionEvent.ACTION_DOWN -> {
++                downX = event.x
++                lastX = event.x
++                draggingZoom = false
++                return true
++            }
++
++            MotionEvent.ACTION_MOVE -> {
++                if (!draggingZoom && abs(event.x - downX) > touchSlop) {
++                    draggingZoom = true
++                    lastX = event.x
++                    parent?.requestDisallowInterceptTouchEvent(true)
++                    onZoomDragStartCallback()
++                }
++                if (draggingZoom) {
++                    val dx = event.x - lastX
++                    lastX = event.x
++                    onZoomDragMoveCallback(dx)
++                    return true
++                }
++            }
++
++            MotionEvent.ACTION_UP,
++            MotionEvent.ACTION_CANCEL -> {
++                if (draggingZoom) {
++                    draggingZoom = false
++                    onZoomDragEndCallback()
++                    return true
++                }
++            }
++        }
++        return super.onTouchEvent(event)
++    }
+ 
+     fun setCamera(activeCamera: Camera, availableCameras: Collection<Camera>) {
+         this.activeCamera = activeCamera
+@@ -61,7 +153,7 @@ class LensSelectorLayout @JvmOverloads constructor(
+                         if (!isSelected) {
+                             buttonToZoomRatio[it]?.let(onZoomRatioChangeCallback)
+                         } else {
+-                            onResetZoomRatioCallback()
++                            onActiveZoomTapCallback()
+                         }
+                     }
+                     text = formatZoomRatio(approximateZoomRatio)
+@@ -78,7 +170,7 @@ class LensSelectorLayout @JvmOverloads constructor(
+                         if (!isSelected) {
+                             buttonToCamera[it]?.let(onCameraChangeCallback)
+                         } else {
+-                            onResetZoomRatioCallback()
++                            onActiveZoomTapCallback()
+                         }
+                     }
+                     text = formatZoomRatio(camera.intrinsicZoomRatio)
+@@ -117,8 +209,8 @@ class LensSelectorLayout @JvmOverloads constructor(
+     private fun inflateButton(): Button {
+         val button = layoutInflater.inflate(R.layout.lens_selector_button, this, false) as Button
+         return button.apply {
+-            layoutParams = LayoutParams(32.px, 32.px).apply {
+-                setMargins(5)
++            layoutParams = LayoutParams(36.px, 36.px).apply {
++                setMargins(5.px)
+             }
+         }
+     }
+@@ -155,21 +247,35 @@ class LensSelectorLayout @JvmOverloads constructor(
+     @Suppress("SetTextI18n")
+     private fun updateButtonAttributes(button: Button, currentCamera: Boolean) {
+         button.isSelected = currentCamera
+-        val formattedZoomRatio = formatZoomRatio(buttonToApproximateZoomRatio[button]!!)
++        val baseZoom = buttonToApproximateZoomRatio[button] ?: 1f
+         button.text = if (currentCamera) {
+-            "${formattedZoomRatio}×"
++            val displayedZoom = if (usesLogicalZoomRatio) {
++                currentZoomRatio
++            } else {
++                baseZoom * currentZoomRatio
++            }
++            "${formatZoomRatio(displayedZoom)}x"
+         } else {
+-            formattedZoomRatio
++            formatZoomRatio(baseZoom)
++        }
++        val sizePx = if (currentCamera) 36.px else 30.px
++        val lp = button.layoutParams
++        if (lp != null && (lp.width != sizePx || lp.height != sizePx)) {
++            lp.width = sizePx
++            lp.height = sizePx
++            button.layoutParams = lp
+         }
+         button.rotation = screenRotation.compensationValue.toFloat()
+     }
+ 
+-    private fun formatZoomRatio(zoomRatio: Float): String =
+-        if (zoomRatio < 1f) {
+-            ZOOM_RATIO_FORMATTER_SUB_ONE.format(zoomRatio)
++    private fun formatZoomRatio(zoomRatio: Float): String {
++        val rounded = (zoomRatio * 10f).roundToInt() / 10f
++        return if (rounded < 1f) {
++            ZOOM_RATIO_FORMATTER_SUB_ONE.format(rounded)
+         } else {
+-            ZOOM_RATIO_FORMATTER.format(zoomRatio)
++            ZOOM_RATIO_FORMATTER.format(rounded)
+         }
++    }
+ 
+     companion object {
+         private val DECIMAL_FORMAT_SYMBOLS = DecimalFormatSymbols(Locale.US)
+diff --git a/app/src/main/res/drawable/lens_selector_button_background.xml b/app/src/main/res/drawable/lens_selector_button_background.xml
+index c3791ad..10fa71b 100644
+--- a/app/src/main/res/drawable/lens_selector_button_background.xml
++++ b/app/src/main/res/drawable/lens_selector_button_background.xml
+@@ -3,7 +3,21 @@
+      SPDX-FileCopyrightText: The LineageOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+-<shape xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:shape="rectangle">
+-    <corners android:radius="8dp" />
+-</shape>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_selected="true">
++        <shape android:shape="oval">
++            <solid android:color="#80000000" />
++            <stroke
++                android:width="1.5dp"
++                android:color="@android:color/white" />
++        </shape>
++    </item>
++    <item>
++        <shape android:shape="oval">
++            <solid android:color="#4D000000" />
++            <stroke
++                android:width="1dp"
++                android:color="#4DFFFFFF" />
++        </shape>
++    </item>
++</selector>
+diff --git a/app/src/main/res/layout/activity_camera.xml b/app/src/main/res/layout/activity_camera.xml
+index 891ad5d..f07fdb2 100644
+--- a/app/src/main/res/layout/activity_camera.xml
++++ b/app/src/main/res/layout/activity_camera.xml
+@@ -362,19 +362,14 @@
+         app:trackColorGradientEnd="#242424"
+         app:trackColorGradientStart="#8d9299" />
+ 
+-    <org.lineageos.aperture.ui.views.HorizontalSlider
+-        android:id="@+id/zoomLevel"
+-        android:layout_width="250dp"
+-        android:layout_height="32dp"
+-        android:layout_marginBottom="8dp"
++    <org.lineageos.aperture.ui.views.ArcZoomView
++        android:id="@+id/arcZoomView"
++        android:layout_width="0dp"
++        android:layout_height="112dp"
+         android:visibility="gone"
+         app:layout_constraintBottom_toTopOf="@+id/bottomControlsContainer"
+         app:layout_constraintEnd_toEndOf="parent"
+-        app:layout_constraintStart_toStartOf="parent"
+-        app:thumbColor="@android:color/white"
+-        app:thumbTextColor="@android:color/black"
+-        app:thumbTextSize="10dp"
+-        app:trackColor="#7FCCCCCC" />
++        app:layout_constraintStart_toStartOf="parent" />
+ 
+     <LinearLayout
+         android:id="@+id/proControlsLayout"
+@@ -463,7 +458,8 @@
+             android:id="@+id/lensSelectorLayout"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_marginBottom="4dp"
++            android:layout_marginBottom="6dp"
++            android:gravity="center_vertical"
+             android:orientation="horizontal" />
+ 
+         <org.lineageos.aperture.ui.views.CameraModeSelectorLayout
+diff --git a/app/src/main/res/layout/lens_selector_button.xml b/app/src/main/res/layout/lens_selector_button.xml
+index ca00b32..ed6c2a6 100644
+--- a/app/src/main/res/layout/lens_selector_button.xml
++++ b/app/src/main/res/layout/lens_selector_button.xml
+@@ -5,13 +5,16 @@
+ -->
+ <androidx.appcompat.widget.AppCompatButton xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools"
+-    android:layout_width="32dp"
+-    android:layout_height="32dp"
++    android:layout_width="36dp"
++    android:layout_height="36dp"
+     android:layout_weight="1"
+     android:background="@drawable/lens_selector_button_background"
+-    android:backgroundTint="@color/lens_selector_button_background"
++    android:minWidth="0dp"
++    android:minHeight="0dp"
+     android:paddingHorizontal="0dp"
+     android:textAlignment="center"
++    android:textAllCaps="false"
+     android:textColor="@android:color/white"
+-    android:textSize="10dp"
++    android:textSize="11dp"
++    android:textStyle="bold"
+     tools:ignore="SpUsage" />
+-- 
+2.56.0
+

@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From df41fcf98c94a4aed191542d8f7a807cb5853f23 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:40:00 +0300
-Subject: [PATCH 7/7] Aperture: add huawei camera modes and pro controls
+Subject: [PATCH 07/20] Aperture: add huawei camera modes and pro controls
 
 wire huawei kirin 710a vendor tags and manual camera2 controls behind
 config_enableHuaweiCameraModes (default false):
@@ -15,31 +15,32 @@ config_enableHuaweiCameraModes (default false):
   shutter speed, manual focus distance, awb mode, and huawei
   professionalMode = 1
 ---
- .../org/lineageos/aperture/CameraActivity.kt  | 259 +++++++++++++++++-
- .../ext/CaptureRequestOptionsBuilder.kt       |  88 ++++++
- .../java/org/lineageos/aperture/models/Camera.kt |  37 +-
- .../aperture/models/CameraConfiguration.kt    |  12 +
- .../repositories/CameraRepository.kt          |   7 +-
+ .../org/lineageos/aperture/CameraActivity.kt  | 302 ++++++++++++++++--
+ .../ext/CaptureRequestOptionsBuilder.kt       | 107 +++++++
+ .../org/lineageos/aperture/models/Camera.kt   |  40 ++-
+ .../aperture/models/CameraConfiguration.kt    |  11 +
+ .../aperture/repositories/CameraRepository.kt |   9 +-
  .../repositories/OverlaysRepository.kt        |   5 +
- .../aperture/viewmodels/CameraViewModel.kt    |  85 +++++-
- app/src/main/res/layout/activity_camera.xml   |  81 ++++++
+ .../aperture/viewmodels/CameraViewModel.kt    |  84 ++++-
+ app/src/main/res/layout/activity_camera.xml   |  74 +++++
  app/src/main/res/values-tr/strings.xml        |  11 +
  app/src/main/res/values/config.xml            |   3 +
  app/src/main/res/values/strings.xml           |  15 +
- 11 files changed, 571 insertions(+), 32 deletions(-)
+ 11 files changed, 621 insertions(+), 40 deletions(-)
 
 diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
-index 0000000..1111111 100644
+index d05eef5..40f9722 100644
 --- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 +++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
-@@ -15,5 +15,6 @@ import android.graphics.Rect
+@@ -15,6 +15,7 @@ import android.graphics.Color
+ import android.graphics.Rect
  import android.graphics.drawable.AnimatedVectorDrawable
  import android.graphics.drawable.ColorDrawable
 +import android.hardware.camera2.CameraMetadata
  import android.icu.text.DecimalFormat
  import android.net.Uri
  import android.os.Build
-@@ -32,6 +33,7 @@ import android.widget.Button
+@@ -33,6 +34,7 @@ import android.widget.Button
  import android.widget.HorizontalScrollView
  import android.widget.ImageButton
  import android.widget.ImageView
@@ -90,7 +91,7 @@ index 0000000..1111111 100644
      private val micButton by lazy { findViewById<Button>(R.id.micButton) }
      private val previewBlurView by lazy { findViewById<PreviewBlurView>(R.id.previewBlurView) }
      private val proButton by lazy { findViewById<ImageButton>(R.id.proButton) }
-@@ -188,7 +197,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -189,6 +206,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
      // System services
      private val keyguardManager by lazy { getSystemService(KeyguardManager::class.java) }
  
@@ -101,7 +102,6 @@ index 0000000..1111111 100644
      /**
       * The currently shown URI.
       */
-     private var galleryButtonUri: Uri? = null
 @@ -437,6 +458,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          // Set secondary top bar button callbacks
          aspectRatioButton.setOnClickListener { viewModel.cyclePhotoAspectRatio() }
@@ -110,11 +110,10 @@ index 0000000..1111111 100644
          videoQualityButton.setOnClickListener { viewModel.cycleVideoQuality() }
          videoFrameRateButton.setOnClickListener { viewModel.cycleVideoFrameRate() }
          videoDynamicRangeButton.setOnClickListener { viewModel.cycleVideoDynamicRange() }
-@@ -445,6 +467,71 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
-         timerButton.setOnClickListener { viewModel.toggleTimerMode() }
+@@ -446,6 +468,71 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          micButton.setOnClickListener { viewModel.toggleVideoMicrophoneEnabled() }
          settingsButton.setOnClickListener { openSettings() }
-+
+ 
 +        proIsoButton.setOnClickListener {
 +            activeProSliderParam = if (activeProSliderParam == ProSliderParam.ISO) {
 +                null
@@ -146,7 +145,7 @@ index 0000000..1111111 100644
 +            updateProSlider()
 +        }
 +        proSlider.onProgressChangedByUser = { progress ->
-+            val camera = viewModel.cameraConfiguration.value?.camera
++            val camera = viewModel.cameraConfiguration.replayCache.lastOrNull()?.camera
 +            when (activeProSliderParam) {
 +                ProSliderParam.ISO -> camera?.isoRange?.let { range ->
 +                    if (progress <= 0.02f) {
@@ -179,10 +178,11 @@ index 0000000..1111111 100644
 +                null -> {}
 +            }
 +        }
- 
++
          // Set secondary bottom bar button callbacks
          proButton.setOnClickListener {
-@@ -725,6 +812,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+             secondaryTopBarLayout.slide()
+@@ -726,6 +813,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              viewModel.cameraMode.collectLatest { cameraMode ->
                  // Hide secondary top bar
                  secondaryTopBarLayout.isVisible = false
@@ -200,13 +200,10 @@ index 0000000..1111111 100644
                  effectButton.isEnabled = cameraState == CameraState.IDLE
                  settingsButton.isEnabled = cameraState == CameraState.IDLE
  
-@@ -1272,6 +1363,50 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
-         launch {
-             viewModel.isPhotoEffectButtonVisible.collectLatest { isPhotoEffectButtonVisible ->
-                 effectButton.isVisible = isPhotoEffectButtonVisible
-+            }
-+        }
-+
+@@ -1275,6 +1366,50 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+             }
+         }
+ 
 +        launch {
 +            viewModel.isProControlsAvailable.collectLatest { available ->
 +                manualModeButton.isVisible = available
@@ -245,13 +242,16 @@ index 0000000..1111111 100644
 +                    updateProSlider()
 +                }
 +
-+                viewModel.cameraConfiguration.value?.let { config ->
++                viewModel.cameraConfiguration.replayCache.lastOrNull()?.let { config ->
 +                    applyCaptureRequestOptions(config, proControls)
 +                }
-             }
-         }
- 
-@@ -1711,41 +1846,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
++            }
++        }
++
+         launch {
+             viewModel.videoQuality.collectLatest { videoQuality ->
+                 // Update secondary bar buttons
+@@ -1711,48 +1846,147 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          lifecycleScope.launch {
              viewModel.cameraController.initializationFuture.await()
  
@@ -259,46 +259,23 @@ index 0000000..1111111 100644
 -                Log.wtf(LOG_TAG, "Camera2CameraControl not available even with camera ready?")
 -                return@launch
 -            }
--
++            applyCaptureRequestOptions(cameraConfiguration, viewModel.proControls.value)
++        }
++
++        // Restore settings that can be set on the fly
++        viewModel.setVideoMicrophoneEnabled(viewModel.videoMicMode.value)
+ 
 -            val camera2Options = cameraConfiguration.camera2Options
--
++        // Reset exposure level
++        viewModel.setExposureCompensationLevel(0.5f)
++    }
+ 
 -            // Set Camera2 CaptureRequest options
 -            camera2CameraControl.setCaptureRequestOptions(CaptureRequestOptions.Builder()
 -                .setFrameRate(
 -                    when (cameraConfiguration) {
 -                        is CameraConfiguration.Video -> cameraConfiguration.videoFrameRate
 -                        else -> null
--                    }
--                )
--                .setVideoStabilizationMode(
--                    when (cameraConfiguration) {
--                        is CameraConfiguration.Video -> when (
--                            cameraConfiguration.enableVideoStabilization
--                        ) {
--                            true -> VideoStabilizationMode.getMode(cameraConfiguration.camera)
--                            false -> null
--                        }
--
--                        else -> null
--                    } ?: VideoStabilizationMode.OFF
--                )
--                .setEdgeMode(camera2Options.edgeMode)
--                .setNoiseReductionMode(camera2Options.noiseReductionMode)
--                .setShadingMode(camera2Options.shadingMode)
--                .setColorCorrectionAberrationMode(camera2Options.colorCorrectionAberrationMode)
--                .setDistortionCorrectionMode(camera2Options.distortionCorrectionMode)
--                .setHotPixelMode(camera2Options.hotPixelMode)
--                .build()
--            )
-+            applyCaptureRequestOptions(cameraConfiguration, viewModel.proControls.value)
-         }
- 
-         // Restore settings that can be set on the fly
-@@ -1754,6 +1855,139 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
-         // Reset exposure level
-         viewModel.setExposureCompensationLevel(0.5f)
-     }
-+
 +    @androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
 +    private fun applyCaptureRequestOptions(
 +        cameraConfiguration: CameraConfiguration,
@@ -328,8 +305,27 @@ index 0000000..1111111 100644
 +                    ) {
 +                        true -> VideoStabilizationMode.getMode(cameraConfiguration.camera)
 +                        false -> null
-+                    }
-+
+                     }
+-                )
+-                .setVideoStabilizationMode(
+-                    when (cameraConfiguration) {
+-                        is CameraConfiguration.Video -> when (
+-                            cameraConfiguration.enableVideoStabilization
+-                        ) {
+-                            true -> VideoStabilizationMode.getMode(cameraConfiguration.camera)
+-                            false -> null
+-                        }
+ 
+-                        else -> null
+-                    } ?: VideoStabilizationMode.OFF
+-                )
+-                .setEdgeMode(camera2Options.edgeMode)
+-                .setNoiseReductionMode(camera2Options.noiseReductionMode)
+-                .setShadingMode(camera2Options.shadingMode)
+-                .setColorCorrectionAberrationMode(camera2Options.colorCorrectionAberrationMode)
+-                .setDistortionCorrectionMode(camera2Options.distortionCorrectionMode)
+-                .setHotPixelMode(camera2Options.hotPixelMode)
+-                .build()
 +                    else -> null
 +                } ?: VideoStabilizationMode.OFF
 +            )
@@ -347,22 +343,26 @@ index 0000000..1111111 100644
 +            .setProControls(
 +                proControls = proControls,
 +                enableHuaweiModes = viewModel.enableHuaweiCameraModes,
-+            )
+             )
 +
 +        runCatching {
 +            camera2CameraControl.setCaptureRequestOptions(builder.build())
-+        }
+         }
 +    }
-+
+ 
+-        // Restore settings that can be set on the fly
+-        viewModel.setVideoMicrophoneEnabled(viewModel.videoMicMode.value)
 +    private fun updateProSlider() {
 +        val param = activeProSliderParam
-+        val camera = viewModel.cameraConfiguration.value?.camera
++        val camera = viewModel.cameraConfiguration.replayCache.lastOrNull()?.camera
 +        val pro = viewModel.proControls.value
 +        if (param == null || camera == null || !pro.enabled) {
 +            proSlider.isVisible = false
 +            return
 +        }
-+
+ 
+-        // Reset exposure level
+-        viewModel.setExposureCompensationLevel(0.5f)
 +        when (param) {
 +            ProSliderParam.ISO -> {
 +                val range = camera.isoRange
@@ -430,15 +430,14 @@ index 0000000..1111111 100644
 +        CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT -> getString(R.string.awb_daylight)
 +        CameraMetadata.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT -> getString(R.string.awb_cloudy)
 +        else -> awbMode.toString()
-+    }
+     }
  
      private fun updateGalleryButton(uri: Uri?, fromCapture: Boolean) {
-         runOnUiThread {
 diff --git a/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt b/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt
-index 0000000..1111111 100644
+index 4cff361..d19f25b 100644
 --- a/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt
 +++ b/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt
-@@ -9,13 +9,15 @@ import android.hardware.camera2.CameraMetadata
+@@ -9,6 +9,7 @@ import android.hardware.camera2.CameraMetadata
  import android.hardware.camera2.CaptureRequest
  import android.os.Build
  import androidx.camera.camera2.interop.CaptureRequestOptions
@@ -446,7 +445,7 @@ index 0000000..1111111 100644
  import androidx.core.util.toRange
  import org.lineageos.aperture.models.ColorCorrectionAberrationMode
  import org.lineageos.aperture.models.DistortionCorrectionMode
- import org.lineageos.aperture.models.EdgeMode
+@@ -16,6 +17,7 @@ import org.lineageos.aperture.models.EdgeMode
  import org.lineageos.aperture.models.FrameRate
  import org.lineageos.aperture.models.HotPixelMode
  import org.lineageos.aperture.models.NoiseReductionMode
@@ -454,7 +453,7 @@ index 0000000..1111111 100644
  import org.lineageos.aperture.models.ShadingMode
  import org.lineageos.aperture.models.VideoStabilizationMode
  
-@@ -133,3 +135,108 @@ fun CaptureRequestOptions.Builder.setHotPixelMode(
+@@ -142,3 +144,108 @@ fun CaptureRequestOptions.Builder.setHotPixelMode(
          null -> null
      }
  )
@@ -564,7 +563,7 @@ index 0000000..1111111 100644
 +    return this
 +}
 diff --git a/app/src/main/java/org/lineageos/aperture/models/Camera.kt b/app/src/main/java/org/lineageos/aperture/models/Camera.kt
-index 0000000..1111111 100644
+index 7d0932e..1a7ae57 100644
 --- a/app/src/main/java/org/lineageos/aperture/models/Camera.kt
 +++ b/app/src/main/java/org/lineageos/aperture/models/Camera.kt
 @@ -20,6 +20,7 @@ import androidx.camera.core.CameraState
@@ -583,7 +582,8 @@ index 0000000..1111111 100644
      val isMacro: Boolean,
  ) {
      /**
-@@ -143,5 +145,24 @@ class Camera private constructor(
+@@ -144,6 +146,25 @@ class Camera private constructor(
+ 
      val supportsHighResolution = highResolutionJpegSizes.isNotEmpty()
  
 +    val isoRange: ClosedRange<Int>? = camera2CameraInfo.getCameraCharacteristic(
@@ -608,7 +608,7 @@ index 0000000..1111111 100644
      val highResolutionMegapixels = highResolutionJpegSizes.maxOfOrNull { it.megapixels() } ?: 0
  
      val defaultMegapixels = jpegOutputSizes.filterNot {
-@@ -308,6 +329,10 @@ class Camera private constructor(
+@@ -311,6 +332,10 @@ class Camera private constructor(
          return supportedExtensionModes.contains(extensionMode)
      }
  
@@ -619,7 +619,8 @@ index 0000000..1111111 100644
      fun supportsCameraMode(cameraMode: CameraMode): Boolean {
          return when (cameraMode) {
              CameraMode.MACRO -> isMacro
-@@ -359,15 +384,26 @@ class Camera private constructor(
+@@ -358,16 +383,27 @@ class Camera private constructor(
+             }.toSortedMap()
              val additionalVideoFrameRates =
                  overlaysRepository.additionalVideoConfigurations[cameraId].orEmpty()
 -            val supportedExtensionModes = extensionsManager.getSupportedModes(
@@ -649,14 +650,13 @@ index 0000000..1111111 100644
          }
      }
 diff --git a/app/src/main/java/org/lineageos/aperture/models/CameraConfiguration.kt b/app/src/main/java/org/lineageos/aperture/models/CameraConfiguration.kt
-index 0000000..1111111 100644
+index c4101aa..fca3b25 100644
 --- a/app/src/main/java/org/lineageos/aperture/models/CameraConfiguration.kt
 +++ b/app/src/main/java/org/lineageos/aperture/models/CameraConfiguration.kt
-@@ -8,6 +8,17 @@ package org.lineageos.aperture.models
- import androidx.camera.core.AspectRatio
+@@ -9,6 +9,17 @@ import androidx.camera.core.AspectRatio
  import androidx.camera.extensions.ExtensionMode
  import androidx.camera.video.Quality
-+
+ 
 +/**
 + * Manual Pro mode Camera2 controls state.
 + */
@@ -667,14 +667,15 @@ index 0000000..1111111 100644
 +    val awbMode: Int? = null,
 +    val focusDistance: Float? = null,
 +)
- 
++
  /**
   * Camera configuration. Should only contain information about the session that can only be
+  * configured at binding time.
 diff --git a/app/src/main/java/org/lineageos/aperture/repositories/CameraRepository.kt b/app/src/main/java/org/lineageos/aperture/repositories/CameraRepository.kt
-index 0000000..1111111 100644
+index e47ac48..ddfbebd 100644
 --- a/app/src/main/java/org/lineageos/aperture/repositories/CameraRepository.kt
 +++ b/app/src/main/java/org/lineageos/aperture/repositories/CameraRepository.kt
-@@ -106,9 +106,12 @@ class CameraRepository(
+@@ -108,9 +108,12 @@ class CameraRepository(
      fun getExtensionEnabledCameraSelector(
          camera: Camera,
          mode: Int,
@@ -691,10 +692,10 @@ index 0000000..1111111 100644
      private fun CameraInfo.isInternalCameraAllowed(): Boolean {
          val camera2CameraInfo = Camera2CameraInfo.from(this)
 diff --git a/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt b/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
-index 0000000..1111111 100644
+index 13fcf36..f20f973 100644
 --- a/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
 +++ b/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
-@@ -135,6 +135,11 @@ class OverlaysRepository(private val context: Context) {
+@@ -136,6 +136,11 @@ class OverlaysRepository(private val context: Context) {
       */
      val enableHighResolution = getBoolean(R.bool.config_enableHighResolution)
  
@@ -707,7 +708,7 @@ index 0000000..1111111 100644
          runCatching {
              it.getBoolean(id)
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index 0000000..1111111 100644
+index f2f4f58..bb25e45 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 @@ -9,6 +9,7 @@ import android.animation.ValueAnimator
@@ -718,7 +719,7 @@ index 0000000..1111111 100644
  import android.graphics.ImageFormat
  import android.location.LocationManager
  import android.net.Uri
-@@ -40,6 +41,7 @@ import kotlinx.coroutines.channels.awaitClose
+@@ -39,6 +40,7 @@ import kotlinx.coroutines.channels.awaitClose
  import kotlinx.coroutines.delay
  import kotlinx.coroutines.flow.MutableSharedFlow
  import kotlinx.coroutines.flow.MutableStateFlow
@@ -726,14 +727,14 @@ index 0000000..1111111 100644
  import kotlinx.coroutines.flow.SharingStarted
  import kotlinx.coroutines.flow.asSharedFlow
  import kotlinx.coroutines.flow.callbackFlow
-@@ -86,6 +88,7 @@ import org.lineageos.aperture.models.IslandItem
+@@ -85,6 +87,7 @@ import org.lineageos.aperture.models.HotPixelMode
+ import org.lineageos.aperture.models.IslandItem
  import org.lineageos.aperture.models.NoiseReductionMode
  import org.lineageos.aperture.models.PhotoOutputFormat
 +import org.lineageos.aperture.models.ProControlsState
  import org.lineageos.aperture.models.Rotation
  import org.lineageos.aperture.models.ShadingMode
  import org.lineageos.aperture.models.ThermalStatus
- import org.lineageos.aperture.models.TimerMode
 @@ -731,6 +734,24 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                  cameraConfiguration.camera.supportedExtensionModes.size > 1
      }
@@ -759,11 +760,10 @@ index 0000000..1111111 100644
      // Video
  
      /**
-@@ -1462,6 +1483,62 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
-                 extensionMode = extensionMode,
+@@ -1464,6 +1485,62 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
              )
          }
-+
+ 
 +    fun toggleProMode() {
 +        if (!isProControlsAvailable.value) {
 +            return
@@ -792,7 +792,7 @@ index 0000000..1111111 100644
 +        if (!_proControls.value.enabled) {
 +            return
 +        }
-+        val modes = cameraConfiguration.value?.camera?.supportedAwbModes
++        val modes = _cameraConfiguration.value?.camera?.supportedAwbModes
 +            ?.filter { it != CameraMetadata.CONTROL_AWB_MODE_OFF }
 +            ?.ifEmpty { listOf(CameraMetadata.CONTROL_AWB_MODE_AUTO) }
 +            ?: listOf(CameraMetadata.CONTROL_AWB_MODE_AUTO)
@@ -819,10 +819,11 @@ index 0000000..1111111 100644
 +            _proControls.value = ProControlsState(enabled = true)
 +        }
 +    }
- 
++
      /**
       * Toggle high resolution photos.
-@@ -1732,7 +1809,11 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+      */
+@@ -1731,7 +1808,11 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      private fun createInitialCameraConfiguration(
          camera: Camera,
          cameraMode: CameraMode,
@@ -844,10 +845,10 @@ index 0000000..1111111 100644
  
      private fun supportsPhotoHighResolution(camera: Camera) =
 diff --git a/app/src/main/res/layout/activity_camera.xml b/app/src/main/res/layout/activity_camera.xml
-index 0000000..1111111 100644
+index e07c1cb..913c7e0 100644
 --- a/app/src/main/res/layout/activity_camera.xml
 +++ b/app/src/main/res/layout/activity_camera.xml
-@@ -117,6 +117,73 @@
+@@ -118,6 +118,73 @@
          app:trackColorGradientEnd="#242424"
          app:trackColorGradientStart="#8d9299" />
  
@@ -921,7 +922,7 @@ index 0000000..1111111 100644
      <HorizontalScrollView
          android:id="@+id/secondaryTopBarLayout"
          android:layout_width="0dp"
-@@ -161,6 +228,13 @@
+@@ -160,6 +227,13 @@
                  android:drawableTop="@drawable/ic_blur_off"
                  android:text="@string/effect_none" />
  
@@ -936,7 +937,7 @@ index 0000000..1111111 100644
              <Button
                  android:id="@+id/videoQualityButton"
 diff --git a/app/src/main/res/values-tr/strings.xml b/app/src/main/res/values-tr/strings.xml
-index 0000000..1111111 100644
+index 3300b38..8132c60 100644
 --- a/app/src/main/res/values-tr/strings.xml
 +++ b/app/src/main/res/values-tr/strings.xml
 @@ -176,6 +176,17 @@
@@ -958,7 +959,7 @@ index 0000000..1111111 100644
      <string name="video_mirror_mode_on">Açık</string>
      <string name="video_mirror_mode_on_ffc_only">Yalnızca ön kamera</string>
 diff --git a/app/src/main/res/values/config.xml b/app/src/main/res/values/config.xml
-index 0000000..1111111 100644
+index fc6cdc2..0ab6fb7 100644
 --- a/app/src/main/res/values/config.xml
 +++ b/app/src/main/res/values/config.xml
 @@ -90,4 +90,7 @@
@@ -970,7 +971,7 @@ index 0000000..1111111 100644
 +    <bool name="config_enableHuaweiCameraModes">false</bool>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 0000000..1111111 100644
+index 1920a9e..993f18f 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -241,6 +241,21 @@
@@ -996,4 +997,5 @@ index 0000000..1111111 100644
      <!-- Video dynamic ranges -->
      <string name="video_dynamic_range_sdr" translatable="false">SDR</string>
 -- 
-2.43.0
+2.56.0
+

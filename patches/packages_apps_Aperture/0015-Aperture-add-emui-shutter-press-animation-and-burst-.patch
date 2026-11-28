@@ -1,0 +1,771 @@
+From e60bceca83a61506a3e897a69ba99e4dc6a1ec90 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 14:38:56 +0300
+Subject: [PATCH 15/20] Aperture: add emui shutter press animation and burst
+ capture
+
+---
+ .../org/lineageos/aperture/CameraActivity.kt  | 183 ++++++++++++++-
+ .../aperture/ui/views/ShutterButtonView.kt    | 218 ++++++++++++++++++
+ .../aperture/utils/CameraSoundsUtils.kt       |   8 +
+ .../aperture/viewmodels/CameraViewModel.kt    | 126 ++++++++++
+ app/src/main/res/layout/activity_camera.xml   |  42 +++-
+ 5 files changed, 568 insertions(+), 9 deletions(-)
+ create mode 100644 app/src/main/java/org/lineageos/aperture/ui/views/ShutterButtonView.kt
+
+diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+index a8ca302..c52dce9 100644
+--- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
++++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+@@ -37,6 +37,7 @@ import android.view.MotionEvent
+ import android.view.View
+ import android.view.ViewGroup
+ import android.view.WindowManager
++import android.view.animation.AccelerateInterpolator
+ import android.view.animation.PathInterpolator
+ import android.widget.Button
+ import android.widget.GridLayout
+@@ -152,6 +153,7 @@ import org.lineageos.aperture.ui.views.LensSelectorLayout
+ import org.lineageos.aperture.ui.views.LevelerView
+ import org.lineageos.aperture.ui.views.PreviewBlurView
+ import org.lineageos.aperture.ui.views.ProScaleRulerView
++import org.lineageos.aperture.ui.views.ShutterButtonView
+ import org.lineageos.aperture.ui.views.SwipeableLinearLayout
+ import org.lineageos.aperture.ui.views.VerticalSlider
+ import org.lineageos.aperture.utils.ExifUtils
+@@ -176,7 +178,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+     private val activeSubModeCloseButton by lazy { findViewById<ImageButton>(R.id.activeSubModeCloseButton) }
+     private val activeSubModeLabel by lazy { findViewById<TextView>(R.id.activeSubModeLabel) }
+     private val aspectRatioButton by lazy { findViewById<Button>(R.id.aspectRatioButton) }
++    private val bigCenterHudLayout by lazy { findViewById<LinearLayout>(R.id.bigCenterHudLayout) }
+     private val bottomControlsContainer by lazy { findViewById<LinearLayout>(R.id.bottomControlsContainer) }
++    private val centerBigText by lazy { findViewById<TextView>(R.id.centerBigText) }
+     private val highResolutionButton by lazy { findViewById<Button>(R.id.highResolutionButton) }
+     private val cameraModeSelectorLayout by lazy { findViewById<CameraModeSelectorLayout>(R.id.cameraModeSelectorLayout) }
+     private val capturePreviewLayout by lazy { findViewById<CapturePreviewLayout>(R.id.capturePreviewLayout) }
+@@ -232,10 +236,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+     private val previewBlurView by lazy { findViewById<PreviewBlurView>(R.id.previewBlurView) }
+     private val previewBlurViewOut by lazy { findViewById<ImageView>(R.id.previewBlurViewOut) }
+     private val quickOptionsButton by lazy { findViewById<ImageButton>(R.id.quickOptionsButton) }
++    private val rightBigText by lazy { findViewById<TextView>(R.id.rightBigText) }
+     private val screenFlashView by lazy { findViewById<ScreenFlashView>(R.id.screenFlashView) }
+     private val secondaryTopBarLayout by lazy { findViewById<HorizontalScrollView>(R.id.secondaryTopBarLayout) }
+     private val settingsButton by lazy { findViewById<ImageButton>(R.id.settingsButton) }
+-    private val shutterButton by lazy { findViewById<ImageButton>(R.id.shutterButton) }
++    private val shutterButton by lazy { findViewById<ShutterButtonView>(R.id.shutterButton) }
+     private val timerButton by lazy { findViewById<Button>(R.id.timerButton) }
+     private val topBarLayout by lazy { findViewById<LinearLayout>(R.id.topBarLayout) }
+     private val videoFrameRateButton by lazy { findViewById<Button>(R.id.videoFrameRateButton) }
+@@ -348,6 +353,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+     }
+     private var zoomGestureDetectorIsInProgress = false
+     private var lastObservedZoomRatio: Float? = null
++    private var shutterLongPressTriggered = false
+ 
+     private val handler = object : Handler(Looper.getMainLooper()) {
+         override fun handleMessage(msg: Message) {
+@@ -366,6 +372,17 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                 MSG_HIDE_EXPOSURE_SLIDER -> {
+                     exposureLevel.isVisible = false
+                 }
++
++                MSG_SHUTTER_LONG_PRESS -> {
++                    if (viewModel.startBurstCapture()) {
++                        shutterLongPressTriggered = true
++                        shutterButton.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
++                    }
++                }
++
++                MSG_HIDE_BIG_HUD -> {
++                    hideBigCenterHud()
++                }
+             }
+         }
+     }
+@@ -770,6 +787,45 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+             viewModel.onVideoRecordingStateButtonPress()
+         }
+ 
++        shutterButton.setOnTouchListener { v, event ->
++            when (event.actionMasked) {
++                MotionEvent.ACTION_DOWN -> {
++                    shutterLongPressTriggered = false
++                    if (v.isEnabled) {
++                        shutterButton.animatePressDown()
++                        if (viewModel.canBurstCapture()) {
++                            handler.removeMessages(MSG_SHUTTER_LONG_PRESS)
++                            handler.sendEmptyMessageDelayed(
++                                MSG_SHUTTER_LONG_PRESS,
++                                SHUTTER_LONG_PRESS_MS,
++                            )
++                        }
++                    }
++                }
++
++                MotionEvent.ACTION_MOVE -> {
++                    val inside = event.x >= 0f && event.x <= v.width &&
++                            event.y >= 0f && event.y <= v.height
++                    if (!inside && !shutterLongPressTriggered) {
++                        handler.removeMessages(MSG_SHUTTER_LONG_PRESS)
++                        shutterButton.animatePressRelease()
++                    }
++                }
++
++                MotionEvent.ACTION_UP,
++                MotionEvent.ACTION_CANCEL -> {
++                    handler.removeMessages(MSG_SHUTTER_LONG_PRESS)
++                    shutterButton.animatePressRelease()
++                    if (shutterLongPressTriggered) {
++                        shutterLongPressTriggered = false
++                        viewModel.stopBurstCapture()
++                        return@setOnTouchListener true
++                    }
++                }
++            }
++            false
++        }
++
+         shutterButton.setOnClickListener {
+             // Shutter animation
+             when (viewModel.cameraMode.value) {
+@@ -963,6 +1019,14 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         }
+     }
+ 
++    override fun onPause() {
++        handler.removeMessages(MSG_SHUTTER_LONG_PRESS)
++        shutterLongPressTriggered = false
++        shutterButton.animatePressRelease()
++        viewModel.stopBurstCapture()
++        super.onPause()
++    }
++
+     override fun onDestroy() {
+         // Detach CameraController from ScreenFlashView
+         screenFlashView.setController(null)
+@@ -1005,12 +1069,21 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+ 
+                     is Event.PhotoCaptureStatus -> when (event) {
+                         is Event.PhotoCaptureStatus.CaptureStarted -> {
+-                            viewFinder.foreground = ColorDrawable(Color.BLACK)
+-                            ValueAnimator.ofInt(0, 255, 0).apply {
+-                                addUpdateListener { anim ->
+-                                    viewFinder.foreground.alpha = anim.animatedValue as Int
+-                                }
+-                            }.start()
++                            if (!viewModel.isBurstCapturing.value) {
++                                viewFinder.foreground = ColorDrawable(Color.BLACK)
++                                ValueAnimator.ofInt(190, 0).apply {
++                                    duration = 60L
++                                    interpolator = AccelerateInterpolator()
++                                    addUpdateListener { anim ->
++                                        viewFinder.foreground?.alpha = anim.animatedValue as Int
++                                    }
++                                    addListener(object : AnimatorListenerAdapter() {
++                                        override fun onAnimationEnd(animation: Animator) {
++                                            viewFinder.foreground = null
++                                        }
++                                    })
++                                }.start()
++                            }
+                         }
+ 
+                         is Event.PhotoCaptureStatus.ImageSaved -> {
+@@ -1352,6 +1425,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+ 
+                 // Rotate count down view
+                 countDownView.setScreenRotation(screenRotation)
++                bigCenterHudLayout.smoothRotate(compensationValue)
+             }
+         }
+ 
+@@ -1914,6 +1988,25 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                 islandView.setItems(islandItems)
+             }
+         }
++
++        launch {
++            combine(
++                viewModel.isBurstCapturing,
++                viewModel.burstCount,
++            ) { bursting, count ->
++                bursting to count
++            }.collectLatest { (bursting, count) ->
++                if (bursting && count > 0) {
++                    showBigCenterHud(
++                        mainText = BURST_COUNT_FORMATTER.format(count),
++                        suffixText = null,
++                        autoHideMs = 0L,
++                    )
++                } else if (!bursting && bigCenterHudLayout.isVisible && rightBigText.isVisible.not()) {
++                    hideBigCenterHud()
++                }
++            }
++        }
+     }
+ 
+     private suspend fun queueSetupWithCameraPermissions() {
+@@ -1991,7 +2084,68 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         }
+     }
+ 
++    private fun showBigCenterHud(
++        mainText: String,
++        suffixText: String? = null,
++        autoHideMs: Long = 0L,
++    ) {
++        handler.removeMessages(MSG_HIDE_BIG_HUD)
++        centerBigText.text = mainText
++        if (suffixText != null) {
++            rightBigText.text = suffixText
++            rightBigText.isVisible = true
++        } else {
++            rightBigText.isVisible = false
++        }
++        bigCenterHudLayout.animate().cancel()
++        if (!bigCenterHudLayout.isVisible) {
++            bigCenterHudLayout.alpha = 0f
++            bigCenterHudLayout.isVisible = true
++            bigCenterHudLayout.animate()
++                .alpha(1f)
++                .setDuration(50L)
++                .start()
++        } else {
++            bigCenterHudLayout.alpha = 1f
++        }
++        if (autoHideMs > 0L) {
++            handler.sendEmptyMessageDelayed(MSG_HIDE_BIG_HUD, autoHideMs)
++        }
++    }
++
++    private fun hideBigCenterHud() {
++        handler.removeMessages(MSG_HIDE_BIG_HUD)
++        if (!bigCenterHudLayout.isVisible) {
++            return
++        }
++        bigCenterHudLayout.animate().cancel()
++        bigCenterHudLayout.animate()
++            .alpha(0f)
++            .setDuration(50L)
++            .withEndAction {
++                bigCenterHudLayout.isVisible = false
++                bigCenterHudLayout.alpha = 1f
++            }
++            .start()
++    }
++
+     private fun startShutterAnimation(shutterAnimation: ShutterAnimation) {
++        when (shutterAnimation) {
++            ShutterAnimation.InitPhoto -> {
++                shutterButton.isPhotoShutterMode = true
++                return
++            }
++
++            ShutterAnimation.PhotoCapture -> {
++                shutterButton.isPhotoShutterMode = true
++                return
++            }
++
++            else -> {
++                shutterButton.isPhotoShutterMode = false
++            }
++        }
++
+         // Get appropriate drawable
+         val drawable = ContextCompat.getDrawable(
+             this, shutterAnimation.resourceId
+@@ -2002,9 +2156,17 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+ 
+         // Start or reset animation
+         when (shutterAnimation) {
+-            ShutterAnimation.InitPhoto,
+             ShutterAnimation.InitVideo -> drawable.reset()
+ 
++            ShutterAnimation.VideoToPhoto -> {
++                drawable.start()
++                shutterButton.postDelayed({
++                    if (viewModel.cameraMode.value.capturesPhotos) {
++                        shutterButton.isPhotoShutterMode = true
++                    }
++                }, 260L)
++            }
++
+             else -> drawable.start()
+         }
+     }
+@@ -3106,6 +3268,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         private const val MSG_HIDE_FOCUS_RING = 1
+         private const val MSG_HIDE_EXPOSURE_SLIDER = 2
+         private const val MSG_ON_PINCH_TO_ZOOM = 3
++        private const val MSG_SHUTTER_LONG_PRESS = 4
++        private const val MSG_HIDE_BIG_HUD = 5
++
++        private const val SHUTTER_LONG_PRESS_MS = 800L
++        private val BURST_COUNT_FORMATTER = DecimalFormat("00")
+ 
+         // We need to return something small enough so as not to overwhelm Binder. 1MB is the
+         // per-process limit across all transactions. Camera2 sets a max pixel count of 51200.
+diff --git a/app/src/main/java/org/lineageos/aperture/ui/views/ShutterButtonView.kt b/app/src/main/java/org/lineageos/aperture/ui/views/ShutterButtonView.kt
+new file mode 100644
+index 0000000..6cfcb93
+--- /dev/null
++++ b/app/src/main/java/org/lineageos/aperture/ui/views/ShutterButtonView.kt
+@@ -0,0 +1,218 @@
++/*
++ * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.aperture.ui.views
++
++import android.animation.Animator
++import android.animation.AnimatorListenerAdapter
++import android.animation.ValueAnimator
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.Paint
++import android.graphics.RectF
++import android.util.AttributeSet
++import android.view.animation.LinearInterpolator
++import android.view.animation.PathInterpolator
++import androidx.appcompat.widget.AppCompatImageButton
++import androidx.core.content.ContextCompat
++import org.lineageos.aperture.R
++import org.lineageos.aperture.ext.px
++import kotlin.math.min
++
++class ShutterButtonView @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++    defStyleAttr: Int = 0,
++) : AppCompatImageButton(context, attrs, defStyleAttr) {
++
++    private val accentColor = ContextCompat.getColor(context, R.color.yellow)
++
++    private val outerRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = Color.WHITE
++        style = Paint.Style.STROKE
++        strokeWidth = 3f * resources.displayMetrics.density
++    }
++
++    private val innerDiscPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = Color.WHITE
++        style = Paint.Style.FILL
++    }
++
++    private val nightTrackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = Color.argb(90, 255, 255, 255)
++        style = Paint.Style.STROKE
++        strokeWidth = 3.5f * resources.displayMetrics.density
++    }
++
++    private val nightProgressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = accentColor
++        style = Paint.Style.STROKE
++        strokeWidth = 3.5f * resources.displayMetrics.density
++        strokeCap = Paint.Cap.ROUND
++    }
++
++    private val arcBounds = RectF()
++
++    var isPhotoShutterMode: Boolean = true
++        set(value) {
++            if (field != value) {
++                field = value
++                if (value) {
++                    setImageDrawable(null)
++                }
++                invalidate()
++            }
++        }
++
++    private var innerRatio = 1.0f
++    private var pressAnimator: ValueAnimator? = null
++
++    private var nightModeCapturing = false
++    private var nightSpinning = false
++    private var nightSweepDeg = 0f
++    private var nightSpinStartDeg = -90f
++    private var nightAnimator: ValueAnimator? = null
++
++    fun animatePressDown() {
++        if (!isPhotoShutterMode || nightModeCapturing) {
++            return
++        }
++        pressAnimator?.cancel()
++        pressAnimator = ValueAnimator.ofFloat(innerRatio, MIN_INNER_RATIO).apply {
++            duration = PRESS_ANIM_DURATION_MS
++            interpolator = SHARP_INTERPOLATOR
++            addUpdateListener { anim ->
++                innerRatio = anim.animatedValue as Float
++                invalidate()
++            }
++            start()
++        }
++    }
++
++    fun animatePressRelease() {
++        if (!isPhotoShutterMode) {
++            innerRatio = 1.0f
++            return
++        }
++        pressAnimator?.cancel()
++        val progress = ((1.0f - innerRatio) / (1.0f - MIN_INNER_RATIO)).coerceIn(0f, 1f)
++        val durationMs = (progress * PRESS_ANIM_DURATION_MS).toLong().coerceAtLeast(30L)
++        pressAnimator = ValueAnimator.ofFloat(innerRatio, 1.0f).apply {
++            duration = durationMs
++            interpolator = SHARP_INTERPOLATOR
++            addUpdateListener { anim ->
++                innerRatio = anim.animatedValue as Float
++                invalidate()
++            }
++            start()
++        }
++    }
++
++    fun startNightProgress(estimatedDurationMs: Long = 3500L) {
++        stopNightProgress()
++        nightModeCapturing = true
++        nightSpinning = false
++        nightSweepDeg = 0f
++        innerRatio = 0.65f
++        invalidate()
++
++        nightAnimator = ValueAnimator.ofFloat(0f, 360f).apply {
++            duration = estimatedDurationMs.coerceAtLeast(500L)
++            interpolator = LinearInterpolator()
++            addUpdateListener { anim ->
++                nightSweepDeg = anim.animatedValue as Float
++                invalidate()
++            }
++            addListener(object : AnimatorListenerAdapter() {
++                private var cancelled = false
++
++                override fun onAnimationCancel(animation: Animator) {
++                    cancelled = true
++                }
++
++                override fun onAnimationEnd(animation: Animator) {
++                    if (!cancelled && nightModeCapturing) {
++                        startNightSpinning()
++                    }
++                }
++            })
++            start()
++        }
++    }
++
++    private fun startNightSpinning() {
++        nightSpinning = true
++        nightAnimator = ValueAnimator.ofFloat(-90f, 270f).apply {
++            duration = NIGHT_LOADING_SPIN_MS
++            repeatCount = ValueAnimator.INFINITE
++            interpolator = LinearInterpolator()
++            addUpdateListener { anim ->
++                nightSpinStartDeg = anim.animatedValue as Float
++                invalidate()
++            }
++            start()
++        }
++    }
++
++    fun stopNightProgress() {
++        nightAnimator?.cancel()
++        nightAnimator = null
++        if (nightModeCapturing) {
++            nightModeCapturing = false
++            nightSpinning = false
++            nightSweepDeg = 0f
++            animatePressRelease()
++            invalidate()
++        }
++    }
++
++    override fun onDetachedFromWindow() {
++        pressAnimator?.cancel()
++        nightAnimator?.cancel()
++        super.onDetachedFromWindow()
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        if (!isPhotoShutterMode && !nightModeCapturing) {
++            super.onDraw(canvas)
++            return
++        }
++
++        val size = min(width, height).toFloat()
++        if (size <= 0f) {
++            return
++        }
++        val cx = width / 2f
++        val cy = height / 2f
++        val outerRadius = (size / 2f) - outerRingPaint.strokeWidth / 2f - 2.px
++        val baseInnerRadius = outerRadius * (54f / 72f)
++        val innerRadius = baseInnerRadius * innerRatio
++
++        if (nightModeCapturing) {
++            arcBounds.set(cx - outerRadius, cy - outerRadius, cx + outerRadius, cy + outerRadius)
++            canvas.drawCircle(cx, cy, outerRadius, nightTrackPaint)
++            if (nightSpinning) {
++                canvas.drawArc(arcBounds, nightSpinStartDeg, 110f, false, nightProgressPaint)
++            } else {
++                canvas.drawArc(arcBounds, -90f, nightSweepDeg, false, nightProgressPaint)
++            }
++            val stopHalf = (baseInnerRadius * 0.42f).coerceAtLeast(10.px.toFloat())
++            val stopCorner = 5.px.toFloat()
++            arcBounds.set(cx - stopHalf, cy - stopHalf, cx + stopHalf, cy + stopHalf)
++            canvas.drawRoundRect(arcBounds, stopCorner, stopCorner, innerDiscPaint)
++        } else {
++            canvas.drawCircle(cx, cy, outerRadius, outerRingPaint)
++            canvas.drawCircle(cx, cy, innerRadius, innerDiscPaint)
++        }
++    }
++
++    companion object {
++        private const val MIN_INNER_RATIO = 0.8f
++        private const val PRESS_ANIM_DURATION_MS = 125L
++        private const val NIGHT_LOADING_SPIN_MS = 640L
++        private val SHARP_INTERPOLATOR = PathInterpolator(0.33f, 0f, 0.67f, 1f)
++    }
++}
+diff --git a/app/src/main/java/org/lineageos/aperture/utils/CameraSoundsUtils.kt b/app/src/main/java/org/lineageos/aperture/utils/CameraSoundsUtils.kt
+index fc55071..35c6837 100644
+--- a/app/src/main/java/org/lineageos/aperture/utils/CameraSoundsUtils.kt
++++ b/app/src/main/java/org/lineageos/aperture/utils/CameraSoundsUtils.kt
+@@ -24,6 +24,14 @@ class CameraSoundsUtils(private val preferencesRepository: PreferencesRepository
+         }
+     }
+ 
++    fun playBurstStart() {
++        playShutterClick()
++    }
++
++    fun playBurstStop() {
++        playShutterClick()
++    }
++
+     fun playStartVideoRecording(): Boolean {
+         if (preferencesRepository.shutterSound.value || mustPlaySounds) {
+             mediaActionSound.play(MediaActionSound.START_VIDEO_RECORDING)
+diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
+index 14be212..a8351db 100644
+--- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
++++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
+@@ -414,6 +414,15 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+      */
+     val cameraState = MutableStateFlow(CameraState.IDLE)
+ 
++    private val _burstCount = MutableStateFlow(0)
++    val burstCount = _burstCount.asStateFlow()
++
++    private val _isBurstCapturing = MutableStateFlow(false)
++    val isBurstCapturing = _isBurstCapturing.asStateFlow()
++
++    private var burstStopRequested = false
++    private var burstInFlight = false
++
+     /**
+      * Current screen rotation.
+      */
+@@ -1156,6 +1165,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+     }
+ 
+     override fun onCleared() {
++        stopBurstCapture()
+         cameraController.unbind()
+ 
+         cameraExecutor.shutdown()
+@@ -1262,6 +1272,120 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+         )
+     }
+ 
++    fun canBurstCapture(): Boolean {
++        if (cameraState.value != CameraState.IDLE || inSingleCaptureMode.value) {
++            return false
++        }
++        val config = _cameraConfiguration.value as? CameraConfiguration.Photo ?: return false
++        if (config.camera.cameraFacing != CameraFacing.BACK) {
++            return false
++        }
++        if (config.enableHighResolution || config.extensionMode == ExtensionMode.NIGHT ||
++            config.extensionMode == ExtensionMode.BOKEH
++        ) {
++            return false
++        }
++        if (_proControls.value.enabled || _isMoreGridVisible.value) {
++            return false
++        }
++        if (timerMode.value != TimerMode.OFF) {
++            return false
++        }
++        return true
++    }
++
++    fun startBurstCapture(): Boolean {
++        if (!canBurstCapture() || _isBurstCapturing.value) {
++            return false
++        }
++        _isBurstCapturing.value = true
++        _burstCount.value = 0
++        burstStopRequested = false
++        burstInFlight = false
++        cameraState.value = CameraState.TAKING_PHOTO
++        cameraSoundsUtils.playBurstStart()
++        takeNextBurstFrame()
++        return true
++    }
++
++    fun stopBurstCapture() {
++        if (!_isBurstCapturing.value) {
++            return
++        }
++        burstStopRequested = true
++        if (!burstInFlight) {
++            finishBurstCapture()
++        }
++    }
++
++    private fun takeNextBurstFrame() {
++        if (!_isBurstCapturing.value) {
++            return
++        }
++        if ((burstStopRequested && _burstCount.value >= MIN_BURST_COUNT) ||
++            _burstCount.value >= MAX_BURST_COUNT
++        ) {
++            finishBurstCapture()
++            return
++        }
++        burstInFlight = true
++        val timestamp = System.currentTimeMillis()
++        val outputOptions = StorageUtils.getPhotoMediaStoreOutputOptions(
++            applicationContext.contentResolver,
++            ImageCapture.Metadata().apply {
++                location = this@CameraViewModel.location.value
++            },
++            "image/jpeg",
++            timestamp,
++            null,
++        )
++        cameraController.takePicture(
++            outputOptions,
++            ContextCompat.getMainExecutor(applicationContext),
++            object : ImageCapture.OnImageSavedCallback {
++                override fun onCaptureStarted() {
++                    if (_isBurstCapturing.value) {
++                        _burstCount.value = _burstCount.value + 1
++                    }
++                }
++
++                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
++                    burstInFlight = false
++                    output.savedUri?.let {
++                        mediaRepository.broadcastNewPicture(it)
++                    }
++                    emitEvent(Event.PhotoCaptureStatus.ImageSaved(output, null))
++
++                    if (!_isBurstCapturing.value ||
++                        (burstStopRequested && _burstCount.value >= MIN_BURST_COUNT) ||
++                        _burstCount.value >= MAX_BURST_COUNT
++                    ) {
++                        finishBurstCapture()
++                    } else {
++                        takeNextBurstFrame()
++                    }
++                }
++
++                override fun onError(exc: ImageCaptureException) {
++                    burstInFlight = false
++                    Log.e(LOG_TAG, "Burst frame failed", exc)
++                    finishBurstCapture()
++                }
++            }
++        )
++    }
++
++    private fun finishBurstCapture() {
++        if (!_isBurstCapturing.value) {
++            return
++        }
++        _isBurstCapturing.value = false
++        burstStopRequested = false
++        burstInFlight = false
++        cameraSoundsUtils.playBurstStop()
++        cameraState.value = CameraState.IDLE
++    }
++
+     fun takePhoto() {
+         // Bail out if a photo is already being taken
+         if (cameraState.value == CameraState.TAKING_PHOTO) {
+@@ -2407,6 +2531,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+         private val LOG_TAG = CameraViewModel::class.simpleName!!
+ 
+         private const val SINGLE_CAPTURE_PHOTO_BUFFER_INITIAL_SIZE_BYTES = 8 * 1024 * 1024 // 8 MiB
++        private const val MIN_BURST_COUNT = 2
++        private const val MAX_BURST_COUNT = 100
+ 
+         private val cameraFacingComparator = Comparator.comparingInt<CameraFacing> {
+             when (it) {
+diff --git a/app/src/main/res/layout/activity_camera.xml b/app/src/main/res/layout/activity_camera.xml
+index 9bbc66a..8b1ae38 100644
+--- a/app/src/main/res/layout/activity_camera.xml
++++ b/app/src/main/res/layout/activity_camera.xml
+@@ -98,6 +98,46 @@
+         app:layout_constraintStart_toStartOf="@+id/viewFinder"
+         app:layout_constraintTop_toTopOf="@+id/viewFinder" />
+ 
++    <LinearLayout
++        android:id="@+id/bigCenterHudLayout"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:gravity="bottom|center_horizontal"
++        android:orientation="horizontal"
++        android:visibility="gone"
++        app:layout_constraintBottom_toTopOf="@+id/bottomControlsContainer"
++        app:layout_constraintEnd_toEndOf="@+id/viewFinder"
++        app:layout_constraintStart_toStartOf="@+id/viewFinder"
++        app:layout_constraintTop_toBottomOf="@+id/topBarLayout">
++
++        <TextView
++            android:id="@+id/centerBigText"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:fontFamily="sans-serif-light"
++            android:includeFontPadding="false"
++            android:shadowColor="#99000000"
++            android:shadowDx="0"
++            android:shadowDy="1"
++            android:shadowRadius="4"
++            android:textColor="@android:color/white"
++            android:textSize="60sp" />
++
++        <TextView
++            android:id="@+id/rightBigText"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:fontFamily="sans-serif-thin"
++            android:includeFontPadding="false"
++            android:shadowColor="#99000000"
++            android:shadowDx="0"
++            android:shadowDy="1"
++            android:shadowRadius="4"
++            android:textColor="@android:color/white"
++            android:textSize="60sp"
++            android:visibility="gone" />
++    </LinearLayout>
++
+     <LinearLayout
+         android:id="@+id/topBarLayout"
+         android:layout_width="0dp"
+@@ -747,7 +787,7 @@
+                 </FrameLayout>
+             </androidx.cardview.widget.CardView>
+ 
+-            <ImageButton
++            <org.lineageos.aperture.ui.views.ShutterButtonView
+                 android:id="@+id/shutterButton"
+                 android:layout_width="76dp"
+                 android:layout_height="76dp"
+-- 
+2.56.0
+
