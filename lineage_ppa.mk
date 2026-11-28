@@ -9,6 +9,12 @@ TARGET_DISABLE_MATLOG := true
 TARGET_SUPPORTS_QUICK_TAP := false
 TARGET_BOOT_ANIMATION_RES := 1080
 
+# bringup: debuggable userdebug with adb on by default, revert together with permissive selinux
+WITH_ADB_INSECURE := true
+PRODUCT_SYSTEM_EXT_PROPERTIES += \
+    ro.debuggable=1 \
+    persist.sys.usb.config=adb
+
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
