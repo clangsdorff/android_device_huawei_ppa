@@ -232,11 +232,12 @@ bool Session::checkLockoutBeforeAuth() {
     }
     if (mMeta.lockoutUntilBootMs > 0) {
         const int64_t now = bootTimeMs();
-        if (now < mMeta.lockoutUntilBootMs) {
+        if (now < mMeta.lockoutUntilBootMs &&
+            (mMeta.lockoutUntilBootMs - now) <= kTimedLockoutDurationMs) {
             mCb->onLockoutTimed(mMeta.lockoutUntilBootMs - now);
             return true;
         }
-        // Timed lockout expired; clear timer while keeping total failedAttempts toward permanent.
+        // Timed lockout expired or stale from an earlier boot; keep failedAttempts toward permanent.
         mMeta.lockoutUntilBootMs = 0;
         mStorage.saveMeta(mMeta);
         mCb->onLockoutCleared();

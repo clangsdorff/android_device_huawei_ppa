@@ -63,7 +63,7 @@ ndk::ScopedAStatus Fingerprint::getSensorProps(std::vector<SensorProps>* out) {
 
     common::CommonProps commonProps;
     commonProps.sensorId = 0;
-    commonProps.sensorStrength = common::SensorStrength::STRONG;
+    commonProps.sensorStrength = common::SensorStrength::WEAK;
     commonProps.maxEnrollmentsPerUser = 5;
     commonProps.componentInfo = {hwComp, swComp};
 

@@ -232,7 +232,8 @@ bool SileadStorage::loadMeta(UserMeta* outMeta) const {
     outMeta->authenticatorId = disk.authenticatorId;
     outMeta->failedAttempts = disk.failedAttempts;
     outMeta->permanentLockout = (disk.permanentLockout != 0);
-    outMeta->lockoutUntilBootMs = disk.lockoutUntilBootMs;
+    // CLOCK_BOOTTIME resets on reboot; keep timed lockout in-memory only.
+    outMeta->lockoutUntilBootMs = 0;
     return true;
 }
 
@@ -246,7 +247,7 @@ bool SileadStorage::saveMeta(const UserMeta& meta) const {
     disk.authenticatorId = meta.authenticatorId;
     disk.failedAttempts = meta.failedAttempts;
     disk.permanentLockout = meta.permanentLockout ? 1 : 0;
-    disk.lockoutUntilBootMs = meta.lockoutUntilBootMs;
+    disk.lockoutUntilBootMs = 0;
     disk.checksum = fnv1a(&disk, offsetof(PersistedMeta, checksum));
     return atomicWriteFile(metaPath(), &disk, sizeof(disk));
 }
