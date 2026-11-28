@@ -56,6 +56,8 @@
 /dev/acpuddr_link_governor_level                                    u:object_r:perf_ctrl_device:s0
 /dev/nve0                                                           u:object_r:nve_device:s0
 /dev/oeminfo_nvm                                                    u:object_r:oeminfo_device:s0
+/dev/socket/oeminfo_nvm                                             u:object_r:oeminfo_socket:s0
+/dev/oinv(/.*)?                                                     u:object_r:oeminfo_file:s0
 /dev/pmom                                                           u:object_r:pmom_device:s0
 /dev/display_sharemem_map                                           u:object_r:graphics_device:s0
 /dev/haptics                                                        u:object_r:vibrator_device:s0
@@ -124,6 +126,7 @@
 /(vendor|system/vendor)/lib(64)?/libhiion\.so                                           u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/lib(64)?/libui-v29\.so                                          u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/lib(64)?/libOpenCL\.so                                          u:object_r:same_process_hal_file:s0
+/(vendor|system/vendor)/lib(64)?/libc_secshared\.so                                     u:object_r:same_process_hal_file:s0
 
 # Data & Partitions
 /sec_storage(/.*)?                                                  u:object_r:teecd_data_file:s0

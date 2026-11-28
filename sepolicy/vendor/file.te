@@ -14,6 +14,8 @@ type perfgenius_data_file, file_type, data_file_type;
 type hisi_fp_data_file, file_type, data_file_type;
 type hisi_bt_data_file, file_type, data_file_type;
 type wifi_vendor_data_file, file_type, data_file_type;
+type oeminfo_socket, file_type;
+type oeminfo_file, file_type;
 
 type sysfs_power_writable, sysfs_type, fs_type;
 type sysfs_vendor_display, sysfs_type, fs_type;
@@ -26,6 +28,7 @@ type sysfs_battery_rw, sysfs_type, fs_type;
 type sysfs_usb_hisi, sysfs_type, fs_type;
 type sysfs_modem, sysfs_type, fs_type;
 type sysfs_hi1102a, sysfs_type, fs_type;
+type sysfs_audio_dt, sysfs_type, fs_type;
 
 # Proc
 type proc_hifidsp, proc_type, fs_type;

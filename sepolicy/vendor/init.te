@@ -11,3 +11,4 @@ allow init ram_device:blk_file { read write open getattr ioctl };
 
 # init.kirin710.rc / init.hisi.rc mount debugfs, not allowed on user builds
 dontaudit init debugfs:filesystem mount;
+dontaudit init self:capability sys_ptrace;

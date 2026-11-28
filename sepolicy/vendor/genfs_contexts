@@ -45,6 +45,8 @@ genfscon sysfs /class/sensors                                       u:object_r:s
 genfscon sysfs /class/hw_power                                      u:object_r:sysfs_hw_power:s0
 genfscon sysfs /class/power_supply                                  u:object_r:sysfs_battery_rw:s0
 genfscon sysfs /devices/platform/hisi_bci_battery                   u:object_r:sysfs_battery_rw:s0
+genfscon sysfs /devices/platform/battery                            u:object_r:sysfs_battery_rw:s0
+genfscon sysfs /firmware/devicetree/base/audio_hw_config            u:object_r:sysfs_audio_dt:s0
 genfscon sysfs /devices/platform/ff200000.hisi_usb                  u:object_r:sysfs_usb_hisi:s0
 
 # Modem / Connectivity

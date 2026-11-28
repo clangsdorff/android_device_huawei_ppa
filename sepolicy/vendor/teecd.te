@@ -6,7 +6,11 @@ allow tee teelog_device:chr_file rw_file_perms;
 allow tee teecd_block_device:blk_file rw_file_perms;
 allow tee teecd_data_file:dir create_dir_perms;
 allow tee teecd_data_file:file create_file_perms;
+allow tee oeminfo_socket:sock_file write;
 allow tee oeminfo_nvm:unix_stream_socket connectto;
+allow tee oeminfo_file:dir rw_dir_perms;
+allow tee oeminfo_file:file { r_file_perms unlink };
+allow tee self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
 allow tee hisi_log_device:chr_file rw_file_perms;
 
 get_prop(tee, vendor_huawei_prop)

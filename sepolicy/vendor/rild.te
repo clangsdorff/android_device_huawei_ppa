@@ -19,7 +19,10 @@ allow rild self:capability net_raw;
 allow rild hal_telephony_hwservice:hwservice_manager { add find };
 allow rild hal_hinetmanager_hwservice:hwservice_manager { add find };
 allow rild hal_iked_hwservice:hwservice_manager { add find };
+allow rild oeminfo_socket:sock_file write;
 allow rild oeminfo_nvm:unix_stream_socket connectto;
+allow rild oeminfo_file:dir rw_dir_perms;
+allow rild oeminfo_file:file { r_file_perms unlink };
 
 get_prop(rild, vendor_huawei_prop)
 dontaudit rild system_prop:file r_file_perms;

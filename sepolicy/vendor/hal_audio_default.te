@@ -3,6 +3,13 @@ binder_call(hal_audio_default, system_suspend_server)
 allow hal_audio_default hal_system_suspend_service:service_manager find;
 
 allow hal_audio_default audio_device:chr_file rw_file_perms;
+allow hal_audio_default self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
+allow hal_audio_default sysfs_audio_dt:dir r_dir_perms;
+allow hal_audio_default sysfs_audio_dt:file r_file_perms;
+allow hal_audio_default oeminfo_socket:sock_file write;
+allow hal_audio_default oeminfo_nvm:unix_stream_socket connectto;
+allow hal_audio_default oeminfo_file:dir rw_dir_perms;
+allow hal_audio_default oeminfo_file:file { r_file_perms unlink };
 allow hal_audio_default proc_hifidsp:dir r_dir_perms;
 allow hal_audio_default proc_hifidsp:file rw_file_perms;
 allow hal_audio_default rild:unix_stream_socket connectto;

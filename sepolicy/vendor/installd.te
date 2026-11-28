@@ -1,0 +1,8 @@
+allow installd {
+    teecd_data_file
+    splash2_data_file
+    hisee_data_file
+    modem_secure_file
+    modem_fw_file
+    modem_nv_file
+}:filesystem quotaget;
