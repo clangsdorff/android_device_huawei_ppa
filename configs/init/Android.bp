@@ -38,7 +38,6 @@ prebuilt_root {
     src: "ueventd.kirin710.rc",
     filename: "ueventd.rc",
     vendor: true,
-    install_in_root: true,
 }
 
 prebuilt_etc {
@@ -107,6 +106,13 @@ prebuilt_etc {
 prebuilt_etc {
     name: "init.hisi.odm.rc",
     src: "init.hisi.odm.rc",
+    sub_dir: "init",
+    device_specific: true,
+}
+
+prebuilt_etc {
+    name: "android.hardware.keymaster@3.0-service.ppa.rc",
+    src: "android.hardware.keymaster@3.0-service.ppa.rc",
     sub_dir: "init",
     device_specific: true,
 }

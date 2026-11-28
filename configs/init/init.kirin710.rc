@@ -35,9 +35,6 @@ on early-boot
 
 
 on init
-    # Load persistent dm-verity state
-    verity_load_state
-
     #for cpuidle low power mode
     chown system system /sys/devices/system/cpu/cpuidle/lp_mode
     chmod 660 /sys/devices/system/cpu/cpuidle/lp_mode
