@@ -33,7 +33,7 @@ prebuilt_etc {
     vendor: true,
 }
 
-prebuilt_root {
+prebuilt_etc {
     name: "ueventd.kirin710.rc",
     src: "ueventd.kirin710.rc",
     filename: "ueventd.rc",
