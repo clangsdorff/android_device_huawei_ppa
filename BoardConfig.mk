@@ -32,6 +32,9 @@ BOARD_HAVE_BLUETOOTH := true
 TARGET_SCREEN_DENSITY := 480
 TARGET_USES_VULKAN := false
 
+# Legacy ION (4.14 kernel exposes /dev/ion)
+$(call soong_config_set_bool,libion,legacy_impl,true)
+
 # Kernel
 TARGET_KERNEL_SOURCE := kernel/huawei/kirin710
 TARGET_KERNEL_CONFIG := ppa_lx2_defconfig
