@@ -1,7 +1,7 @@
-From 01e34f310ba4cfaf6bde791f9dd2352249e186e1 Mon Sep 17 00:00:00 2001
+From 791dce8e34a3dd4648da40eda3ca817e9393fcbb Mon Sep 17 00:00:00 2001
 From: Pierre-Hugues Husson <phh@phh.me>
 Date: Wed, 26 Oct 2022 17:59:11 -0400
-Subject: [PATCH 2/6] Fix support for devices without cgroupv2 support
+Subject: [PATCH 3/7] Fix support for devices without cgroupv2 support
 
 This is technically a revert of 1bd1746447.
 The warning inside the commit doesn't really apply to us, because the

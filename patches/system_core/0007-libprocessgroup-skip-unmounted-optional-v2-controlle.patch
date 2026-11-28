@@ -1,7 +1,7 @@
-From 674d1d535d35ff996b6c46b70dd0c972b77f5dc4 Mon Sep 17 00:00:00 2001
+From 2322f06634b851d445a92ab4478ee487f8ce1490 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Mon, 23 Nov 2026 19:53:39 +0300
-Subject: [PATCH 6/6] libprocessgroup: skip unmounted optional v2 controllers
+Subject: [PATCH 7/7] libprocessgroup: skip unmounted optional v2 controllers
 
 on legacy vendor kernels where the memory controller is mounted on v1
 (/dev/memcg), it is absent from cgroup v2 cgroup.controllers, so

@@ -1,7 +1,7 @@
-From 711c209c326f0f7e7588024404a239f3dd4bf214 Mon Sep 17 00:00:00 2001
+From 373493dd378946ec34ab4c6ff70dd6473300039a Mon Sep 17 00:00:00 2001
 From: Pierre-Hugues Husson <phh@phh.me>
 Date: Sun, 18 Oct 2020 18:14:47 +0200
-Subject: [PATCH 1/6] Don't abandon creating property tree if there is a
+Subject: [PATCH 2/7] Don't abandon creating property tree if there is a
  conflict, and hope for the best
 
 Change-Id: I194c815fdd58bfb84aaf7db02b8f0d00b4db21e8
