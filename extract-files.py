@@ -367,6 +367,35 @@ blob_fixups: blob_fixups_user_type = {
     'vendor/lib64/libssl-v29.so': blob_fixup()
         .fix_soname()
         .replace_needed('libcrypto.so', 'libcrypto-v29.so'),
+    'vendor/lib64/libFaceBeautyMeiwo.so': blob_fixup()
+        .replace_needed('libcrypto.so', 'libcrypto-v29.so'),
+    'vendor/lib64/libcamera_algo.so': blob_fixup()
+        .remove_needed('libhidltransport.so')
+        .replace_needed('libui.so', 'libui-v29.so')
+        .replace_needed('libyuv.so', 'libyuv-v29.so'),
+    (
+        'vendor/lib64/libcamera_ivp.so',
+        'vendor/lib64/libscenedetection.so',
+    ): blob_fixup()
+        .replace_needed('libui.so', 'libui-v29.so'),
+    'vendor/lib64/libcie.so': blob_fixup()
+        .replace_needed('libprotobuf-cpp-full.so', 'libprotobuf-cpp-full-v29.so')
+        .replace_needed('libui.so', 'libui-v29.so'),
+    'vendor/lib64/libhiai_hidl.so': blob_fixup()
+        .remove_needed('libhidltransport.so')
+        .remove_needed('libhwbinder.so')
+        .replace_needed('libprotobuf-cpp-full.so', 'libprotobuf-cpp-full-v29.so'),
+    (
+        'vendor/lib64/vendor.huawei.hardware.hwfactoryinterface@1.0.so',
+        'vendor/lib64/vendor.huawei.hardware.hwfactoryinterface@1.1.so',
+    ): blob_fixup()
+        .remove_needed('libhidltransport.so')
+        .remove_needed('libhwbinder.so'),
+    (
+        'vendor/lib64/libfairlight.so',
+        'vendor/lib64/libyuv-v29.so',
+    ): blob_fixup()
+        .fix_soname(),
 }  # fmt: skip
 
 
