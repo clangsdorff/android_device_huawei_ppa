@@ -33,6 +33,7 @@ allow init {
 }:filesystem { mount relabelfrom relabelto };
 
 allow init tee_socket:sock_file { create setattr };
+allow init proc_modem:file w_file_perms;
 allow init sysfs_mmc:file { open setattr write };
 allow init { cache_block_device dfx_block_device }:lnk_file relabelto;
 
