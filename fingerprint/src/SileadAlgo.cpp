@@ -23,7 +23,7 @@ constexpr int32_t kErrQualityCoverageFailed = -1023;
 constexpr int32_t kErrAuthMismatch = -1031;
 constexpr int32_t kErrTemplateFull = -1033;
 
-// Matches silfp_algo_check_image state layout verified in libsl_fp_nosec.so (0x21d90 / 0x30228)
+// Matches silfp_algo_check_image state layout verified in libsl_fp_nosec.so (0x21d90 / 0x2f930)
 struct SilAlgoGainState {
     uint32_t v0c;
     uint32_t v20;
@@ -31,9 +31,9 @@ struct SilAlgoGainState {
     uint32_t v24;
     uint32_t updated;
     uint32_t changed;
-    uint32_t pad18;
+    uint32_t isFull;
     uint32_t pad1c;
-    uint64_t pad20;
+    const uint8_t* imgBuf;
     uint32_t w;
     uint32_t h;
     uint32_t needMore;
@@ -215,8 +215,20 @@ void SileadAlgo::clearTemplates() {
     if (!mInitialized || !mSym) {
         return;
     }
-    releaseAlgoLocked();
-    initAlgoLocked();
+    if (mEnrollActive) {
+        mSym->enrollRelease();
+        mEnrollActive = false;
+    }
+    // Delete loaded templates individually instead of calling silfp_algo_release():
+    // libsl_fp_algo.so algDeInit() frees a global buffer without clearing its pointer,
+    // causing a Scudo double-free abort on a second release.
+    uint32_t fids[kMaxFids] = {};
+    const int32_t n = mSym->getTplFids(fids, kMaxFids);
+    for (int32_t i = 0; i < n && i < static_cast<int32_t>(kMaxFids); ++i) {
+        if (fids[i] != 0) {
+            mSym->authDelTpl(fids[i]);
+        }
+    }
 }
 
 int32_t SileadAlgo::templateCount() {
@@ -325,7 +337,9 @@ bool SileadAlgo::enrollFinish(int32_t fid, bool commit, std::vector<uint8_t>* ou
             ok = false;
         }
     } else {
-        mSym->enrollEnd(-1, 0xffffffffu);
+        if (mEnrollActive) {
+            mSym->enrollEnd(-1, 0xffffffffu);
+        }
         ok = false;
     }
 
@@ -372,10 +386,12 @@ bool SileadAlgo::checkPartialFrame(const uint8_t* partial1024, uint32_t* ioV0c, 
     st.v20 = *ioV20;
     st.v2c = 0;
     st.v24 = 0;
+    st.isFull = 0;
+    st.imgBuf = partial1024;
     st.w = 32;
     st.h = 32;
 
-    const int32_t r = mSym->checkImage(&st, partial1024);
+    const int32_t r = mSym->checkImage(&st, nullptr);
     if (st.changed) {
         *ioV0c = st.v0c;
         *ioV20 = st.v20;

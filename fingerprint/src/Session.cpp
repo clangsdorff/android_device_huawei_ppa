@@ -584,7 +584,6 @@ void Session::handleEnroll(const keymaster::HardwareAuthToken& hat,
 
     if (!completed) {
         mAlgo->enrollFinish(newFid, false, nullptr);
-        reloadUserDatabase();
         if (canceled) {
             mCb->onError(Error::CANCELED, 0);
         } else if (timedOut) {

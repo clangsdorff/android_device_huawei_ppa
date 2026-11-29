@@ -214,7 +214,7 @@ CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain*
 
     SileadGain gain = lastGoodGain();
     uint8_t partialBuf[kPartialLen];
-    constexpr uint32_t kMaxAgcChecks = 2;
+    constexpr uint32_t kMaxAgcChecks = 6;
 
     for (uint32_t step = 0; step < kMaxAgcChecks; ++step) {
         if (cancelFlag.load()) {

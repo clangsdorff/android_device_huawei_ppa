@@ -10,7 +10,8 @@
 
 using aidl::android::hardware::biometrics::fingerprint::Fingerprint;
 
-int main() {
+int main(int /*argc*/, char** argv) {
+    android::base::InitLogging(argv);
     LOG(INFO) << "Silead GSL6157 Fingerprint AIDL V5 HAL starting";
 
     ABinderProcess_setThreadPoolMaxThreadCount(2);
