@@ -1,8 +1,8 @@
-From 5a8a0cea4c4057804df8b8277f70e1a47cfaf6b9 Mon Sep 17 00:00:00 2001
+From f427ad947412159757593bcbe032bc9cffdaba7e Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 23:46:47 +0300
-Subject: [PATCH 22/22] Aperture: drive huawei super night through the light
- painting tags
+Subject: [PATCH 22/22] Aperture: drive huawei super night through the light painting
+ tags
 
 night sent darkRaiderMode and the night scene mode, the hal ignores
 both and opens the session with cameraSceneMode -1. do what hwcamera2
@@ -164,7 +164,7 @@ index 23618fc..97c801c 100644
      val defaultMegapixels = jpegOutputSizes.filterNot {
 diff --git a/app/src/main/java/org/lineageos/aperture/utils/HuaweiSuperNight.kt b/app/src/main/java/org/lineageos/aperture/utils/HuaweiSuperNight.kt
 new file mode 100644
-index 0000000..fea1d8e
+index 0000000..ba5f434
 --- /dev/null
 +++ b/app/src/main/java/org/lineageos/aperture/utils/HuaweiSuperNight.kt
 @@ -0,0 +1,222 @@
@@ -255,12 +255,12 @@ index 0000000..fea1d8e
 +        Int::class.javaPrimitiveType!!,
 +    )
 +
-+    private val identifier = Identifier.create("org.lineageos.aperture.huawei.supernight")
++    private val identifier: Identifier = Identifier.create("org.lineageos.aperture.huawei.supernight")
 +
 +    private val cameraFilter = object : CameraFilter {
-+        override fun filter(cameraInfos: List<CameraInfo>) = cameraInfos
++        override fun filter(cameraInfos: List<CameraInfo>): List<CameraInfo> = cameraInfos
 +
-+        override fun getIdentifier() = identifier
++        override fun getIdentifier(): Identifier = identifier
 +    }
 +
 +    @Volatile
