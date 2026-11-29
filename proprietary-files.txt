@@ -7,10 +7,7 @@ vendor/lib/libhivwservice.so
 vendor/lib64/hw/android.hardware.audio.effect@5.0-impl.so;MODULE_SUFFIX=_vendor
 vendor/lib64/hw/android.hardware.audio@5.0-impl.so;MODULE_SUFFIX=_vendor
 vendor/lib64/hw/android.hardware.soundtrigger@2.0-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/hw/audio.primary.default.so;MODULE_SUFFIX=_vendor
 vendor/lib64/hw/audio.primary.hisi.so
-vendor/lib64/hw/audio.r_submix.default.so;MODULE_SUFFIX=_vendor
-vendor/lib64/hw/audio.usb.default.so;MODULE_SUFFIX=_vendor
 vendor/lib64/hw/sound_trigger.primary.default.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libafehalASOK9A1100.so;FIX_SONAME
 vendor/lib64/libafehalASOK9A1110.so;FIX_SONAME
@@ -184,7 +181,6 @@ vendor/lib64/hw/vendor.huawei.hardware.hwdisplay@1.0-impl.so
 vendor/lib64/hw/vulkan.kirin710.so
 
 # Media OMX
-vendor/bin/hw/android.hardware.media.omx@1.0-service;MODULE_SUFFIX=_vendor
 vendor/lib/libOMX.hisi.media.common.so
 vendor/lib/libOMX.hisi.vdec.core.so
 vendor/lib/libOMX.hisi.video.decoder.so
@@ -304,7 +300,6 @@ vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.0.so
 vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.1.so
 vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.2.so
 vendor/lib/vendor.huawei.hardware.perfgenius@2.0.so
-vendor/lib64/android.hardware.audio.common-util.so;MODULE_SUFFIX=_vendor
 vendor/lib64/android.hardware.audio.common@5.0-util.so;MODULE_SUFFIX=_vendor
 vendor/lib64/displayeffect.kirin710.so
 vendor/lib64/libCLCropAndScale.so
@@ -316,7 +311,6 @@ vendor/lib64/libai_client.so
 vendor/lib64/libai_crypto.so
 vendor/lib64/libai_framework.so
 vendor/lib64/libai_hcs.so
-vendor/lib64/libalsautils.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libaudio_custom.so
 vendor/lib64/libaudio_custom_v2.so
 vendor/lib64/libaudio_utils.so
@@ -332,8 +326,6 @@ vendor/lib64/libchrlog.so
 vendor/lib64/libcommunication_api.so
 vendor/lib64/libconn_factory_test.so
 vendor/lib64/libdisplay_hdr_engine.so
-vendor/lib64/libeffects.so;MODULE_SUFFIX=_vendor
-vendor/lib64/libeffectsconfig.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libfaccommon_share.so
 vendor/lib64/libfacsignedapi_share.so
 vendor/lib64/libgnss_common_hisi.so
@@ -352,15 +344,12 @@ vendor/lib64/libhuaweiaudioeffectutil.so
 vendor/lib64/libhuaweicust.so
 vendor/lib64/libhw_display_effect.so
 vendor/lib64/libhw_display_test.so
-vendor/lib64/libhwc2on1adapter.so;MODULE_SUFFIX=_vendor
-vendor/lib64/libhwc2onfbadapter.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libhwlog.so
 vendor/lib64/libhwwifi-hal.so
 vendor/lib64/libimonitor.so
 vendor/lib64/libkeymaster3device.so
 vendor/lib64/libmediacomm@2.0-client.so
 vendor/lib64/libmmpa.so
-vendor/lib64/libnbaio_mono.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libnvme.so
 vendor/lib64/liboeminfo.so
 vendor/lib64/libperfgenius_vendor_client.so
@@ -461,37 +450,7 @@ system/lib64/vndk-29/libbinder.so:vendor/lib64/libbinder-v29.so;FIX_SONAME
 system/lib64/vndk-29/libtinyxml2.so:vendor/lib64/libtinyxml2-v29.so;FIX_SONAME
 system/lib/vndk-sp-29/libbinderthreadstate.so:vendor/lib/libbinderthreadstate.so;MODULE_SUFFIX=_v29
 system/lib64/vndk-sp-29/libbinderthreadstate.so:vendor/lib64/libbinderthreadstate.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-sp-29/libunwindstack.so:vendor/lib64/libunwindstack.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/libnetutils.so:vendor/lib64/libnetutils.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/libkeymaster_messages.so:vendor/lib64/libkeymaster_messages.so;MODULE_SUFFIX=_v29
-system/lib/vndk-29/libstagefright_omx.so:vendor/lib/libstagefright_omx.so;MODULE_SUFFIX=_v29
-system/lib/vndk-29/libstagefright_xmlparser.so:vendor/lib/libstagefright_xmlparser.so;MODULE_SUFFIX=_v29
-system/lib/vndk-29/libstagefright_omx_utils.so:vendor/lib/libstagefright_omx_utils.so;MODULE_SUFFIX=_v29
-system/lib/vndk-29/android.hardware.media.omx@1.0.so:vendor/lib/android.hardware.media.omx@1.0.so;MODULE_SUFFIX=_v29
-system/lib/vndk-29/android.hardware.graphics.allocator@3.0.so:vendor/lib/android.hardware.graphics.allocator@3.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.graphics.allocator@3.0.so:vendor/lib64/android.hardware.graphics.allocator@3.0.so;MODULE_SUFFIX=_v29
-system/lib/vndk-29/android.hardware.graphics.bufferqueue@1.0.so:vendor/lib/android.hardware.graphics.bufferqueue@1.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.neuralnetworks@1.0.so:vendor/lib64/android.hardware.neuralnetworks@1.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.neuralnetworks@1.1.so:vendor/lib64/android.hardware.neuralnetworks@1.1.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.neuralnetworks@1.2.so:vendor/lib64/android.hardware.neuralnetworks@1.2.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.nfc@1.0.so:vendor/lib64/android.hardware.nfc@1.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.audio.common@2.0.so:vendor/lib64/android.hardware.audio.common@2.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.audio.common@5.0.so:vendor/lib64/android.hardware.audio.common@5.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.audio@5.0.so:vendor/lib64/android.hardware.audio@5.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.audio.effect@5.0.so:vendor/lib64/android.hardware.audio.effect@5.0.so;MODULE_SUFFIX=_v29
 system/lib64/vndk-29/android.hardware.bluetooth.a2dp@1.0.so:vendor/lib64/android.hardware.bluetooth.a2dp@1.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.bluetooth.audio@2.0.so:vendor/lib64/android.hardware.bluetooth.audio@2.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.soundtrigger@2.0-core.so:vendor/lib64/android.hardware.soundtrigger@2.0-core.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.camera.device@1.0.so:vendor/lib64/android.hardware.camera.device@1.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.camera.device@3.2.so:vendor/lib64/android.hardware.camera.device@3.2.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.camera.device@3.3.so:vendor/lib64/android.hardware.camera.device@3.3.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.camera.device@3.4.so:vendor/lib64/android.hardware.camera.device@3.4.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.camera.device@3.5.so:vendor/lib64/android.hardware.camera.device@3.5.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.radio@1.0.so:vendor/lib64/android.hardware.radio@1.0.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.radio@1.1.so:vendor/lib64/android.hardware.radio@1.1.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.radio@1.2.so:vendor/lib64/android.hardware.radio@1.2.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.radio@1.3.so:vendor/lib64/android.hardware.radio@1.3.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.radio@1.4.so:vendor/lib64/android.hardware.radio@1.4.so;MODULE_SUFFIX=_v29
 
 # Firmware, Configs, and HAL Init Scripts
 odm/etc/audio/algorithm/algorithm_PPA_normal.xml

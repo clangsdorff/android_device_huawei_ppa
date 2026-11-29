@@ -78,6 +78,7 @@ PRODUCT_PACKAGES += \
 # Audio
 PRODUCT_PACKAGES += \
     audio.bluetooth.default \
+    audio.primary.default \
     audio.r_submix.default \
     audio.usb.default \
     android.hardware.bluetooth.audio-impl \
@@ -123,6 +124,9 @@ PRODUCT_PACKAGES += \
     android.hardware.light-service.lineage
 
 # Media
+PRODUCT_PACKAGES += \
+    android.hardware.media.omx@1.0-service
+
 PRODUCT_COPY_FILES += \
     $(foreach f,media_codecs.xml media_codecs_performance.xml media_profiles_V1_0.xml,\
         $(LOCAL_PATH)/configs/media/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/$(f))
