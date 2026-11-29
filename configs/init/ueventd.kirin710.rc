@@ -108,3 +108,10 @@
 
 /dev/fingerprint        0660    system  system
 /dev/ashmem             0666    root    root
+
+# hi1102a nodes appear after module load, init chown runs too early
+/dev/hwbt               0660    bluetooth   bluetooth
+/dev/hwfm               0660    system  system
+/dev/hwgnss             0660    system  system
+/dev/hwir               0660    system  system
+/dev/hwbfgdbg           0640    root    system
