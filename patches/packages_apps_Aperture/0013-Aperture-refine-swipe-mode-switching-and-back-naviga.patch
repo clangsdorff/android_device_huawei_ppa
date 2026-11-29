@@ -1,4 +1,4 @@
-From 3a16f350082ebf0da9f65823c99a074672d6ec76 Mon Sep 17 00:00:00 2001
+From 453d9926e9fb3ecb07568e32a81d9b7ad44a1abd Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 13:56:33 +0300
 Subject: [PATCH 13/20] Aperture: refine swipe mode switching and back
@@ -314,10 +314,10 @@ index 0000000..7bdb080
 +    }
 +}
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index d91bcf7..14be212 100644
+index 8807217..666fd6b 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-@@ -1253,6 +1253,9 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1254,6 +1254,9 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      fun selectCamera(
          camera: Camera,
      ) = updateConfiguration<CameraConfiguration> { cameraConfiguration ->
@@ -327,7 +327,7 @@ index d91bcf7..14be212 100644
          createInitialCameraConfiguration(
              camera = camera,
              cameraMode = cameraConfiguration.cameraMode,
-@@ -1498,6 +1501,10 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1499,6 +1502,10 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
  
          emitEvent(Event.FlipCameraAnimation)
  

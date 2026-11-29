@@ -1,4 +1,4 @@
-From df41fcf98c94a4aed191542d8f7a807cb5853f23 Mon Sep 17 00:00:00 2001
+From 74483a0b1c9ff3b873fd333b0279d19e6321b5ec Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:40:00 +0300
 Subject: [PATCH 07/20] Aperture: add huawei camera modes and pro controls
@@ -21,12 +21,12 @@ config_enableHuaweiCameraModes (default false):
  .../aperture/models/CameraConfiguration.kt    |  11 +
  .../aperture/repositories/CameraRepository.kt |   9 +-
  .../repositories/OverlaysRepository.kt        |   5 +
- .../aperture/viewmodels/CameraViewModel.kt    |  84 ++++-
+ .../aperture/viewmodels/CameraViewModel.kt    |  85 ++++-
  app/src/main/res/layout/activity_camera.xml   |  74 +++++
  app/src/main/res/values-tr/strings.xml        |  11 +
  app/src/main/res/values/config.xml            |   3 +
  app/src/main/res/values/strings.xml           |  15 +
- 11 files changed, 621 insertions(+), 40 deletions(-)
+ 11 files changed, 622 insertions(+), 40 deletions(-)
 
 diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 index d05eef5..40f9722 100644
@@ -708,7 +708,7 @@ index 13fcf36..f20f973 100644
          runCatching {
              it.getBoolean(id)
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index f2f4f58..bb25e45 100644
+index 55ff818..a1660b2 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 @@ -9,6 +9,7 @@ import android.animation.ValueAnimator
@@ -735,7 +735,7 @@ index f2f4f58..bb25e45 100644
  import org.lineageos.aperture.models.Rotation
  import org.lineageos.aperture.models.ShadingMode
  import org.lineageos.aperture.models.ThermalStatus
-@@ -731,6 +734,24 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -731,6 +734,25 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                  cameraConfiguration.camera.supportedExtensionModes.size > 1
      }
  
@@ -748,6 +748,7 @@ index f2f4f58..bb25e45 100644
 +    val isProControlsAvailable = cameraConfiguration
 +        .mapLatest { cameraConfiguration ->
 +            cameraConfiguration is CameraConfiguration.Photo &&
++                    !cameraConfiguration.camera.isMacro &&
 +                    (overlaysRepository.enableHuaweiCameraModes ||
 +                            cameraConfiguration.camera.supportsManualControls)
 +        }
@@ -760,7 +761,7 @@ index f2f4f58..bb25e45 100644
      // Video
  
      /**
-@@ -1464,6 +1485,62 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1464,6 +1486,62 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
              )
          }
  
@@ -823,7 +824,7 @@ index f2f4f58..bb25e45 100644
      /**
       * Toggle high resolution photos.
       */
-@@ -1731,7 +1808,11 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1731,7 +1809,11 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      private fun createInitialCameraConfiguration(
          camera: Camera,
          cameraMode: CameraMode,
@@ -836,7 +837,7 @@ index f2f4f58..bb25e45 100644
          CameraMode.PHOTO, CameraMode.MACRO -> {
              // Enable ZSL when requested by the user and supported by the camera
              val photoCaptureMode = when (
-@@ -1826,6 +1907,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1826,6 +1908,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
          CameraMode.QR -> CameraConfiguration.Qr(
              camera = camera,
          )

@@ -1,4 +1,4 @@
-From 95bc4d52ffb6401f5247b5e0654d539c045bac76 Mon Sep 17 00:00:00 2001
+From a06b08bf251860c82270cd08b36361ae8c73487a Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 3 Oct 2026 04:33:42 +0300
 Subject: [PATCH 02/20] Aperture: only offer video frame rates the stream can

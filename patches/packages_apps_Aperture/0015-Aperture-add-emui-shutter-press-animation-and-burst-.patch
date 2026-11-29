@@ -1,4 +1,4 @@
-From e60bceca83a61506a3e897a69ba99e4dc6a1ec90 Mon Sep 17 00:00:00 2001
+From 8041b76cdbef87abde655714ffbe32e431b48a79 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:38:56 +0300
 Subject: [PATCH 15/20] Aperture: add emui shutter press animation and burst
@@ -14,7 +14,7 @@ Subject: [PATCH 15/20] Aperture: add emui shutter press animation and burst
  create mode 100644 app/src/main/java/org/lineageos/aperture/ui/views/ShutterButtonView.kt
 
 diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
-index a8ca302..c52dce9 100644
+index 7c5e71c..b24fccf 100644
 --- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 +++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 @@ -37,6 +37,7 @@ import android.view.MotionEvent
@@ -82,7 +82,7 @@ index a8ca302..c52dce9 100644
              }
          }
      }
-@@ -770,6 +787,45 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -772,6 +789,45 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              viewModel.onVideoRecordingStateButtonPress()
          }
  
@@ -128,7 +128,7 @@ index a8ca302..c52dce9 100644
          shutterButton.setOnClickListener {
              // Shutter animation
              when (viewModel.cameraMode.value) {
-@@ -963,6 +1019,14 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -965,6 +1021,14 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          }
      }
  
@@ -143,7 +143,7 @@ index a8ca302..c52dce9 100644
      override fun onDestroy() {
          // Detach CameraController from ScreenFlashView
          screenFlashView.setController(null)
-@@ -1005,12 +1069,21 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1007,12 +1071,21 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
                      is Event.PhotoCaptureStatus -> when (event) {
                          is Event.PhotoCaptureStatus.CaptureStarted -> {
@@ -171,7 +171,7 @@ index a8ca302..c52dce9 100644
                          }
  
                          is Event.PhotoCaptureStatus.ImageSaved -> {
-@@ -1352,6 +1425,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1354,6 +1427,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
                  // Rotate count down view
                  countDownView.setScreenRotation(screenRotation)
@@ -179,7 +179,7 @@ index a8ca302..c52dce9 100644
              }
          }
  
-@@ -1914,6 +1988,25 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1916,6 +1990,25 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                  islandView.setItems(islandItems)
              }
          }
@@ -205,7 +205,7 @@ index a8ca302..c52dce9 100644
      }
  
      private suspend fun queueSetupWithCameraPermissions() {
-@@ -1991,7 +2084,68 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1993,7 +2086,68 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          }
      }
  
@@ -274,7 +274,7 @@ index a8ca302..c52dce9 100644
          // Get appropriate drawable
          val drawable = ContextCompat.getDrawable(
              this, shutterAnimation.resourceId
-@@ -2002,9 +2156,17 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2004,9 +2158,17 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
          // Start or reset animation
          when (shutterAnimation) {
@@ -293,7 +293,7 @@ index a8ca302..c52dce9 100644
              else -> drawable.start()
          }
      }
-@@ -3106,6 +3268,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3108,6 +3270,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          private const val MSG_HIDE_FOCUS_RING = 1
          private const val MSG_HIDE_EXPOSURE_SLIDER = 2
          private const val MSG_ON_PINCH_TO_ZOOM = 3
@@ -549,7 +549,7 @@ index fc55071..35c6837 100644
          if (preferencesRepository.shutterSound.value || mustPlaySounds) {
              mediaActionSound.play(MediaActionSound.START_VIDEO_RECORDING)
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index 14be212..a8351db 100644
+index 666fd6b..d6b68a2 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 @@ -414,6 +414,15 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
@@ -568,7 +568,7 @@ index 14be212..a8351db 100644
      /**
       * Current screen rotation.
       */
-@@ -1156,6 +1165,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1157,6 +1166,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      }
  
      override fun onCleared() {
@@ -576,7 +576,7 @@ index 14be212..a8351db 100644
          cameraController.unbind()
  
          cameraExecutor.shutdown()
-@@ -1262,6 +1272,120 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1263,6 +1273,120 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
          )
      }
  
@@ -697,7 +697,7 @@ index 14be212..a8351db 100644
      fun takePhoto() {
          // Bail out if a photo is already being taken
          if (cameraState.value == CameraState.TAKING_PHOTO) {
-@@ -2407,6 +2531,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -2409,6 +2533,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
          private val LOG_TAG = CameraViewModel::class.simpleName!!
  
          private const val SINGLE_CAPTURE_PHOTO_BUFFER_INITIAL_SIZE_BYTES = 8 * 1024 * 1024 // 8 MiB

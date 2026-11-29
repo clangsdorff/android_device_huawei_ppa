@@ -1,20 +1,20 @@
-From 8523dc87cb02e06ae540e8396f462d066b34f7a5 Mon Sep 17 00:00:00 2001
+From 9638a32e8b9fc23433f49719fdf45fc53faf46aa Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:36:30 +0300
 Subject: [PATCH 14/20] Aperture: add emui mode switch blur and camera flip
  animations
 
 ---
- .../org/lineageos/aperture/CameraActivity.kt  | 122 +++++++-
- .../ui/views/CameraModeSelectorLayout.kt      | 123 ++++++---
+ .../org/lineageos/aperture/CameraActivity.kt  | 124 ++++++++-
+ .../ui/views/CameraModeSelectorLayout.kt      | 150 +++++++---
  .../aperture/ui/views/PreviewBlurView.kt      | 261 +++++++++++++++++-
  app/src/main/res/layout/activity_camera.xml   |  23 ++
  .../main/res/layout/camera_mode_button.xml    |   5 +
  .../layout/camera_mode_selector_layout.xml    |   8 +-
- 6 files changed, 483 insertions(+), 59 deletions(-)
+ 6 files changed, 501 insertions(+), 70 deletions(-)
 
 diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
-index 1e2ea57..a8ca302 100644
+index 1e2ea57..7c5e71c 100644
 --- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 +++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 @@ -5,6 +5,10 @@
@@ -108,7 +108,7 @@ index 1e2ea57..a8ca302 100644
  
                      // Issue capture if requested via assistant
                      if ((launchedViaVoiceIntent || assistantIntent?.cameraOpenOnly != null)
-@@ -713,7 +728,43 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -713,7 +728,45 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          }
  
          // Set primary bar button callbacks
@@ -148,12 +148,14 @@ index 1e2ea57..a8ca302 100644
 +        }
 +        flipCameraButton.setOnClickListener {
 +            pendingCameraFlipTransition = true
-+            viewModel.flipCamera()
++            if (!viewModel.flipCamera()) {
++                pendingCameraFlipTransition = false
++            }
 +        }
  
          videoRecordingStateButton.setOnClickListener {
              viewModel.onVideoRecordingStateButtonPress()
-@@ -854,6 +905,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -854,6 +907,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
          // Bind viewfinder and preview blur view
          previewBlurView.previewView = viewFinder
@@ -162,7 +164,7 @@ index 1e2ea57..a8ca302 100644
  
          // Observe QR dialog dismiss
          qrBottomSheetDialog.setOnDismissListener {
-@@ -946,8 +999,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -946,8 +1001,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                          forceTorchSnackbar.show()
                      }
  
@@ -174,7 +176,7 @@ index 1e2ea57..a8ca302 100644
  
                      is Event.PhotoCaptureStatus -> when (event) {
                          is Event.PhotoCaptureStatus.CaptureStarted -> {
-@@ -1899,6 +1953,44 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1899,6 +1955,44 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          }
      }
  
@@ -219,7 +221,7 @@ index 1e2ea57..a8ca302 100644
      private fun startShutterAnimation(shutterAnimation: ShutterAnimation) {
          // Get appropriate drawable
          val drawable = ContextCompat.getDrawable(
-@@ -1942,8 +2034,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1942,8 +2036,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          }
  
          // Show blurred preview
@@ -237,7 +239,7 @@ index 1e2ea57..a8ca302 100644
          lastObservedZoomRatio = null
          hideArcZoomSlider()
  
-@@ -3016,6 +3115,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3016,6 +3117,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          // https://developer.android.com/guide/components/activities/parcelables-and-bundles#sdbp
          private const val SINGLE_CAPTURE_INLINE_MAX_SIDE_LEN_PIXELS = 256
  
@@ -248,7 +250,7 @@ index 1e2ea57..a8ca302 100644
  
          private val STANDARD_ISO_STOPS = listOf(
 diff --git a/app/src/main/java/org/lineageos/aperture/ui/views/CameraModeSelectorLayout.kt b/app/src/main/java/org/lineageos/aperture/ui/views/CameraModeSelectorLayout.kt
-index aba2cdd..e7a844d 100644
+index aba2cdd..be25550 100644
 --- a/app/src/main/java/org/lineageos/aperture/ui/views/CameraModeSelectorLayout.kt
 +++ b/app/src/main/java/org/lineageos/aperture/ui/views/CameraModeSelectorLayout.kt
 @@ -5,13 +5,18 @@
@@ -385,7 +387,13 @@ index aba2cdd..e7a844d 100644
                      }
                  }
              }
-@@ -120,6 +148,13 @@ class CameraModeSelectorLayout @JvmOverloads constructor(
+@@ -115,37 +143,42 @@ class CameraModeSelectorLayout @JvmOverloads constructor(
+         }
+ 
+         modeScrollView.doOnLayout {
+-            updateScrollPadding()
+-            currentUiMode?.let { scrollToMode(it, animate = false) }
++            updatePaddingAndScroll(animate = false)
          }
      }
  
@@ -399,7 +407,12 @@ index aba2cdd..e7a844d 100644
      override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
          super.onSizeChanged(w, h, oldw, oldh)
          if (w != oldw) {
-@@ -131,21 +166,25 @@ class CameraModeSelectorLayout @JvmOverloads constructor(
+             post {
+-                updateScrollPadding()
+-                currentUiMode?.let { scrollToMode(it, animate = false) }
++                updatePaddingAndScroll(animate = false)
+             }
+         }
      }
  
      fun setCurrentUiMode(uiMode: CameraUiMode, animate: Boolean = true) {
@@ -419,18 +432,55 @@ index aba2cdd..e7a844d 100644
          }
  
          modeScrollView.doOnLayout {
-             updateScrollPadding()
-             cameraModeButtonsLinearLayout.doOnNextLayout {
+-            updateScrollPadding()
+-            cameraModeButtonsLinearLayout.doOnNextLayout {
 -                scrollToMode(uiMode, animate)
-+                scrollToMode(uiMode, animate, SWITCH_ANIMATION_MS)
-             }
+-            }
 -            scrollToMode(uiMode, animate)
-+            scrollToMode(uiMode, animate, SWITCH_ANIMATION_MS)
++            updatePaddingAndScroll(animate)
          }
      }
  
-@@ -206,21 +245,32 @@ class CameraModeSelectorLayout @JvmOverloads constructor(
+@@ -154,8 +187,7 @@ class CameraModeSelectorLayout @JvmOverloads constructor(
+         updateButtons()
+ 
+         cameraModeButtonsLinearLayout.doOnNextLayout {
+-            updateScrollPadding()
+-            currentUiMode?.let { scrollToMode(it, animate = false) }
++            updatePaddingAndScroll(animate = false)
          }
+     }
+ 
+@@ -184,10 +216,20 @@ class CameraModeSelectorLayout @JvmOverloads constructor(
+         }
+     }
+ 
+-    private fun updateScrollPadding() {
++    private fun updatePaddingAndScroll(animate: Boolean) {
++        if (updateScrollPadding()) {
++            cameraModeButtonsLinearLayout.doOnNextLayout {
++                currentUiMode?.let { scrollToMode(it, animate, SWITCH_ANIMATION_MS) }
++            }
++        } else {
++            currentUiMode?.let { scrollToMode(it, animate, SWITCH_ANIMATION_MS) }
++        }
++    }
++
++    private fun updateScrollPadding(): Boolean {
+         val scrollWidth = modeScrollView.width
+         if (scrollWidth <= 0) {
+-            return
++            return false
+         }
+ 
+         val visibleViews = availableUiModes.mapNotNull { mode ->
+@@ -203,24 +245,37 @@ class CameraModeSelectorLayout @JvmOverloads constructor(
+             cameraModeButtonsLinearLayout.paddingRight != padEnd
+         ) {
+             cameraModeButtonsLinearLayout.setPadding(padStart, 0, padEnd, 0)
++            return true
+         }
++        return false
      }
  
 -    private fun scrollToMode(uiMode: CameraUiMode, animate: Boolean) {
@@ -467,7 +517,7 @@ index aba2cdd..e7a844d 100644
          var nearestMode: CameraUiMode? = null
          var minDistance = Int.MAX_VALUE
  
-@@ -236,17 +286,22 @@ class CameraModeSelectorLayout @JvmOverloads constructor(
+@@ -236,17 +291,22 @@ class CameraModeSelectorLayout @JvmOverloads constructor(
                  nearestMode = mode
              }
          }

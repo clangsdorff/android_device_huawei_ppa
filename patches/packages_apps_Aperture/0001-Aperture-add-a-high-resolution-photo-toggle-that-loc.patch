@@ -1,4 +1,4 @@
-From 9b710a46ef4fb32aea7ba42102a69fec8f0fba1e Mon Sep 17 00:00:00 2001
+From 08a40ef1fe26781f8ab9e26c8a32deb29d4a9b9d Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Thu, 5 Nov 2026 16:26:02 +0000
 Subject: [PATCH 01/20] Aperture: add a high resolution photo toggle that locks

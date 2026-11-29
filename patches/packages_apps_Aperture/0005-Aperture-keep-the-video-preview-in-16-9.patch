@@ -1,4 +1,4 @@
-From b1490f4657d6bf8ed09a96ecd3d79f5d4365d611 Mon Sep 17 00:00:00 2001
+From 841ecf34e547fb35b2eb5f887bb3db155f315830 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 4 Oct 2026 23:18:26 +0300
 Subject: [PATCH 05/20] Aperture: keep the video preview in 16:9

@@ -1,4 +1,4 @@
-From 07d348b7d7be6eb9d3d19e481e8df304dfe9ecac Mon Sep 17 00:00:00 2001
+From 9533e6c117c635a7d8de09d88597f9333b67bc34 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:43:25 +0300
 Subject: [PATCH 17/20] Aperture: add emui zoom pill toggle, hold-drag arc, and
@@ -10,7 +10,7 @@ Subject: [PATCH 17/20] Aperture: add emui zoom pill toggle, hold-drag arc, and
  2 files changed, 136 insertions(+), 52 deletions(-)
 
 diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
-index 28521a0..12e0ceb 100644
+index a24b04c..ef0a212 100644
 --- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 +++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 @@ -167,6 +167,7 @@ import org.lineageos.aperture.viewmodels.CameraViewModel
@@ -21,7 +21,7 @@ index 28521a0..12e0ceb 100644
  import kotlin.math.abs
  import kotlin.reflect.safeCast
  import androidx.camera.core.CameraState as CameraXCameraState
-@@ -350,6 +351,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -352,6 +353,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              when (it) {
                  is ZoomGestureDetector.ZoomEvent.Begin -> {
                      zoomGestureDetectorIsInProgress = true
@@ -34,7 +34,7 @@ index 28521a0..12e0ceb 100644
                  }
  
                  is ZoomGestureDetector.ZoomEvent.Move -> {
-@@ -364,6 +371,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -366,6 +373,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
                  is ZoomGestureDetector.ZoomEvent.End -> {
                      zoomGestureDetectorIsInProgress = false
@@ -45,7 +45,7 @@ index 28521a0..12e0ceb 100644
                  }
              }
              true
-@@ -378,8 +389,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -380,8 +391,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              super.handleMessage(msg)
              when (msg.what) {
                  MSG_HIDE_ZOOM_SLIDER -> {
@@ -56,7 +56,7 @@ index 28521a0..12e0ceb 100644
                      }
                  }
  
-@@ -744,18 +755,26 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -746,18 +757,26 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          arcZoomView.onZoomRatioChangedByUser = { zoomRatio ->
              if (!viewModel.isZoomLocked.value) {
                  viewModel.cameraController.setZoomRatio(zoomRatio)
@@ -83,7 +83,7 @@ index 28521a0..12e0ceb 100644
                  scheduleHideArcZoomSlider()
              }
          }
-@@ -887,19 +906,24 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -891,19 +910,24 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          }
          lensSelectorLayout.onZoomRatioChangeCallback = {
              viewModel.smoothZoom(it)
@@ -118,7 +118,7 @@ index 28521a0..12e0ceb 100644
                  }
              }
          }
-@@ -911,6 +935,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -915,6 +939,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              ) {
                  showArcZoomSlider(autoHide = false)
                  arcZoomView.beginExternalDrag()
@@ -126,7 +126,7 @@ index 28521a0..12e0ceb 100644
              }
          }
          lensSelectorLayout.onZoomDragMoveCallback = { dx ->
-@@ -1643,8 +1668,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1647,8 +1672,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                      val previous = lastObservedZoomRatio
                      lastObservedZoomRatio = it.zoomRatio
                      val zoomChanged = previous != null && abs(it.zoomRatio - previous) > 0.01f
@@ -142,7 +142,7 @@ index 28521a0..12e0ceb 100644
                      }
                  }
              }
-@@ -2543,6 +2573,19 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2562,6 +2592,19 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          }
      }
  
@@ -162,7 +162,7 @@ index 28521a0..12e0ceb 100644
      private fun showArcZoomSlider(autoHide: Boolean) {
          if (viewModel.isMoreGridVisible.value || viewModel.isZoomLocked.value) {
              return
-@@ -2551,7 +2594,21 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2570,7 +2613,21 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              activeProParam = null
              updateProPanel()
          }
@@ -185,7 +185,7 @@ index 28521a0..12e0ceb 100644
          if (autoHide) {
              scheduleHideArcZoomSlider()
          } else {
-@@ -2561,12 +2618,28 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2580,12 +2637,28 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
      private fun scheduleHideArcZoomSlider() {
          handler.removeMessages(MSG_HIDE_ZOOM_SLIDER)
@@ -216,7 +216,7 @@ index 28521a0..12e0ceb 100644
      }
  
      private fun rebuildMoreModesGrid(items: List<MoreModeItem>, highResMp: Int) {
-@@ -3351,6 +3424,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3370,6 +3443,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          private const val MSG_HIDE_BIG_HUD = 5
  
          private const val SHUTTER_LONG_PRESS_MS = 800L

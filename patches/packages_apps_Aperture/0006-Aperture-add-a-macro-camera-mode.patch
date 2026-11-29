@@ -1,4 +1,4 @@
-From e1d3686b382ec4e952867d4e191bffd81f710e41 Mon Sep 17 00:00:00 2001
+From 2f0610eb11ac5a5c3df1705d5c937ef8bcf8dafb Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Wed, 7 Oct 2026 21:29:12 +0300
 Subject: [PATCH 06/20] Aperture: add a macro camera mode
@@ -19,11 +19,11 @@ Change-Id: Iea0d34d8bb8a5314e23dfa564cd079e419262da2
  .../repositories/OverlaysRepository.kt        |  5 ++
  .../repositories/PreferencesRepository.kt     |  1 +
  .../ui/views/CameraModeSelectorLayout.kt      | 23 ++++++++-
- .../aperture/viewmodels/CameraViewModel.kt    | 47 ++++++++++++++-----
+ .../aperture/viewmodels/CameraViewModel.kt    | 48 ++++++++++++++-----
  app/src/main/res/values-tr/strings.xml        |  1 +
  app/src/main/res/values/config.xml            |  5 ++
  app/src/main/res/values/strings.xml           |  1 +
- 11 files changed, 115 insertions(+), 25 deletions(-)
+ 11 files changed, 116 insertions(+), 25 deletions(-)
 
 diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 index 37a1b8c..d05eef5 100644
@@ -285,7 +285,7 @@ index a32f3df..9c343ea 100644
      }
  }
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index ea2e86d..f2f4f58 100644
+index ea2e86d..55ff818 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 @@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.first
@@ -428,6 +428,14 @@ index ea2e86d..f2f4f58 100644
              )
          }
  
+@@ -1806,6 +1831,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+     private fun supportsPhotoHighResolution(camera: Camera) =
+         overlaysRepository.enableHighResolution
+                 && camera.supportsHighResolution
++                && !camera.isMacro
+                 && !inSingleCaptureMode.value
+ 
+     @androidx.annotation.OptIn(ExperimentalZeroShutterLag::class)
 diff --git a/app/src/main/res/values-tr/strings.xml b/app/src/main/res/values-tr/strings.xml
 index 09970fe..3300b38 100644
 --- a/app/src/main/res/values-tr/strings.xml

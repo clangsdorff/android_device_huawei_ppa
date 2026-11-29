@@ -1,4 +1,4 @@
-From 0e36a29ca569e2649d176ce7c372713a23dc8267 Mon Sep 17 00:00:00 2001
+From 8a6c973df58daf72b22f5382bde08573bbc34fcd Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 13:39:23 +0300
 Subject: [PATCH 09/20] Aperture: add sliding mode strip and more modes grid
@@ -615,7 +615,7 @@ index 9c343ea..aba2cdd 100644
 +    }
  }
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index 5a5e024..3248b30 100644
+index 142664b..7fc482b 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 @@ -76,6 +76,7 @@ import org.lineageos.aperture.models.CameraConfiguration
@@ -747,7 +747,7 @@ index 5a5e024..3248b30 100644
                  photoCaptureMode != ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG &&
                  cameraConfiguration.camera.supportsExtensionMode(ExtensionMode.HDR)
      }
-@@ -1091,10 +1185,53 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1092,10 +1186,53 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
          )
  
          _cameraConfiguration.value = cameraConfiguration
@@ -801,7 +801,7 @@ index 5a5e024..3248b30 100644
      /**
       * @see CameraRepository.getExtensionEnabledCameraSelector
       */
-@@ -1400,12 +1537,170 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1401,12 +1538,170 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      fun previousCameraMode() =
          availableCameraModes.value.previous(cameraMode.value)?.let { setCameraMode(it) }
  
@@ -975,7 +975,7 @@ index 5a5e024..3248b30 100644
      /**
       * Cycle flash mode
       *
-@@ -1508,12 +1803,14 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1509,12 +1804,14 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                  return@updateConfiguration cameraConfiguration
              }
  
@@ -993,7 +993,7 @@ index 5a5e024..3248b30 100644
              preferencesRepository.photoEffect.value = extensionMode
  
              cameraConfiguration.copy(
-@@ -1525,11 +1822,10 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1526,11 +1823,10 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
          if (!isProControlsAvailable.value) {
              return
          }
@@ -1008,7 +1008,7 @@ index 5a5e024..3248b30 100644
          }
      }
  
-@@ -1580,16 +1876,14 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1581,16 +1877,14 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      /**
       * Toggle high resolution photos.
       */
@@ -1032,7 +1032,7 @@ index 5a5e024..3248b30 100644
  
      /**
       * Cycle the photo aspect ratio.
-@@ -1893,9 +2187,13 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1894,9 +2188,13 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                  else -> PhotoOutputFormat.JPEG
              }
  

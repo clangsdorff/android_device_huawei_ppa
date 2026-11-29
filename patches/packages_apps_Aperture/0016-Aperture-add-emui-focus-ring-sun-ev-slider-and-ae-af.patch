@@ -1,11 +1,11 @@
-From ded9bee64c4e11b218d416a02423212c8d12d408 Mon Sep 17 00:00:00 2001
+From 20314efa23f7f87fbc0e2226ac34d06975a4ad2e Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:41:55 +0300
 Subject: [PATCH 16/20] Aperture: add emui focus ring, sun ev slider, and ae/af
  lock
 
 ---
- .../org/lineageos/aperture/CameraActivity.kt  | 129 ++++-
+ .../org/lineageos/aperture/CameraActivity.kt  | 146 ++++-
  .../ext/CaptureRequestOptionsBuilder.kt       |   8 +
  .../aperture/ui/views/FocusOverlayView.kt     | 505 ++++++++++++++++++
  .../aperture/viewmodels/CameraViewModel.kt    |  12 +
@@ -13,12 +13,12 @@ Subject: [PATCH 16/20] Aperture: add emui focus ring, sun ev slider, and ae/af
  app/src/main/res/layout/activity_camera.xml   |  32 +-
  app/src/main/res/values-tr/strings.xml        |   1 +
  app/src/main/res/values/strings.xml           |   1 +
- 8 files changed, 675 insertions(+), 26 deletions(-)
+ 8 files changed, 692 insertions(+), 26 deletions(-)
  create mode 100644 app/src/main/java/org/lineageos/aperture/ui/views/FocusOverlayView.kt
  create mode 100644 app/src/main/res/drawable/ic_focus_exposure_sun.xml
 
 diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
-index c52dce9..28521a0 100644
+index b24fccf..a24b04c 100644
 --- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 +++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 @@ -55,6 +55,7 @@ import androidx.camera.camera2.interop.CaptureRequestOptions
@@ -61,15 +61,17 @@ index c52dce9..28521a0 100644
      private val galleryButtonCardView by lazy { findViewById<CardView>(R.id.galleryButtonCardView) }
      private val galleryButtonIconImageView by lazy { findViewById<ImageView>(R.id.galleryButtonIconImageView) }
      private val galleryButtonPreviewImageView by lazy { findViewById<ImageView>(R.id.galleryButtonPreviewImageView) }
-@@ -290,6 +295,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -290,6 +295,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
      private var viewFinderDownTime = 0L
      private var viewFinderMultiTouch = false
      private var viewFinderSwipeConsumed = false
 +    private var viewFinderLongPressConsumed = false
++    private var aeAfMeteringRequest = 0
++    private var aeAfMetering = false
      private var pendingCameraFlipTransition = false
      private var flipButtonAnimator: Animator? = null
      private val gestureDetector by lazy {
-@@ -299,6 +305,18 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -299,6 +307,18 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                  return false
              }
  
@@ -88,7 +90,7 @@ index c52dce9..28521a0 100644
              override fun onFling(
                  e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float
              ): Boolean {
-@@ -632,6 +650,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -632,6 +652,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                      viewFinderDownTime = event.eventTime
                      viewFinderMultiTouch = false
                      viewFinderSwipeConsumed = false
@@ -96,7 +98,7 @@ index c52dce9..28521a0 100644
                  }
  
                  MotionEvent.ACTION_POINTER_DOWN -> {
-@@ -648,6 +667,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -648,6 +669,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                  MotionEvent.ACTION_MOVE -> {
                      if (!viewFinderMultiTouch &&
                          !viewFinderSwipeConsumed &&
@@ -104,7 +106,7 @@ index c52dce9..28521a0 100644
                          !handler.hasMessages(MSG_ON_PINCH_TO_ZOOM)
                      ) {
                          val dx = event.x - viewFinderDownX
-@@ -667,23 +687,23 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -667,23 +689,23 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
                  MotionEvent.ACTION_UP,
                  MotionEvent.ACTION_CANCEL -> {
@@ -134,7 +136,7 @@ index c52dce9..28521a0 100644
              }
  
              secondaryTopBarLayout.hideToTop()
-@@ -694,6 +714,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -694,6 +716,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              }
          }
  
@@ -145,7 +147,7 @@ index c52dce9..28521a0 100644
          // Observe preview stream state
          viewFinder.previewStreamState.observe(this) {
              when (it) {
-@@ -1165,6 +1189,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1167,6 +1193,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                      activeProParam = null
                      proDrawerLayout.isVisible = false
                      hideArcZoomSlider()
@@ -154,7 +156,7 @@ index c52dce9..28521a0 100644
                  }
                  updateLensSelectorVisibility()
              }
-@@ -1376,6 +1402,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1378,6 +1406,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
                  // Rotate sliders
                  exposureLevel.screenRotation = screenRotation
@@ -162,7 +164,7 @@ index c52dce9..28521a0 100644
                  arcZoomView.screenRotation = screenRotation
  
                  // Rotate info chip
-@@ -1627,29 +1654,36 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1629,29 +1658,36 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              viewModel.tapToFocusInfoState.collectLatest { tapToFocusInfoState ->
                  when (tapToFocusInfoState.focusState) {
                      CameraController.TAP_TO_FOCUS_STARTED -> {
@@ -218,7 +220,7 @@ index c52dce9..28521a0 100644
                  }
              }
          }
-@@ -1667,6 +1701,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1669,6 +1705,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                          false -> EXPOSURE_LEVEL_FORMATTER.format(ev).toString()
                      }
                  }
@@ -234,7 +236,7 @@ index c52dce9..28521a0 100644
                  if (viewModel.proControls.value.enabled) {
                      updateProPanel()
                  }
-@@ -1797,6 +1840,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1799,6 +1844,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                  } else {
                      updateProPanel()
                  }
@@ -250,7 +252,7 @@ index c52dce9..28521a0 100644
  
                  viewModel.cameraConfiguration.replayCache.lastOrNull()?.let { config ->
                      applyCaptureRequestOptions(config, proControls)
-@@ -2207,6 +2259,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2209,6 +2263,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          }
          lastObservedZoomRatio = null
          hideArcZoomSlider()
@@ -259,11 +261,11 @@ index c52dce9..28521a0 100644
  
          // Unbind previous use cases
          viewModel.cameraController.unbind()
-@@ -2443,12 +2497,37 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2445,12 +2501,52 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                  proControls = proControls,
                  enableHuaweiModes = viewModel.enableHuaweiCameraModes,
              )
-+            .setAeLock(viewModel.aeAfLocked.value)
++            .setAeLock(viewModel.aeAfLocked.value && !aeAfMetering)
  
          runCatching {
              camera2CameraControl.setCaptureRequestOptions(builder.build())
@@ -281,14 +283,29 @@ index c52dce9..28521a0 100644
 +            FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE or FocusMeteringAction.FLAG_AWB,
 +        ).disableAutoCancel().build()
 +
++        // AE lock must wait for metering to converge on the new point
++        val meteringRequest = ++aeAfMeteringRequest
++        aeAfMetering = true
 +        viewModel.setAeAfLocked(true)
++        viewModel.cameraConfiguration.replayCache.lastOrNull()?.let { config ->
++            applyCaptureRequestOptions(config, viewModel.proControls.value)
++        }
 +        focusOverlayView.showFocusStart(x, y, locked = true)
 +
 +        val future = viewModel.cameraController.cameraControl?.startFocusAndMetering(action)
++        if (future == null) {
++            aeAfMetering = false
++        }
 +        future?.addListener(
 +            {
 +                val focused = runCatching { future.get().isFocusSuccessful }.getOrDefault(true)
 +                focusOverlayView.onFocusCompleted(focused)
++                if (meteringRequest == aeAfMeteringRequest) {
++                    aeAfMetering = false
++                    viewModel.cameraConfiguration.replayCache.lastOrNull()?.let { config ->
++                        applyCaptureRequestOptions(config, viewModel.proControls.value)
++                    }
++                }
 +            },
 +            ContextCompat.getMainExecutor(this),
 +        )
@@ -828,7 +845,7 @@ index 0000000..aa84e51
 +    }
 +}
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index a8351db..167ace3 100644
+index d6b68a2..b558800 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 @@ -420,6 +420,9 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
@@ -841,7 +858,7 @@ index a8351db..167ace3 100644
      private var burstStopRequested = false
      private var burstInFlight = false
  
-@@ -2160,6 +2163,15 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -2161,6 +2164,15 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
          preferencesRepository.videoMicMode.value = videoMicrophoneEnabled
      }
  

@@ -1,4 +1,4 @@
-From 3cfb73a7a69e6bceb0052c0a8aaac6743bfffc3a Mon Sep 17 00:00:00 2001
+From cb37b3f42347885c03adab03436e1324394cdac0 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:45:10 +0300
 Subject: [PATCH 18/20] Aperture: add huawei sounds, thumbnail fly animation,
@@ -30,7 +30,7 @@ Subject: [PATCH 18/20] Aperture: add huawei sounds, thumbnail fly animation,
  create mode 100644 app/src/main/res/raw/hw_videorecordend.ogg
 
 diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
-index 12e0ceb..fa9c997 100644
+index ef0a212..ed27dda 100644
 --- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 +++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 @@ -188,6 +188,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
@@ -42,7 +42,7 @@ index 12e0ceb..fa9c997 100644
      private val capturePreviewLayout by lazy { findViewById<CapturePreviewLayout>(R.id.capturePreviewLayout) }
      private val countDownView by lazy { findViewById<CountDownView>(R.id.countDownView) }
      private val effectButton by lazy { findViewById<Button>(R.id.effectButton) }
-@@ -383,6 +385,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -385,6 +387,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
      private var zoomGestureDetectorIsInProgress = false
      private var lastObservedZoomRatio: Float? = null
      private var shutterLongPressTriggered = false
@@ -53,7 +53,7 @@ index 12e0ceb..fa9c997 100644
  
      private val handler = object : Handler(Looper.getMainLooper()) {
          override fun handleMessage(msg: Message) {
-@@ -619,6 +625,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -621,6 +627,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              updateProPanel()
          }
          proScaleRuler.onStepSelectedByUser = { index ->
@@ -61,7 +61,7 @@ index 12e0ceb..fa9c997 100644
              when (activeProParam) {
                  ProParam.ISO -> proIsoStops.getOrNull(index)?.let { viewModel.setProIso(it) }
                  ProParam.SHUTTER -> proShutterStopsNs.getOrNull(index)?.let {
-@@ -963,6 +970,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -967,6 +974,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          cameraModeSelectorLayout.onUiModeSelectedCallback = {
              viewModel.selectUiMode(it)
          }
@@ -71,7 +71,7 @@ index 12e0ceb..fa9c997 100644
  
          activeSubModeCloseButton.setOnClickListener {
              viewModel.exitMoreSubMode()
-@@ -1119,6 +1129,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1123,6 +1133,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                      is Event.PhotoCaptureStatus -> when (event) {
                          is Event.PhotoCaptureStatus.CaptureStarted -> {
                              if (!viewModel.isBurstCapturing.value) {
@@ -81,7 +81,7 @@ index 12e0ceb..fa9c997 100644
                                  viewFinder.foreground = ColorDrawable(Color.BLACK)
                                  ValueAnimator.ofInt(190, 0).apply {
                                      duration = 60L
-@@ -3009,6 +3022,96 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3028,6 +3041,96 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          else -> awbMode.toString()
      }
  
@@ -178,7 +178,7 @@ index 12e0ceb..fa9c997 100644
      private fun updateGalleryButton(uri: Uri?, fromCapture: Boolean) {
          runOnUiThread {
              val keyguardLocked = keyguardManager.isKeyguardLocked
-@@ -3048,6 +3151,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3067,6 +3170,9 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                          onSuccess = { _, _ ->
                              galleryButtonPreviewImageView.isVisible = true
                              galleryButtonIconImageView.isVisible = false
@@ -188,7 +188,7 @@ index 12e0ceb..fa9c997 100644
                          }
                      )
                  }
-@@ -3306,19 +3412,43 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3325,19 +3431,43 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
          when (gestureAction) {
              GestureAction.SHUTTER -> {
@@ -240,7 +240,7 @@ index 12e0ceb..fa9c997 100644
                  }
                  true
              }
-@@ -3333,9 +3463,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3352,9 +3482,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              }
  
              GestureAction.ZOOM -> {
@@ -255,7 +255,7 @@ index 12e0ceb..fa9c997 100644
                  }
                  true
              }
-@@ -3374,11 +3506,18 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3393,11 +3525,18 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
          when (gestureAction) {
              GestureAction.SHUTTER -> {
@@ -276,7 +276,7 @@ index 12e0ceb..fa9c997 100644
                  true
              }
  
-@@ -3391,12 +3530,19 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3410,12 +3549,19 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              }
  
              GestureAction.ZOOM -> {
@@ -438,7 +438,7 @@ index 35c6837..443f13c 100644
      companion object {
          val mustPlaySounds: Boolean
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index 167ace3..32ce004 100644
+index b558800..2f7f2dd 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 @@ -114,7 +114,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
@@ -450,7 +450,7 @@ index 167ace3..32ce004 100644
  
      // Orientation
      private val orientation = callbackFlow {
-@@ -1564,10 +1564,12 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1565,10 +1565,12 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
                      }
  
                      is VideoRecordEvent.Pause -> {
@@ -463,7 +463,7 @@ index 167ace3..32ce004 100644
                          cameraState.value = CameraState.RECORDING_VIDEO
                      }
  
-@@ -2236,6 +2238,33 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -2237,6 +2239,33 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
          smoothZoom(it.previousPowerOfTwo())
      }
  

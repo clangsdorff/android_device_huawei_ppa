@@ -1,4 +1,4 @@
-From 3767fc5a31e1e061fcb27cefdc337371cf783219 Mon Sep 17 00:00:00 2001
+From fcae6b371f05ddaaffa3ae8c0ba9e150ecf3f7d8 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 13:55:11 +0300
 Subject: [PATCH 12/20] Aperture: redesign pro panel with emui tabs and scale
@@ -970,10 +970,10 @@ index 0000000..f17fbb6
 +    }
 +}
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index 3248b30..d91bcf7 100644
+index 7fc482b..8807217 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-@@ -1861,6 +1861,21 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1862,6 +1862,21 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
          )
      }
  
@@ -995,7 +995,7 @@ index 3248b30..d91bcf7 100644
      fun setProFocusDistance(focusDistance: Float?) {
          if (_proControls.value.enabled) {
              _proControls.value = _proControls.value.copy(focusDistance = focusDistance)
-@@ -1870,6 +1885,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1871,6 +1886,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      fun resetProControls() {
          if (_proControls.value.enabled) {
              _proControls.value = ProControlsState(enabled = true)

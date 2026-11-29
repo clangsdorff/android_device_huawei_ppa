@@ -1,21 +1,21 @@
-From 4a4b3137c0bd968017d4c9f82cc20f72bee98cf8 Mon Sep 17 00:00:00 2001
+From a03eb7244bc2cfbdb3766598db9128bcdbe0c965 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:53:29 +0300
 Subject: [PATCH 20/20] Aperture: add night progress ring, pro tabs, and
  portrait effect slider
 
 ---
- .../org/lineageos/aperture/CameraActivity.kt  | 612 ++++++++++++++++--
+ .../org/lineageos/aperture/CameraActivity.kt  | 624 ++++++++++++++++--
  .../ext/CaptureRequestOptionsBuilder.kt       |  86 ++-
  .../aperture/models/CameraConfiguration.kt    |  12 +-
  .../aperture/viewmodels/CameraViewModel.kt    |  60 +-
  app/src/main/res/layout/activity_camera.xml   | 147 ++++-
  app/src/main/res/values-tr/strings.xml        |   7 +
  app/src/main/res/values/strings.xml           |  12 +
- 7 files changed, 870 insertions(+), 66 deletions(-)
+ 7 files changed, 882 insertions(+), 66 deletions(-)
 
 diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
-index e58b0c1..c4304b2 100644
+index 2ca0463..7da561c 100644
 --- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 +++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
 @@ -110,6 +110,7 @@ import org.lineageos.aperture.ext.setFrameRate
@@ -73,7 +73,7 @@ index e58b0c1..c4304b2 100644
      private var lastBuiltRulerParam: ProParam? = null
      private var lastBuiltRulerCameraId: String? = null
      private var currentEvRange: ClosedRange<Int> = 0..0
-@@ -276,6 +292,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -276,6 +292,14 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
      private var proShutterStopsNs: List<Long> = emptyList()
      private var proFocusStops: List<Float> = emptyList()
      private var proEvIndices: List<Int> = emptyList()
@@ -82,12 +82,13 @@ index e58b0c1..c4304b2 100644
 +    private var lastManualShutterNs: Long? = null
 +    private var lastManualFocusDist: Float? = null
 +    private var lastManualWbKelvin: Int? = null
++    private var lastManualCameraId: String? = null
 +    private var nightCaptureActive = false
 +    private var nightCountdownRemainingMs = 0L
  
      /**
       * The currently shown URI.
-@@ -418,6 +441,42 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -420,6 +444,42 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                  MSG_HIDE_BIG_HUD -> {
                      hideBigCenterHud()
                  }
@@ -130,7 +131,7 @@ index e58b0c1..c4304b2 100644
              }
          }
      }
-@@ -603,32 +662,85 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -605,32 +665,85 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          micButton.setOnClickListener { viewModel.toggleVideoMicrophoneEnabled() }
          settingsButton.setOnClickListener { openSettings() }
  
@@ -221,7 +222,7 @@ index e58b0c1..c4304b2 100644
                      viewModel.setProExposureTime(it)
                  }
                  ProParam.EV -> proEvIndices.getOrNull(index)?.let { evIndex ->
-@@ -638,9 +750,29 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -640,9 +753,29 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                      viewModel.setExposureCompensationLevel(level)
                  }
                  ProParam.AF -> proFocusStops.getOrNull(index)?.let {
@@ -252,7 +253,7 @@ index e58b0c1..c4304b2 100644
              }
          }
  
-@@ -734,9 +866,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -736,9 +869,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              secondaryTopBarLayout.hideToTop()
              hideArcZoomSlider()
              if (activeProParam != null) {
@@ -268,7 +269,7 @@ index e58b0c1..c4304b2 100644
          }
  
          countDownView.onTickCallback = {
-@@ -1024,10 +1162,17 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1028,10 +1167,17 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                      }
  
                      activeProParam != null -> {
@@ -286,7 +287,7 @@ index e58b0c1..c4304b2 100644
                      viewModel.isMoreGridVisible.value || viewModel.activeMoreSubMode.value != null -> {
                          viewModel.exitMoreSubMode()
                      }
-@@ -1103,8 +1248,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1107,8 +1253,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
      override fun onPause() {
          handler.removeMessages(MSG_SHUTTER_LONG_PRESS)
@@ -300,7 +301,22 @@ index e58b0c1..c4304b2 100644
          viewModel.stopBurstCapture()
          super.onPause()
      }
-@@ -1231,6 +1381,23 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1202,6 +1353,14 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+ 
+         launch {
+             viewModel.cameraConfiguration.collectLatest { cameraConfiguration ->
++                val cameraId = cameraConfiguration.camera.cameraId
++                if (cameraId != lastManualCameraId) {
++                    lastManualCameraId = cameraId
++                    lastManualIso = null
++                    lastManualShutterNs = null
++                    lastManualFocusDist = null
++                    lastManualWbKelvin = null
++                }
+                 bindCameraUseCases(cameraConfiguration)
+             }
+         }
+@@ -1235,6 +1394,23 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          launch {
              viewModel.uiMode.collectLatest { uiMode ->
                  cameraModeSelectorLayout.setCurrentUiMode(uiMode)
@@ -324,7 +340,7 @@ index e58b0c1..c4304b2 100644
              }
          }
  
-@@ -1249,10 +1416,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1253,10 +1429,13 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                      proControlsLayout.isVisible = false
                      activeProParam = null
                      proDrawerLayout.isVisible = false
@@ -338,7 +354,7 @@ index e58b0c1..c4304b2 100644
                  updateLensSelectorVisibility()
              }
          }
-@@ -1454,6 +1624,27 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1458,6 +1637,27 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
                  // Update camera mode selector
                  cameraModeSelectorLayout.setCameraState(cameraState)
@@ -366,7 +382,7 @@ index e58b0c1..c4304b2 100644
              }
          }
  
-@@ -1928,6 +2119,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -1932,6 +2132,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              }
          }
  
@@ -382,7 +398,7 @@ index e58b0c1..c4304b2 100644
          launch {
              viewModel.videoQuality.collectLatest { videoQuality ->
                  // Update secondary bar buttons
-@@ -2565,11 +2765,16 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2569,11 +2778,19 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                  enableHighResolution = enableRemosaic,
                  extensionMode = (cameraConfiguration as? CameraConfiguration.Photo)?.extensionMode,
              )
@@ -395,12 +411,15 @@ index e58b0c1..c4304b2 100644
                  proControls = proControls,
                  enableHuaweiModes = viewModel.enableHuaweiCameraModes,
              )
--            .setAeLock(viewModel.aeAfLocked.value)
-+            .setAeLock(viewModel.aeAfLocked.value || (proControls.enabled && proControls.aeLocked))
+-            .setAeLock(viewModel.aeAfLocked.value && !aeAfMetering)
++            .setAeLock(
++                (viewModel.aeAfLocked.value && !aeAfMetering) ||
++                        (proControls.enabled && proControls.aeLocked)
++            )
  
          runCatching {
              camera2CameraControl.setCaptureRequestOptions(builder.build())
-@@ -2633,9 +2838,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2652,9 +2869,15 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              return
          }
          if (activeProParam != null) {
@@ -416,7 +435,7 @@ index e58b0c1..c4304b2 100644
          arcZoomView.animate().cancel()
          if (!arcZoomView.isVisible) {
              arcZoomView.alpha = 0f
-@@ -2730,16 +2941,194 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2749,16 +2972,194 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          }
      }
  
@@ -611,7 +630,7 @@ index e58b0c1..c4304b2 100644
              proDrawerLayout.isVisible = false
              return
          }
-@@ -2754,16 +3143,32 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2773,16 +3174,32 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          val evStep = camera.exposureCompensationStep
          val evIndex = Int.mapToRange(evRange, currentEvLevel)
          val evText = formatEvValue(evIndex * evStep)
@@ -648,7 +667,7 @@ index e58b0c1..c4304b2 100644
          proAfValue.text = afText
          proWbValue.text = wbText
  
-@@ -2772,8 +3177,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2791,8 +3208,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          proIsoTab.alpha = if (camera.isoRange != null) 1f else 0.4f
          proShutterTab.isEnabled = camera.exposureTimeRange != null
          proShutterTab.alpha = if (camera.exposureTimeRange != null) 1f else 0.4f
@@ -659,7 +678,7 @@ index e58b0c1..c4304b2 100644
          proEvTab.isEnabled = evRange.endInclusive > evRange.start
  
          fun styleTab(
-@@ -2789,11 +3194,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2808,11 +3225,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              indicator.isInvisible = !selected
          }
  
@@ -674,7 +693,7 @@ index e58b0c1..c4304b2 100644
  
          val param = activeProParam
          if (param == null) {
-@@ -2803,12 +3209,31 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2822,12 +3240,31 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
          val rebuildSteps = lastBuiltRulerParam != param || lastBuiltRulerCameraId != camera.cameraId
          when (param) {
@@ -706,7 +725,7 @@ index e58b0c1..c4304b2 100644
                  proScaleRuler.isVisible = true
                  proWbBar.isVisible = false
                  proAutoButton.isSelected = pro.iso == null
-@@ -2839,6 +3264,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2858,6 +3295,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                      proDrawerLayout.isVisible = false
                      return
                  }
@@ -714,7 +733,7 @@ index e58b0c1..c4304b2 100644
                  proScaleRuler.isVisible = true
                  proWbBar.isVisible = false
                  proAutoButton.isSelected = pro.exposureTimeNs == null
-@@ -2879,10 +3305,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2898,10 +3336,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                      proDrawerLayout.isVisible = false
                      return
                  }
@@ -727,7 +746,7 @@ index e58b0c1..c4304b2 100644
                  if (rebuildSteps) {
                      proEvIndices = (evRange.start..evRange.endInclusive).toList()
                      val steps = proEvIndices.map { i ->
-@@ -2906,51 +3333,87 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2925,51 +3364,87 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
  
              ProParam.AF -> {
                  val minDist = camera.minimumFocusDistance
@@ -850,7 +869,7 @@ index e58b0c1..c4304b2 100644
              }
          }
  
-@@ -2959,7 +3422,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2978,7 +3453,11 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          proDrawerLayout.isVisible = true
      }
  
@@ -863,7 +882,7 @@ index e58b0c1..c4304b2 100644
          val accentColor = ContextCompat.getColor(this, R.color.yellow)
          val presets = listOf(
              Triple(null, R.drawable.ic_pro_wb_auto, R.string.pro_auto),
-@@ -2976,8 +3443,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -2995,8 +3474,8 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              val itemView = layoutInflater.inflate(R.layout.pro_wb_item, proWbBar, false)
              val icon = itemView.findViewById<ImageView>(R.id.proWbIcon)
              val label = itemView.findViewById<TextView>(R.id.proWbLabel)
@@ -874,7 +893,7 @@ index e58b0c1..c4304b2 100644
              val tintColor = if (selected) accentColor else Color.WHITE
  
              icon.setImageResource(iconRes)
-@@ -2986,10 +3453,32 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3005,10 +3484,32 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
              label.setTextColor(tintColor)
  
              itemView.setOnClickListener {
@@ -907,7 +926,7 @@ index e58b0c1..c4304b2 100644
      }
  
      private fun buildIsoStops(range: ClosedRange<Int>): List<Int> {
-@@ -3597,12 +4086,25 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+@@ -3616,12 +4117,25 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
          private const val MSG_ON_PINCH_TO_ZOOM = 3
          private const val MSG_SHUTTER_LONG_PRESS = 4
          private const val MSG_HIDE_BIG_HUD = 5
@@ -1088,7 +1107,7 @@ index fca3b25..35f99f3 100644
  
  /**
 diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
-index 6301dfb..09f2b9f 100644
+index 0087d73..8fb8da8 100644
 --- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 +++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
 @@ -89,6 +89,7 @@ import org.lineageos.aperture.models.IslandItem
@@ -1109,7 +1128,7 @@ index 6301dfb..09f2b9f 100644
      @OptIn(ExperimentalCoroutinesApi::class)
      val isProControlsAvailable = cameraConfiguration
          .mapLatest { cameraConfiguration ->
-@@ -1968,6 +1972,12 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1969,6 +1973,12 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
          }
      }
  
@@ -1122,7 +1141,7 @@ index 6301dfb..09f2b9f 100644
      fun setProIso(iso: Int?) {
          if (_proControls.value.enabled) {
              _proControls.value = _proControls.value.copy(iso = iso)
-@@ -1980,6 +1990,45 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -1981,6 +1991,45 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
          }
      }
  
@@ -1168,7 +1187,7 @@ index 6301dfb..09f2b9f 100644
      fun cycleProAwbMode() {
          if (!_proControls.value.enabled) {
              return
-@@ -2003,7 +2052,11 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -2004,7 +2053,11 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
      fun setProAwbMode(awbMode: Int?) {
          if (_proControls.value.enabled) {
              val resolved = if (awbMode == CameraMetadata.CONTROL_AWB_MODE_AUTO) null else awbMode
@@ -1181,7 +1200,7 @@ index 6301dfb..09f2b9f 100644
          }
      }
  
-@@ -2017,7 +2070,10 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+@@ -2018,7 +2071,10 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
  
      fun setProFocusDistance(focusDistance: Float?) {
          if (_proControls.value.enabled) {
