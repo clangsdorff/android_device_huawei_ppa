@@ -678,6 +678,7 @@ on boot
     write /sys/kernel/rcc/enable 1
 
     setprop vendor.thermal.link_ready 1
+    setprop vendor.powerhal.init 1
 
 on post-fs
     # set RLIMIT_MEMLOCK to 64MB
