@@ -49,7 +49,7 @@ sp<Looper> Looper::getForThread() {
 }
 
 sp<Looper> Looper::prepare(int opts) {
-    bool allowNonCallbacks = (opts & ALOOPER_PREPARE_ALLOW_NON_CALLBACKS) != 0;
+    bool allowNonCallbacks = (opts & Looper::PREPARE_ALLOW_NON_CALLBACKS) != 0;
     sp<Looper> looper = getForThread();
     if (looper == nullptr) {
         looper = new Looper(allowNonCallbacks);

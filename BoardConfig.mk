@@ -29,7 +29,7 @@ TARGET_NO_RADIOIMAGE := true
 BOARD_HAVE_BLUETOOTH := true
 
 # Display / Graphics
-TARGET_SCREEN_DENSITY := 480
+TARGET_SCREEN_DENSITY := 420
 TARGET_USES_VULKAN := false
 
 # Legacy ION & Gralloc 2.x (4.14 kernel / Android 10 vendor)
