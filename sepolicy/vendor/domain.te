@@ -1,2 +1,5 @@
 # Allow all domains to read public vendor media properties
 get_prop(domain, vendor_media_prop)
+
+# Legacy 4.14 kernel gralloc opens /dev/ion in all UI/HWUI app processes
+allow appdomain ion_device:chr_file r_file_perms;

@@ -63,6 +63,9 @@ genfscon sysfs /devices/platform/his_modem                          u:object_r:s
 genfscon sysfs /devices/platform/balong_power                       u:object_r:sysfs_modem:s0
 genfscon sysfs /kernel/sim                                          u:object_r:sysfs_modem:s0
 genfscon sysfs /devices/platform/hi110x_power                       u:object_r:sysfs_hi1102a:s0
+genfscon sysfs /firmware/devicetree/base/hisi_cust_cfg              u:object_r:sysfs_hi1102a:s0
+genfscon sysfs /hi110x_ps                                           u:object_r:sysfs_hi1102a:s0
+genfscon sysfs /hisys                                               u:object_r:sysfs_hi1102a:s0
 
 # Vibrator
 genfscon sysfs /class/timed_output/vibrator                         u:object_r:sysfs_vibrator:s0

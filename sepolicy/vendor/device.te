@@ -17,3 +17,4 @@ type hisi_log_device, dev_type;
 type dsm_device, dev_type;
 type latency_device, dev_type;
 type vibrator_device, dev_type;
+type hi1102a_device, dev_type;

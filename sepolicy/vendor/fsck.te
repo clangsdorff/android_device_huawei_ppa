@@ -10,5 +10,6 @@ allow fsck {
     modem_secure_file
 }:dir getattr;
 
+allow fsck sysfs_mmc:dir search;
 allow fsck sysfs_mmc:file r_file_perms;
 allow fsck sysfs_battery_rw:dir search;

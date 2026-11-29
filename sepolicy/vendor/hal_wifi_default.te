@@ -2,9 +2,10 @@ allow hal_wifi_default sysfs_hi1102a:dir r_dir_perms;
 allow hal_wifi_default sysfs_hi1102a:file rw_file_perms;
 allow hal_wifi_default hi1102a_data_file:dir create_dir_perms;
 allow hal_wifi_default hi1102a_data_file:file create_file_perms;
+allow hal_wifi_default hi1102a_data_file:lnk_file read;
 allow hal_wifi_default wifi_vendor_data_file:dir create_dir_perms;
 allow hal_wifi_default wifi_vendor_data_file:file create_file_perms;
 allow hal_wifi_default hal_wifi_hwservice:hwservice_manager { add find };
 
-get_prop(hal_wifi_default, vendor_hi1102a_prop)
+set_prop(hal_wifi_default, vendor_hi1102a_prop)
 get_prop(hal_wifi_default, vendor_huawei_prop)

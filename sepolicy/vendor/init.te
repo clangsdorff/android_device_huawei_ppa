@@ -24,6 +24,7 @@ allow init {
 
 allow init tee_socket:sock_file { create setattr };
 allow init sysfs_mmc:file { open setattr write };
+allow init { cache_block_device dfx_block_device }:lnk_file relabelto;
 
 allow init swap_block_device:blk_file { read write open getattr ioctl };
 allow init ram_device:blk_file { read write open getattr ioctl };

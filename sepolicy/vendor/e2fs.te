@@ -1,1 +1,2 @@
+allow e2fs sysfs_mmc:dir search;
 allow e2fs sysfs_mmc:file r_file_perms;

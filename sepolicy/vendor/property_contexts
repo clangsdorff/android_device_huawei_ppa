@@ -1,10 +1,12 @@
 vendor.powerhal.                                                    u:object_r:vendor_power_prop:s0
 vendor.thermal.                                                     u:object_r:vendor_thermal_prop:s0
 vendor.setup_hi110x_modules                                         u:object_r:vendor_hi1102a_prop:s0
+vendor.wlan.firmware.                                               u:object_r:vendor_hi1102a_prop:s0
 vendor.camera.                                                      u:object_r:vendor_camera_prop:s0
 vendor.huawei.                                                      u:object_r:vendor_huawei_prop:s0
 odm.thp.                                                            u:object_r:vendor_huawei_prop:s0
 ro.vendor.hisecd.                                                   u:object_r:vendor_huawei_prop:s0
+persist.vendor.hisecd.                                              u:object_r:vendor_huawei_prop:s0
 ro.vendor.user_hota_update                                          u:object_r:vendor_huawei_prop:s0
 ro.vendor.config.                                                   u:object_r:vendor_huawei_prop:s0
 persist.vendor.irqbalance.                                          u:object_r:vendor_huawei_prop:s0
