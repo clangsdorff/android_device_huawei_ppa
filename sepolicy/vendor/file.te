@@ -6,6 +6,7 @@ type modem_secure_file, file_type;
 type modem_log_file, file_type;
 type modem_fw_file, vendor_file_type, file_type;
 type modem_nv_file, file_type;
+type mnt_modem_file, file_type;
 type mediadrm_vendor_data_file, file_type, data_file_type;
 type hisi_camera_data_file, file_type, data_file_type;
 type hisi_gnss_data_file, file_type, data_file_type;
@@ -31,6 +32,7 @@ type sysfs_usb_hisi, sysfs_type, fs_type;
 type sysfs_modem, sysfs_type, fs_type;
 type sysfs_hi1102a, sysfs_type, fs_type;
 type sysfs_audio_dt, sysfs_type, fs_type;
+type sysfs_dt_hisi_board, sysfs_type, fs_type;
 type sysfs_mmc, sysfs_type, fs_type;
 
 # Proc

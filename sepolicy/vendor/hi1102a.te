@@ -41,3 +41,11 @@ dontaudit hi1102a kmsg_device:chr_file { getattr open write };
 dontaudit hi1102a kernel:process setsched;
 
 allow hi1102a vendor_data_file:file rw_file_perms;
+allow hi1102a vendor_data_file:dir { create_dir_perms setattr };
+allow hi1102a vendor_data_file:file create_file_perms;
+allow hi1102a hisi_gnss_data_file:sock_file create_file_perms;
+allow hi1102a sysfs_hi1102a:file setattr;
+allow hi1102a self:capability { chown fowner };
+allow hi1102a self:netlink_socket create_socket_perms_no_ioctl;
+allow hi1102a proc_misc:file r_file_perms;
+dontaudit hi1102a wpa_data_file:dir search;

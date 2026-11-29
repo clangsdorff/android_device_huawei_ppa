@@ -32,3 +32,14 @@ allow cameradaemon oeminfo_socket:sock_file write;
 allow cameradaemon oeminfo_nvm:unix_stream_socket connectto;
 allow cameradaemon sysfs_power_writable:dir r_dir_perms;
 allow cameradaemon latency_device:chr_file rw_file_perms;
+allow cameradaemon graphics_device:chr_file rw_file_perms;
+allow cameradaemon sysfs_power_writable:file r_file_perms;
+allow cameradaemon sysfs_dt_hisi_board:file r_file_perms;
+allow cameradaemon oeminfo_file:dir rw_dir_perms;
+allow cameradaemon oeminfo_file:file { r_file_perms unlink };
+
+hal_client_domain(cameradaemon, hal_sensors)
+allow cameradaemon fwk_sensor_hwservice:hwservice_manager find;
+binder_call(cameradaemon, system_server)
+allow cameradaemon hal_perfgenius_hwservice:hwservice_manager find;
+binder_call(cameradaemon, perfgenius)

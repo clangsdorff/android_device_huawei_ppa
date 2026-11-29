@@ -66,6 +66,7 @@ genfscon sysfs /devices/platform/hisi_bci_battery                   u:object_r:s
 genfscon sysfs /devices/platform/battery                            u:object_r:sysfs_battery_rw:s0
 genfscon sysfs /firmware/devicetree/base/audio_hw_config            u:object_r:sysfs_audio_dt:s0
 genfscon sysfs /firmware/devicetree/base/hw_soundtrigger_event      u:object_r:sysfs_audio_dt:s0
+genfscon sysfs /firmware/devicetree/base/hisi,boardname             u:object_r:sysfs_dt_hisi_board:s0
 genfscon sysfs /devices/platform/ff200000.hisi_usb                  u:object_r:sysfs_usb_hisi:s0
 genfscon sysfs /devices/platform/hisi_usb@ff200000                  u:object_r:sysfs_usb_hisi:s0
 

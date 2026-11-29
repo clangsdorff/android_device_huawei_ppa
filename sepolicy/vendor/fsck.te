@@ -6,6 +6,7 @@ allow fsck {
 
 allow fsck {
     modem_fw_file
+    modem_log_file
     modem_nv_file
     modem_secure_file
 }:dir getattr;
@@ -13,3 +14,4 @@ allow fsck {
 allow fsck sysfs_mmc:dir search;
 allow fsck sysfs_mmc:file r_file_perms;
 allow fsck sysfs_battery_rw:dir search;
+allow fsck mnt_modem_file:dir search;

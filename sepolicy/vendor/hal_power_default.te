@@ -32,3 +32,4 @@ binder_call(hal_power_default, stats_service_server)
 dontaudit hal_power_default self:capability { dac_override dac_read_search };
 
 allow hal_power_default sysfs_touchscreen:file rw_file_perms;
+allow hal_power_default sysfs_touchscreen:dir search;

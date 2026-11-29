@@ -26,3 +26,9 @@ dontaudit kernel system_data_root_file:file { append create open read write };
 dontaudit kernel self:capability { chown dac_override fsetid };
 
 allow kernel block_device:dir search;
+allow kernel modem_fw_file:dir r_dir_perms;
+dontaudit kernel shell_data_file:file write;
+allow kernel mnt_modem_file:dir r_dir_perms;
+allow kernel modem_secure_file:dir r_dir_perms;
+allow kernel modem_log_file:dir create_dir_perms;
+allow kernel modem_log_file:file create_file_perms;

@@ -27,3 +27,7 @@ allow hal_audio_default hal_audio_hwservice:hwservice_manager find;
 allow hal_audio_default sysfs_hisi_sensors:dir r_dir_perms;
 allow hal_audio_default sysfs_battery_rw:dir r_dir_perms;
 dontaudit hal_audio_default system_prop:file r_file_perms;
+allow hal_audio_default sysfs_hisi_sensors:file rw_file_perms;
+allow hal_audio_default sysfs_battery_rw:file r_file_perms;
+allow hal_audio_default tee_socket:sock_file write;
+allow hal_audio_default tee:unix_stream_socket connectto;

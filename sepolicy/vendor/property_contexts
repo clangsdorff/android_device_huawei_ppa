@@ -2,6 +2,7 @@ vendor.powerhal.                                                    u:object_r:v
 vendor.thermal.                                                     u:object_r:vendor_thermal_prop:s0
 vendor.setup_hi110x_modules                                         u:object_r:vendor_hi1102a_prop:s0
 vendor.wlan.firmware.                                               u:object_r:vendor_hi1102a_prop:s0
+vendor.wlan.driver.                                                 u:object_r:vendor_hi1102a_prop:s0
 vendor.camera.                                                      u:object_r:vendor_camera_prop:s0
 vendor.huawei.                                                      u:object_r:vendor_huawei_prop:s0
 odm.thp.                                                            u:object_r:vendor_huawei_prop:s0

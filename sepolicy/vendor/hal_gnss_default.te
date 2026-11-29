@@ -11,3 +11,4 @@ allow hal_gnss_default hal_gnss_hwservice:hwservice_manager { add find };
 binder_call(hal_gnss_default, hi1102a)
 get_prop(hal_gnss_default, vendor_hi1102a_prop)
 get_prop(hal_gnss_default, vendor_huawei_prop)
+dontaudit hal_gnss_default default_prop:file r_file_perms;
