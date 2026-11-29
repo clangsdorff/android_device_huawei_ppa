@@ -22,10 +22,52 @@ namespace_imports = []
 
 blob_fixups: blob_fixups_user_type = {
     'odm/lib64/hwcam/hwcam.kirin710.m.PPA.so': blob_fixup()
+        .add_needed('libshim_hwcam_looper.so')
         .remove_needed('libhidltransport.so')
         .replace_needed('libbinder.so', 'libbinder-v29.so')
         .replace_needed('libprotobuf-cpp-full.so', 'libprotobuf-cpp-full-v29.so')
+        .replace_needed('libtinyxml2.so', 'libtinyxml2-v29.so')
         .replace_needed('libui.so', 'libui-v29.so'),
+    (
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C441FAH.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C441FZB.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C441UVO.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C483DBC.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C483DVY.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C562EOY.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C562QVV.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C562YGA.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C585GFIP.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C585WGUP.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C628BDH.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C628JWG.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C628UVO.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C645UAI.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C645WMR.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C645XBA.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C648EOY.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.p.C648YGA.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C441FAH.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C441FZB.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C441UVO.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C483DBC.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C483DVY.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C562EOY.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C562QVV.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C562YGA.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C585GFIP.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C585WGUP.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C628BDH.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C628JWG.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C628UVO.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C645UAI.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C645WMR.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C645XBA.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C648EOY.so',
+        'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C648YGA.so',
+        'vendor/lib64/libcamera_perftrace.so',
+    ): blob_fixup()
+        .replace_needed('libtinyxml2.so', 'libtinyxml2-v29.so'),
     'odm/lib64/skhynix_luna_engine.so': blob_fixup()
         .fix_soname(),
     'vendor/lib64/hw/hwcomposer.kirin710.so': blob_fixup()

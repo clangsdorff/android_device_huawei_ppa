@@ -1,0 +1,14 @@
+//
+// SPDX-FileCopyrightText: 2026 Langsdorff
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libshim_hwcam_looper",
+    srcs: ["hwcam_looper.cpp"],
+    shared_libs: [
+        "libutils",
+    ],
+    vendor: true,
+    compile_multilib: "64",
+}

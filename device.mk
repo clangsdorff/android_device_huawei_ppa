@@ -98,7 +98,8 @@ PRODUCT_COPY_FILES += \
 
 # Camera
 PRODUCT_PACKAGES += \
-    Aperture
+    Aperture \
+    libshim_hwcam_looper
 
 # DRM & Security (stock tee clients, aosp passthrough impls)
 PRODUCT_PACKAGES += \
@@ -212,13 +213,13 @@ PRODUCT_COPY_FILES += \
 
 # Vendor properties
 PRODUCT_VENDOR_PROPERTIES += \
-    ro.sf.lcd_density=480 \
+    ro.sf.lcd_density=420 \
     ro.opengles.version=196610 \
     ro.hwui.use_vulkan=false \
     ro.hardware.egl=mali \
     ro.hardware.vulkan=kirin710 \
-    debug.hwui.use_hint_manager=true \
-    debug.sf.enable_adpf_cpu_hint=true \
+    debug.hwui.use_hint_manager=false \
+    debug.sf.enable_adpf_cpu_hint=false \
     debug.sf.latch_unsignaled=1 \
     debug.sf.disable_backpressure=1 \
     debug.sf.max_frame_buffer_acquired_buffers=3 \
@@ -240,9 +241,6 @@ PRODUCT_VENDOR_PROPERTIES += \
 # Radio (stock odm/phone.prop section 0X38521000, loaded by huawei init on emui)
 PRODUCT_VENDOR_PROPERTIES += \
     vendor.rild.libpath=/vendor/lib64/libbalong-ril.so \
-    vendor.rild.libargs=-m modem0 \
-    odm.rild.libargs1=-m modem1 \
-    odm.rild.libargs=-m modem0 \
     odm.rild.libpath1=/vendor/lib64/libbalong-ril-1.so \
     odm.rild.libpath=/vendor/lib64/libbalong-ril.so \
     odm.rild.rild1_ready_to_start=false \

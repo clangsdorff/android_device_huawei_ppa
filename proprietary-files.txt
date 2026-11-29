@@ -317,6 +317,12 @@ vendor/lib64/libai_crypto.so
 vendor/lib64/libai_framework.so
 vendor/lib64/libai_hcs.so
 vendor/lib64/libalsautils.so;MODULE_SUFFIX=_vendor
+vendor/lib64/libaudio_custom.so
+vendor/lib64/libaudio_custom_v2.so
+vendor/lib64/libaudio_utils.so
+vendor/lib64/libaudiodump.so
+vendor/lib64/libbt-vendor-hisi.so
+vendor/lib64/libbt-vendor.so
 vendor/lib64/libc_sec.so
 vendor/lib64/libc_sec_hisi_connectivity.so
 vendor/lib64/libc_secshared.so
@@ -342,6 +348,7 @@ vendor/lib64/libhiai_server.so
 vendor/lib64/libhiion.so
 vendor/lib64/libhilog.so
 vendor/lib64/libhitrace.so
+vendor/lib64/libhuaweiaudioeffectutil.so
 vendor/lib64/libhuaweicust.so
 vendor/lib64/libhw_display_effect.so
 vendor/lib64/libhw_display_test.so
@@ -365,6 +372,7 @@ vendor/lib64/libpf_rotate_hisi.so
 vendor/lib64/libracoon2.so
 vendor/lib64/libril.so;MODULE_SUFFIX=_vendor
 vendor/lib64/librilutils.so;MODULE_SUFFIX=_vendor
+vendor/lib64/libsmartpakit.so
 vendor/lib64/libstdc++.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libstorekeybox.so
 vendor/lib64/libstp.so
@@ -450,6 +458,7 @@ system/lib/vndk-29/libui.so:vendor/lib/libui-v29.so;FIX_SONAME
 system/lib64/vndk-29/libui.so:vendor/lib64/libui-v29.so;FIX_SONAME
 system/lib/vndk-29/libbinder.so:vendor/lib/libbinder-v29.so;FIX_SONAME
 system/lib64/vndk-29/libbinder.so:vendor/lib64/libbinder-v29.so;FIX_SONAME
+system/lib64/vndk-29/libtinyxml2.so:vendor/lib64/libtinyxml2-v29.so;FIX_SONAME
 system/lib/vndk-sp-29/libbinderthreadstate.so:vendor/lib/libbinderthreadstate.so;MODULE_SUFFIX=_v29
 system/lib64/vndk-sp-29/libbinderthreadstate.so:vendor/lib64/libbinderthreadstate.so;MODULE_SUFFIX=_v29
 system/lib64/vndk-sp-29/libunwindstack.so:vendor/lib64/libunwindstack.so;MODULE_SUFFIX=_v29
