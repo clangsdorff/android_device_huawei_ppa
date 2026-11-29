@@ -198,11 +198,18 @@ void Session::launchPostUnlockTail(int32_t matchedFid, ppa::SileadGain matchedGa
     });
 }
 
-void Session::reloadUserDatabase() {
+void Session::reloadUserDatabase(bool reinitAlgo) {
     mStorage.ensureDirs();
     const auto templates = mStorage.loadAllTemplates();
 
-    mAlgo->clearTemplates();
+    if (reinitAlgo) {
+        if (!mAlgo->reinit()) {
+            LOG(ERROR) << "Failed to reinitialize SileadAlgo after enrollment";
+            mAlgo->clearTemplates();
+        }
+    } else {
+        mAlgo->clearTemplates();
+    }
     std::vector<int32_t> loaded;
     for (const auto& [fid, bytes] : templates) {
         if (mAlgo->loadTemplate(fid, bytes)) {
@@ -577,7 +584,7 @@ void Session::handleEnroll(const keymaster::HardwareAuthToken& hat,
 
             // Reinitialize libsl_fp_nosec cleanly after enroll to prevent residual enroll state
             // from impacting subsequent authentications.
-            reloadUserDatabase();
+            reloadUserDatabase(/*reinitAlgo=*/true);
             completed = true;
             mCb->onEnrollmentProgress(newFid, 0);
             mSensor->waitForFingerUp(kFingerUpWaitMs, token->canceled);

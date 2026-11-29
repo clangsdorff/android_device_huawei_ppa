@@ -114,7 +114,7 @@ class Session : public BnSession {
     void recordAuthFailure();
     void clearLockoutInMemory(bool* outWasLockedOrFailed);
     keymaster::HardwareAuthToken buildAuthToken(int64_t operationId) const;
-    void reloadUserDatabase();
+    void reloadUserDatabase(bool reinitAlgo = false);
 
     std::shared_ptr<ISessionCallback> mCb;
     ppa::SileadSensor* mSensor;

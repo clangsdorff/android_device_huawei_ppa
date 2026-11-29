@@ -74,6 +74,7 @@ class SileadAlgo {
     bool loadTemplate(int32_t fid, const std::vector<uint8_t>& data);
     bool removeTemplate(int32_t fid);
     void clearTemplates();
+    bool reinit();
 
     int32_t templateCount();
     std::vector<int32_t> enrolledFids();

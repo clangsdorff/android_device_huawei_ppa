@@ -173,6 +173,20 @@ void SileadAlgo::releaseAlgoLocked() {
             mEnrollActive = false;
         }
         mSym->algoRelease();
+        // Work around libsl_fp_algo.so algDeInit() (VA 0x1d7f8) freeing the global
+        // pointer at base + 0x137408 without clearing it to NULL, which otherwise
+        // triggers a Scudo double-free abort on a subsequent silfp_algo_release().
+        void* algDeInitSym = dlsym(mLibHandle, "algDeInit");
+        if (algDeInitSym) {
+            Dl_info info{};
+            if (dladdr(algDeInitSym, &info) != 0 && info.dli_fbase != nullptr) {
+                const auto base = reinterpret_cast<uintptr_t>(info.dli_fbase);
+                const auto off = reinterpret_cast<uintptr_t>(algDeInitSym) - base;
+                if (off == 0x1d7f8u) {
+                    *reinterpret_cast<void**>(base + 0x137408u) = nullptr;
+                }
+            }
+        }
     }
 }
 
@@ -229,6 +243,19 @@ void SileadAlgo::clearTemplates() {
             mSym->authDelTpl(fids[i]);
         }
     }
+}
+
+bool SileadAlgo::reinit() {
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (!mInitialized || !mSym) {
+        return false;
+    }
+    releaseAlgoLocked();
+    if (!initAlgoLocked()) {
+        mInitialized = false;
+        return false;
+    }
+    return true;
 }
 
 int32_t SileadAlgo::templateCount() {
