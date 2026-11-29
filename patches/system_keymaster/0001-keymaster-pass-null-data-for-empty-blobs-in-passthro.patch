@@ -1,0 +1,46 @@
+From 31ede1939a4764d345fbc179e219c74035dff86b Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 16:03:08 +0300
+Subject: [PATCH] keymaster: pass null data for empty blobs in passthrough
+ operations
+
+the stock keymaster2 hal builds the final input blob with memcpy_s
+and fails with memory allocation failed when it gets a non-null data
+pointer with zero length. Buffer::Reinitialize allocates new[0], so
+empty input and signature reach the hal as non-null pointers.
+
+hand the hal a null data pointer for empty input and signature in
+update and finish, like the android 8 keymaster 3.0 passthrough did.
+---
+ legacy_support/keymaster_passthrough_operation.cpp | 2 ++
+ legacy_support/keymaster_passthrough_operation.h   | 1 +
+ 2 files changed, 3 insertions(+)
+
+diff --git a/legacy_support/keymaster_passthrough_operation.cpp b/legacy_support/keymaster_passthrough_operation.cpp
+index c98449d..8c11d3f 100644
+--- a/legacy_support/keymaster_passthrough_operation.cpp
++++ b/legacy_support/keymaster_passthrough_operation.cpp
+@@ -98,6 +98,8 @@ keymaster_error_t KeymasterPassthroughOperation<keymaster2_device_t>::Finish(
+     keymaster_key_param_set_t out_params = {};
+     keymaster_blob_t sig{signature.peek_read(), signature.available_read()};
+     keymaster_blob_t in{input.peek_read(), input.available_read()};
++    if (in.data_length == 0) in.data = nullptr;
++    if (sig.data_length == 0) sig.data = nullptr;
+     keymaster_blob_t out = {};
+     keymaster_error_t rc;
+     rc = km_device_->finish(km_device_, operation_handle_, &input_params, &in, &sig, &out_params,
+diff --git a/legacy_support/keymaster_passthrough_operation.h b/legacy_support/keymaster_passthrough_operation.h
+index 29c0372..eb5293f 100644
+--- a/legacy_support/keymaster_passthrough_operation.h
++++ b/legacy_support/keymaster_passthrough_operation.h
+@@ -58,6 +58,7 @@ template <typename KeymasterDeviceType> class KeymasterPassthroughOperation : pu
+                              size_t* input_consumed) override {
+         keymaster_key_param_set_t out_params = {};
+         keymaster_blob_t in{input.peek_read(), input.available_read()};
++        if (in.data_length == 0) in.data = nullptr;
+         keymaster_blob_t out = {};
+         keymaster_error_t rc;
+         rc = km_device_->update(km_device_, operation_handle_, &input_params, &in, input_consumed,
+-- 
+2.56.0
+
