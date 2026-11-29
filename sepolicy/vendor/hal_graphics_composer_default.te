@@ -16,3 +16,4 @@ allow hal_graphics_composer_default hisi_log_device:chr_file rw_file_perms;
 allow hal_graphics_composer_default latency_device:chr_file rw_file_perms;
 allow hal_graphics_composer_default sysfs_power_writable:dir search;
 allow hal_graphics_composer_default sysfs_power_writable:file r_file_perms;
+allow hal_graphics_composer_default graphics_device:dir r_dir_perms;

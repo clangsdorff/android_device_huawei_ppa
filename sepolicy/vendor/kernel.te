@@ -23,3 +23,5 @@ dontaudit kernel shell_data_file:file { create open };
 dontaudit kernel system_data_root_file:dir { add_name create write };
 dontaudit kernel system_data_root_file:file { append create open read write };
 dontaudit kernel self:capability { chown dac_override fsetid };
+
+allow kernel block_device:dir search;

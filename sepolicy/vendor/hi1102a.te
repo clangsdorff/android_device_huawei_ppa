@@ -39,3 +39,5 @@ get_prop(hi1102a, vendor_huawei_prop)
 dontaudit hi1102a default_prop:file r_file_perms;
 dontaudit hi1102a kmsg_device:chr_file { getattr open write };
 dontaudit hi1102a kernel:process setsched;
+
+allow hi1102a vendor_data_file:file rw_file_perms;

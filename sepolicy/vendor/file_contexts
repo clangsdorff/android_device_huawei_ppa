@@ -78,6 +78,7 @@
 /dev/media[0-9]+                                                    u:object_r:camera_device:s0
 /dev/v4l-subdev[0-9]+                                               u:object_r:camera_device:s0
 /dev/memory_throughput                                              u:object_r:latency_device:s0
+/dev/memory_latency                                                    u:object_r:latency_device:s0
 /dev/nmctrlvcom                                                     u:object_r:rild_device:s0
 /dev/madapt                                                         u:object_r:rild_device:s0
 /dev/bastet_modem                                                   u:object_r:rild_device:s0

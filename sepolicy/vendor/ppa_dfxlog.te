@@ -5,3 +5,5 @@ init_daemon_domain(ppa_dfxlog)
 userdebug_or_eng(`
     permissive ppa_dfxlog;
 ')
+allow ppa_dfxlog kmsg_device:chr_file w_file_perms;
+dontaudit ppa_dfxlog device:dir write;

@@ -23,3 +23,7 @@ get_prop(hal_audio_default, vendor_huawei_prop)
 # radio_prop / config_prop reads are neverallowed for vendor HALs
 dontaudit hal_audio_default { config_prop radio_prop }:file r_file_perms;
 allow hal_audio_default hal_audio_hwservice:hwservice_manager find;
+
+allow hal_audio_default sysfs_hisi_sensors:dir r_dir_perms;
+allow hal_audio_default sysfs_battery_rw:dir r_dir_perms;
+dontaudit hal_audio_default system_prop:file r_file_perms;

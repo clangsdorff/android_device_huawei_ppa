@@ -26,3 +26,9 @@ set_prop(cameradaemon, vendor_camera_prop)
 get_prop(cameradaemon, vendor_huawei_prop)
 
 dontaudit cameradaemon default_prop:file r_file_perms;
+
+allow cameradaemon graphics_device:dir r_dir_perms;
+allow cameradaemon oeminfo_socket:sock_file write;
+allow cameradaemon oeminfo_nvm:unix_stream_socket connectto;
+allow cameradaemon sysfs_power_writable:dir r_dir_perms;
+allow cameradaemon latency_device:chr_file rw_file_perms;
