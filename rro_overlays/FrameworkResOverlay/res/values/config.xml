@@ -4,14 +4,16 @@
     SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
-    <!-- Display cutout (105px centered punch-hole) and zero rounded corners -->
-    <string name="config_mainBuiltInDisplayCutout">M-40,105l80,0l0,-105l-80,0z</string>
+    <!-- Display cutout and rounded corners measured from stock hw_product overlay (76x76px @ y=26..101, r=95px) -->
+    <string name="config_mainBuiltInDisplayCutout">M 0,26 a 38,38 0 1,0 0,76 a 38,38 0 1,0 0,-76 Z</string>
     <bool name="config_maskMainBuiltInDisplayCutout">false</bool>
-    <bool name="config_fillMainBuiltInDisplayCutout">true</bool>
+    <bool name="config_fillMainBuiltInDisplayCutout">false</bool>
     <dimen name="status_bar_height_portrait">35dp</dimen>
-    <dimen name="rounded_corner_radius">0dp</dimen>
-    <dimen name="rounded_corner_radius_top">0dp</dimen>
-    <dimen name="rounded_corner_radius_bottom">0dp</dimen>
+    <dimen name="status_bar_height_landscape">35dp</dimen>
+    <dimen name="status_bar_height">35dp</dimen>
+    <dimen name="rounded_corner_radius">95px</dimen>
+    <dimen name="rounded_corner_radius_top">95px</dimen>
+    <dimen name="rounded_corner_radius_bottom">95px</dimen>
     <bool name="config_supportsRoundedCornersOnWindows">false</bool>
 
     <!-- HWC falls back to GPU composition if wallpaper is scaled -->
