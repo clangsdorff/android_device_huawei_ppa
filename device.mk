@@ -160,13 +160,12 @@ PRODUCT_PACKAGES += \
 
 # Wi-Fi
 PRODUCT_PACKAGES += \
-    hostapd \
-    wpa_supplicant
+    hostapd
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/wifi/cfg_ppa_lx2_hisi.ini:$(TARGET_COPY_OUT_VENDOR)/etc/cfg_ppa_lx2_hisi.ini \
     $(LOCAL_PATH)/configs/wifi/cfg_ppa_lx2vb_hisi.ini:$(TARGET_COPY_OUT_VENDOR)/etc/cfg_ppa_lx2vb_hisi.ini \
-    $(foreach f,hostapd_hisi.conf p2p_supplicant.conf p2p_supplicant_overlay.conf wpa_supplicant.conf wpa_supplicant_hisi.conf wpa_supplicant_overlay.conf,\
+    $(foreach f,hostapd_hisi.conf p2p_supplicant.conf p2p_supplicant_hisi.conf p2p_supplicant_overlay.conf wpa_supplicant.conf wpa_supplicant_hisi.conf wpa_supplicant_overlay.conf,\
         $(LOCAL_PATH)/configs/wifi/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/wifi/$(f))
 
 # Overlays

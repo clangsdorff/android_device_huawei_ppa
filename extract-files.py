@@ -169,6 +169,14 @@ blob_fixups: blob_fixups_user_type = {
         .remove_needed('libhwbinder.so')
         .replace_needed('libcrypto.so', 'libcrypto-v29.so')
         .replace_needed('libprotobuf-cpp-full.so', 'libprotobuf-cpp-full-v29.so'),
+    'vendor/bin/wpa_supplicant_hisi': blob_fixup()
+        .remove_needed('libhidltransport.so')
+        .remove_needed('libhwbinder.so')
+        .replace_needed('libcrypto.so', 'libcrypto-v29.so')
+        .replace_needed('libssl.so', 'libssl-v29.so'),
+    'vendor/lib64/vendor.huawei.hardware.wifi.supplicant@3.0.so': blob_fixup()
+        .remove_needed('libhidltransport.so')
+        .remove_needed('libhwbinder.so'),
     'vendor/bin/hignss_1102a': blob_fixup()
         .remove_needed('libhidltransport.so')
         .replace_needed('libcrypto.so', 'libcrypto-v29.so')

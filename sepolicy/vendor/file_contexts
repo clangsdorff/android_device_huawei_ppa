@@ -176,3 +176,4 @@
 /data/vendor/hinetmanager(/.*)?                                     u:object_r:hinetmanager_data_file:s0
 /data/vendor/hwcdump(/.*)?                                          u:object_r:vendor_data_file:s0
 /vendor/bin/ppa_dfxlog\.sh    u:object_r:ppa_dfxlog_exec:s0
+/vendor/bin/wpa_supplicant_hisi                                  u:object_r:hal_wifi_supplicant_default_exec:s0

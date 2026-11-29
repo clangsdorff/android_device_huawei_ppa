@@ -30,3 +30,4 @@ vendor.huawei.hardware.radio.ims::IRadioIms                            u:object_
 vendor.huawei.hardware.sensors::ISensors                               u:object_r:hal_sensors_hwservice:s0
 vendor.huawei.hardware.tp::ITouchscreen                                u:object_r:hal_tp_hwservice:s0
 vendor.huawei.hardware.wifi::IHwWifiExt                                u:object_r:hal_wifi_hwservice:s0
+vendor.huawei.hardware.wifi.supplicant::ISupplicant                     u:object_r:hal_wifi_supplicant_hwservice:s0
