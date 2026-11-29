@@ -9,6 +9,9 @@ LOCAL_PATH := device/huawei/ppa
 # Proprietary vendor blobs
 $(call inherit-product-if-exists, vendor/huawei/ppa/ppa-vendor.mk)
 
+# IMS
+$(call inherit-product, hardware/lineage/generic-ims/ims.mk)
+
 # Common product configurations
 $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
