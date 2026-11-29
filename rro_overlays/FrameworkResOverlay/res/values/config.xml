@@ -47,6 +47,7 @@
     <bool name="config_useDevInputEventForAudioJack">true</bool>
     <bool name="config_lidNavigationAccessibility">false</bool>
     <bool name="config_dozeAfterScreenOffByDefault">false</bool>
+    <bool name="config_supportDoubleTapWake">true</bool>
     <bool name="config_enableAutoPowerModes">true</bool>
     <bool name="config_setColorTransformAccelerated">true</bool>
 </resources>

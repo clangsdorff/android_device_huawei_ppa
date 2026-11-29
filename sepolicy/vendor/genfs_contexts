@@ -41,6 +41,7 @@ genfscon sysfs /devices/platform/fingerprint                        u:object_r:s
 genfscon sysfs /devices/virtual/touchscreen                         u:object_r:sysfs_touchscreen:s0
 genfscon sysfs /touchscreen                                         u:object_r:sysfs_touchscreen:s0
 genfscon sysfs /class/fts                                           u:object_r:sysfs_touchscreen:s0
+genfscon sysfs /devices/platform/huawei_touch/easy_wakeup_gesture  u:object_r:sysfs_touchscreen:s0
 
 # Sensors
 genfscon sysfs /devices/platform/huawei_sensor                      u:object_r:sysfs_hisi_sensors:s0

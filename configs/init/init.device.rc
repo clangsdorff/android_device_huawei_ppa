@@ -100,6 +100,7 @@ on boot
     chown system system /sys/touchscreen/sleep_status
     chown system system /sys/touchscreen/wakeup_gesture_enable
     chown system system /sys/touchscreen/easy_wakeup_gesture
+    chmod 0660 /sys/touchscreen/easy_wakeup_gesture
     chown system system /sys/touchscreen/easy_wakeup_control
     chown system system /sys/touchscreen/easy_wakeup_position
     chown system system /sys/touchscreen/easy_wakeup_supported_gestures
