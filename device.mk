@@ -91,6 +91,8 @@ PRODUCT_PACKAGES += \
     audio.primary.default \
     audio.r_submix.default \
     audio.usb.default \
+    android.hardware.audio@5.0-impl \
+    android.hardware.audio.effect@5.0-impl \
     android.hardware.bluetooth.audio-impl \
     libaudioclient \
     tinyplay \

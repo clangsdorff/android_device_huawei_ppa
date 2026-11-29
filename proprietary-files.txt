@@ -4,8 +4,6 @@
 vendor/bin/hivwserver
 vendor/bin/hw/vendor.huawei.hardware.audio@5.0-service
 vendor/lib/libhivwservice.so
-vendor/lib64/hw/android.hardware.audio.effect@5.0-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/hw/android.hardware.audio@5.0-impl.so;MODULE_SUFFIX=_vendor
 vendor/lib64/hw/audio.primary.hisi.so
 vendor/lib64/hw/sound_trigger.primary.default.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libafehalASOK9A1100.so;FIX_SONAME
@@ -294,7 +292,6 @@ vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.0.so
 vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.1.so
 vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.2.so
 vendor/lib/vendor.huawei.hardware.perfgenius@2.0.so
-vendor/lib64/android.hardware.audio.common@5.0-util.so;MODULE_SUFFIX=_vendor
 vendor/lib64/displayeffect.kirin710.so
 vendor/lib64/libCLCropAndScale.so
 vendor/lib64/libOpenCL.so;MODULE_SUFFIX=_vendor
