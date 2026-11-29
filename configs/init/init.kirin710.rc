@@ -756,20 +756,10 @@ on property:ro.boot.vendor.ddrsize=8
 on property:ro.vendor.config.hw_vowifi=true
     class_start vowifi
 
-on property:persist.vendor.irqbalance.enable=true
-    start irqbalance
-
 service hivwserver /vendor/bin/hivwserver
     class vowifi
     user system
     group audio inet net_bt net_bt_admin net_bw_acct system
-
-service irqbalance /vendor/bin/irqbalance
-    user root
-    group system
-    disabled
-    oneshot
-    writepid /dev/cpuset/background/tasks
 
 service hiaiserver /vendor/bin/hiaiserver
     class late_start

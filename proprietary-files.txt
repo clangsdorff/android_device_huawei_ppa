@@ -176,7 +176,6 @@ vendor/lib64/libstagefrighthw.so;MODULE_SUFFIX=_vendor
 
 # Perf/Misc
 vendor/bin/hw/vendor.huawei.hardware.perfgenius@2.0-service
-vendor/bin/irqbalance
 vendor/lib64/hw/vendor.huawei.hardware.perfgenius@2.0-impl.so
 
 # RIL/Modem

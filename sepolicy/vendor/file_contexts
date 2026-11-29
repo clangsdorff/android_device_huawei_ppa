@@ -139,7 +139,6 @@
 /(vendor|system/vendor)/bin/pmom_cat                                                    u:object_r:pmom_cat_exec:s0
 /(vendor|system/vendor)/bin/hwemerffu                                                   u:object_r:hwemerffu_exec:s0
 /(vendor|system/vendor)/bin/hivwserver                                                  u:object_r:rild_exec:s0
-/(vendor|system/vendor)/bin/irqbalance                                                  u:object_r:perfgenius_exec:s0
 
 # Same Process HALs
 /(vendor|system/vendor)/lib(64)?/hw/gralloc\.kirin710\.so                               u:object_r:same_process_hal_file:s0
