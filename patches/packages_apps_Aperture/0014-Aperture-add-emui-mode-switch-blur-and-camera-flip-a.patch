@@ -1,7 +1,7 @@
 From 9638a32e8b9fc23433f49719fdf45fc53faf46aa Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:36:30 +0300
-Subject: [PATCH 14/20] Aperture: add emui mode switch blur and camera flip
+Subject: [PATCH 14/21] Aperture: add emui mode switch blur and camera flip
  animations
 
 ---

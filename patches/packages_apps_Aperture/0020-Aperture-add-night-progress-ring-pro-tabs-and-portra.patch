@@ -1,7 +1,7 @@
 From a03eb7244bc2cfbdb3766598db9128bcdbe0c965 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:53:29 +0300
-Subject: [PATCH 20/20] Aperture: add night progress ring, pro tabs, and
+Subject: [PATCH 20/21] Aperture: add night progress ring, pro tabs, and
  portrait effect slider
 
 ---

@@ -1,7 +1,7 @@
 From b7039f7c094e2838b7f383e2795c48061915741f Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 13:35:18 +0300
-Subject: [PATCH 08/20] Aperture: adopt full-screen viewfinder with top bar and
+Subject: [PATCH 08/21] Aperture: adopt full-screen viewfinder with top bar and
  circular shutter
 
 ---

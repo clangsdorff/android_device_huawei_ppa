@@ -1,7 +1,7 @@
 From 08a40ef1fe26781f8ab9e26c8a32deb29d4a9b9d Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Thu, 5 Nov 2026 16:26:02 +0000
-Subject: [PATCH 01/20] Aperture: add a high resolution photo toggle that locks
+Subject: [PATCH 01/21] Aperture: add a high resolution photo toggle that locks
  zoom to 1x
 
 tetra sensors only expose their full resolution size as a high

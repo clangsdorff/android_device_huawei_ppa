@@ -1,0 +1,259 @@
+From c73150fa0560ec96f910f8f59903e375e60937fa Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 22:09:32 +0300
+Subject: [PATCH 21/21] Aperture: add macro to the mode strip and detect remosaic
+ sizes
+
+macro sat in the more modes grid, move it to the mode strip. some hals
+report the full quad bayer sensor as the active array, so the remosaic
+size never counts as high resolution. add a pixel threshold overlay for
+them.
+---
+ .../org/lineageos/aperture/CameraActivity.kt  |  6 -----
+ .../org/lineageos/aperture/models/Camera.kt   | 10 +++++++--
+ .../lineageos/aperture/models/CameraUiMode.kt |  2 +-
+ .../repositories/OverlaysRepository.kt        | 13 +++++++++++
+ .../ui/views/CameraModeSelectorLayout.kt      |  1 +
+ .../aperture/viewmodels/CameraViewModel.kt    | 22 +++++++++----------
+ app/src/main/res/drawable/ic_mode_macro.xml   | 10 ---------
+ app/src/main/res/values/config.xml            |  4 ++++
+ 8 files changed, 37 insertions(+), 31 deletions(-)
+ delete mode 100644 app/src/main/res/drawable/ic_mode_macro.xml
+
+diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+index 7da561c..adc1197 100644
+--- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
++++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+@@ -1469,7 +1469,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                             getString(R.string.camera_mode_high_res)
+                         }
+ 
+-                        MoreModeItem.MACRO -> getString(R.string.camera_mode_macro)
+                         MoreModeItem.QR -> getString(R.string.camera_mode_qr)
+                         MoreModeItem.HDR -> getString(R.string.effect_hdr)
+                     }
+@@ -2949,11 +2948,6 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                     }
+                 }
+ 
+-                MoreModeItem.MACRO -> {
+-                    iconView.setImageResource(R.drawable.ic_mode_macro)
+-                    labelView.setText(R.string.camera_mode_macro)
+-                }
+-
+                 MoreModeItem.QR -> {
+                     iconView.setImageResource(R.drawable.ic_mode_qr)
+                     labelView.setText(R.string.camera_mode_qr)
+diff --git a/app/src/main/java/org/lineageos/aperture/models/Camera.kt b/app/src/main/java/org/lineageos/aperture/models/Camera.kt
+index d4beb6e..23618fc 100644
+--- a/app/src/main/java/org/lineageos/aperture/models/Camera.kt
++++ b/app/src/main/java/org/lineageos/aperture/models/Camera.kt
+@@ -47,6 +47,7 @@ class Camera private constructor(
+     val supportedExtensionModes: Set<Int>,
+     private val cameraXExtensionModes: Set<Int>,
+     val isMacro: Boolean,
++    private val highResolutionPixelThreshold: Int,
+ ) {
+     /**
+      * The [androidx.camera.core.CameraSelector] for this camera.
+@@ -145,7 +146,7 @@ class Camera private constructor(
+ 
+     private val highResolutionJpegSizes = streamConfigurationMap?.getHighResolutionOutputSizes(
+         ImageFormat.JPEG
+-    ).orEmpty().toList() + jpegOutputSizes.filter { exceedsActiveArray(it) }
++    ).orEmpty().toList() + jpegOutputSizes.filter { isRemosaicSize(it) }
+ 
+     val supportsHighResolution = highResolutionJpegSizes.isNotEmpty()
+ 
+@@ -175,7 +176,7 @@ class Camera private constructor(
+     }.maxOfOrNull { it.megapixels() } ?: 0
+ 
+     fun isHighResolutionSize(size: Size) = highResolutionJpegSizes.contains(size)
+-            || exceedsActiveArray(size)
++            || isRemosaicSize(size)
+ 
+     val supportedVideoStabilizationModes = buildList {
+         add(VideoStabilizationMode.OFF)
+@@ -327,6 +328,10 @@ class Camera private constructor(
+         size.width.toLong() * size.height > it.width().toLong() * it.height()
+     } ?: false
+ 
++    private fun isRemosaicSize(size: Size) = exceedsActiveArray(size) ||
++            highResolutionPixelThreshold > 0 &&
++            size.width.toLong() * size.height > highResolutionPixelThreshold
++
+     private fun Size.megapixels() = ((width.toLong() * height + 500_000) / 1_000_000).toInt()
+ 
+     override fun hashCode() = this::class.qualifiedName.hashCode() + cameraId.hashCode()
+@@ -407,6 +412,7 @@ class Camera private constructor(
+                 supportedExtensionModes,
+                 cameraXExtensionModes,
+                 isMacro,
++                overlaysRepository.highResolutionPixelThreshold,
+             )
+         }
+     }
+diff --git a/app/src/main/java/org/lineageos/aperture/models/CameraUiMode.kt b/app/src/main/java/org/lineageos/aperture/models/CameraUiMode.kt
+index 293ab21..85660f1 100644
+--- a/app/src/main/java/org/lineageos/aperture/models/CameraUiMode.kt
++++ b/app/src/main/java/org/lineageos/aperture/models/CameraUiMode.kt
+@@ -10,13 +10,13 @@ enum class CameraUiMode {
+     PORTRAIT,
+     PHOTO,
+     VIDEO,
++    MACRO,
+     PRO,
+     MORE,
+ }
+ 
+ enum class MoreModeItem {
+     HIGH_RES,
+-    MACRO,
+     QR,
+     HDR,
+ }
+diff --git a/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt b/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
+index f20f973..ceb57d2 100644
+--- a/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
++++ b/app/src/main/java/org/lineageos/aperture/repositories/OverlaysRepository.kt
+@@ -21,6 +21,8 @@ class OverlaysRepository(private val context: Context) {
+ 
+         fun getBoolean(id: Int): Boolean = resources.getBoolean(getIdentifier(id))
+ 
++        fun getInteger(id: Int): Int = resources.getInteger(getIdentifier(id))
++
+         fun getStringArray(id: Int): Array<String> = resources.getStringArray(getIdentifier(id))
+ 
+         @Suppress("DiscouragedApi")
+@@ -136,6 +138,11 @@ class OverlaysRepository(private val context: Context) {
+      */
+     val enableHighResolution = getBoolean(R.bool.config_enableHighResolution)
+ 
++    /**
++     * @see R.integer.config_highResolutionPixelThreshold
++     */
++    val highResolutionPixelThreshold = getInteger(R.integer.config_highResolutionPixelThreshold)
++
+     /**
+      * @see R.bool.config_enableHuaweiCameraModes
+      */
+@@ -147,6 +154,12 @@ class OverlaysRepository(private val context: Context) {
+         }.getOrNull()
+     } ?: context.resources.getBoolean(id)
+ 
++    private fun getInteger(id: Int) = rroResources.firstNotNullOfOrNull {
++        runCatching {
++            it.getInteger(id)
++        }.getOrNull()
++    } ?: context.resources.getInteger(id)
++
+     private fun getStringArray(id: Int) = rroResources.firstNotNullOfOrNull {
+         runCatching {
+             it.getStringArray(id)
+diff --git a/app/src/main/java/org/lineageos/aperture/ui/views/CameraModeSelectorLayout.kt b/app/src/main/java/org/lineageos/aperture/ui/views/CameraModeSelectorLayout.kt
+index be25550..5c9f2db 100644
+--- a/app/src/main/java/org/lineageos/aperture/ui/views/CameraModeSelectorLayout.kt
++++ b/app/src/main/java/org/lineageos/aperture/ui/views/CameraModeSelectorLayout.kt
+@@ -72,6 +72,7 @@ class CameraModeSelectorLayout @JvmOverloads constructor(
+                     CameraUiMode.PORTRAIT -> R.string.camera_mode_portrait
+                     CameraUiMode.PHOTO -> R.string.camera_mode_photo
+                     CameraUiMode.VIDEO -> R.string.camera_mode_video
++                    CameraUiMode.MACRO -> R.string.camera_mode_macro
+                     CameraUiMode.PRO -> R.string.camera_mode_pro
+                     CameraUiMode.MORE -> R.string.camera_mode_more
+                 }
+diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
+index 8fb8da8..1b2c5cc 100644
+--- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
++++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
+@@ -295,6 +295,9 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+                 if (cameras.any { it.supportsCameraMode(CameraMode.VIDEO) }) {
+                     add(CameraUiMode.VIDEO)
+                 }
++                if (cameras.any { it.supportsCameraMode(CameraMode.MACRO) }) {
++                    add(CameraUiMode.MACRO)
++                }
+                 if (photoCameras.any {
+                         overlaysRepository.enableHuaweiCameraModes || it.supportsManualControls
+                     }
+@@ -322,9 +325,6 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+             ) {
+                 add(MoreModeItem.HIGH_RES)
+             }
+-            if (cameras.any { it.supportsCameraMode(CameraMode.MACRO) }) {
+-                add(MoreModeItem.MACRO)
+-            }
+             if (cameras.any { it.supportsCameraMode(CameraMode.QR) }) {
+                 add(MoreModeItem.QR)
+             }
+@@ -1226,8 +1226,8 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+ 
+             is CameraConfiguration.Photo -> when {
+                 cameraConfiguration.cameraMode == CameraMode.MACRO -> {
+-                    _uiMode.value = CameraUiMode.MORE
+-                    _activeMoreSubMode.value = MoreModeItem.MACRO
++                    _uiMode.value = CameraUiMode.MACRO
++                    _activeMoreSubMode.value = null
+                 }
+ 
+                 cameraConfiguration.enableHighResolution -> {
+@@ -1724,6 +1724,11 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+                 setCameraMode(CameraMode.VIDEO)
+             }
+ 
++            CameraUiMode.MACRO -> {
++                _proControls.value = ProControlsState(enabled = false)
++                setCameraMode(CameraMode.MACRO)
++            }
++
+             CameraUiMode.PRO -> {
+                 applyPhotoUiMode(
+                     extensionMode = ExtensionMode.NONE,
+@@ -1754,13 +1759,6 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+                 )
+             }
+ 
+-            MoreModeItem.MACRO -> {
+-                _uiMode.value = CameraUiMode.MORE
+-                _activeMoreSubMode.value = MoreModeItem.MACRO
+-                _proControls.value = ProControlsState(enabled = false)
+-                setCameraMode(CameraMode.MACRO)
+-            }
+-
+             MoreModeItem.QR -> {
+                 _uiMode.value = CameraUiMode.MORE
+                 _activeMoreSubMode.value = MoreModeItem.QR
+diff --git a/app/src/main/res/drawable/ic_mode_macro.xml b/app/src/main/res/drawable/ic_mode_macro.xml
+deleted file mode 100644
+index 545928d..0000000
+--- a/app/src/main/res/drawable/ic_mode_macro.xml
++++ /dev/null
+@@ -1,10 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="@android:color/white"
+-        android:pathData="M11.2517,16.4338C10.1584,16.2933 9.071,16.0303 8.4191,15.6809L8.4154,15.679C7.7819,15.335 7.2195,14.9426 6.6506,14.4524L6.6284,14.4324C6.1513,13.9872 5.6915,13.421 5.2452,12.7645L5.2192,12.7236C4.7736,11.9673 4.5068,11.3659 4.3426,10.6659C4.1158,9.8753 4,9.1293 4,8.3678C4,7.3559 4.154,6.3993 4.4854,5.5503C4.6636,5.0624 5.2645,4.7218 5.7741,4.8949C6.5247,5.1337 7.147,5.4016 7.685,5.7368C7.9778,5.9053 8.2516,6.0908 8.5159,6.2998C8.7159,5.6581 9.0028,5.0489 9.3711,4.4835C9.8734,3.6356 10.547,2.8824 11.354,2.2396C11.7156,1.9231 12.3095,1.9202 12.6754,2.2306C13.4897,2.8472 14.1877,3.6401 14.7152,4.5352C15.071,5.1305 15.3319,5.736 15.5229,6.4044C15.7715,6.2073 16.0392,6.0186 16.3296,5.8339C16.9483,5.4289 17.5763,5.1521 18.29,4.9685C18.8069,4.8172 19.4079,5.124 19.5685,5.6719C19.8599,6.5283 20,7.4474 20,8.4083C20,9.2471 19.9022,9.9996 19.6917,10.6851C19.4569,11.498 19.1856,12.1461 18.8206,12.7236C18.4199,13.4036 17.9709,13.9491 17.4006,14.4426C16.8492,14.9555 16.2401,15.3844 15.61,15.687C15.0905,15.9734 14.633,16.1474 14.1131,16.2399C13.8042,16.3197 13.2583,16.3989 12.7517,16.4486L12.7517,21.2501C12.7517,21.6644 12.4159,22.0001 12.0017,22.0001C11.5875,22.0001 11.2517,21.6644 11.2517,21.2501L11.2517,16.4338ZM11.932,14.9998C12.3992,14.9945 13.4177,14.8766 13.7512,14.784L13.7884,14.7737L13.8264,14.7672C14.1867,14.7061 14.5018,14.5867 14.9023,14.3642L14.9446,14.3425C15.4396,14.1073 15.9348,13.7589 16.388,13.3359L16.4102,13.316C16.8592,12.9291 17.2066,12.508 17.5403,11.9424C17.8338,11.4774 18.0522,10.9558 18.2542,10.2569C18.4212,9.7127 18.5,9.1064 18.5,8.4083C18.5,7.7519 18.4228,7.1261 18.2654,6.54C17.8724,6.6746 17.5112,6.8532 17.1431,7.0941C16.5153,7.4936 16.0371,7.8936 15.6411,8.364L14.5656,9.6417L14.3251,7.989C14.1686,6.9133 13.9016,6.0977 13.4253,5.3008C13.0506,4.665 12.5738,4.0955 12.026,3.6316C11.4702,4.1159 11.0068,4.6622 10.6544,5.2602L10.6357,5.2903C10.1351,6.0549 9.8226,6.9186 9.7178,7.8438L9.5317,9.4856L8.4184,8.2647C7.9223,7.7207 7.4635,7.3385 6.9267,7.0311L6.9012,7.0158C6.5808,6.815 6.2055,6.6382 5.7535,6.4725C5.5829,7.0444 5.5,7.6854 5.5,8.3678C5.5,8.9865 5.5961,9.6002 5.7892,10.2689L5.7994,10.3081C5.9224,10.8405 6.1283,11.3091 6.4993,11.9412C6.8801,12.4991 7.2651,12.9727 7.6412,13.3259C8.1262,13.7426 8.5971,14.0706 9.1294,14.3598C9.6674,14.6473 10.8552,14.9013 11.932,14.9998ZM19.7934,15.779C20.1916,15.6649 20.6068,15.8953 20.7209,16.2934C20.835,16.6916 20.6047,17.1069 20.2065,17.221C18.401,17.7382 16.7053,19.3677 16.2306,21.4127C16.1369,21.8162 15.7339,22.0673 15.3304,21.9736C14.9269,21.88 14.6758,21.4769 14.7694,21.0735C15.3737,18.4706 17.4872,16.4397 19.7934,15.779ZM4.2066,15.779C6.5128,16.4397 8.6262,18.4706 9.2305,21.0735C9.3242,21.4769 9.073,21.88 8.6696,21.9736C8.2661,22.0673 7.8631,21.8162 7.7694,21.4127C7.2946,19.3677 5.5989,17.7382 3.7935,17.221C3.3953,17.1069 3.165,16.6916 3.279,16.2934C3.3931,15.8953 3.8084,15.6649 4.2066,15.779Z" />
+-</vector>
+diff --git a/app/src/main/res/values/config.xml b/app/src/main/res/values/config.xml
+index 0ab6fb7..f16b516 100644
+--- a/app/src/main/res/values/config.xml
++++ b/app/src/main/res/values/config.xml
+@@ -91,6 +91,10 @@
+          See: StreamConfigurationMap.getHighResolutionOutputSizes() for more info. -->
+     <bool name="config_enableHighResolution">true</bool>
+ 
++    <!-- JPEG sizes with more pixels than this are treated as high resolution, for HALs
++         that report the full sensor size as their active array. 0 disables it. -->
++    <integer name="config_highResolutionPixelThreshold">0</integer>
++
+     <!-- Expose Huawei Night, HDR, Portrait, High-Res, and Pro Camera2 vendor tags. -->
+     <bool name="config_enableHuaweiCameraModes">false</bool>
+ </resources>
+-- 
+2.56.0
+
