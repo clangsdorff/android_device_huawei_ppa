@@ -31,6 +31,7 @@ allow rild vendor_data_file:dir { add_name write };
 
 get_prop(rild, vendor_huawei_prop)
 dontaudit rild { config_prop default_prop system_prop }:file r_file_perms;
+dontaudit rild shell_data_file:dir search;
 
 type pmom_cat, domain;
 type pmom_cat_exec, exec_type, vendor_file_type, file_type;

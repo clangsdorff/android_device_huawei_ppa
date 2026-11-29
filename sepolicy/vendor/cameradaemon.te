@@ -43,3 +43,6 @@ allow cameradaemon fwk_sensor_hwservice:hwservice_manager find;
 binder_call(cameradaemon, system_server)
 allow cameradaemon hal_perfgenius_hwservice:hwservice_manager find;
 binder_call(cameradaemon, perfgenius)
+allow cameradaemon proc_ddr_info:file r_file_perms;
+allow cameradaemon proc_meminfo:file r_file_perms;
+allow cameradaemon sysfs_vendor_display:dir search;

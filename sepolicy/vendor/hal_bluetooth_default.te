@@ -2,6 +2,7 @@ allow hal_bluetooth_default bt_device:chr_file rw_file_perms;
 allow hal_bluetooth_default hci_attach_dev:chr_file rw_file_perms;
 allow hal_bluetooth_default hisi_bt_data_file:dir create_dir_perms;
 allow hal_bluetooth_default hisi_bt_data_file:file create_file_perms;
+allow hal_bluetooth_default hi1102a_data_file:dir search;
 allow hal_bluetooth_default sysfs_hi1102a:dir r_dir_perms;
 allow hal_bluetooth_default sysfs_hi1102a:file rw_file_perms;
 allow hal_bluetooth_default hi1102a:unix_stream_socket connectto;

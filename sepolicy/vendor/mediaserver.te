@@ -1,0 +1,2 @@
+# Legacy 4.14 kernel gralloc opens /dev/ion in mediaserver
+allow mediaserver ion_device:chr_file r_file_perms;

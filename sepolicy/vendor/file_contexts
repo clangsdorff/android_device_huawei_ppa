@@ -6,8 +6,14 @@
 /dev/block/by-name/modem_secure                                     u:object_r:modem_block_device:s0
 /dev/block/by-name/modem_om                                         u:object_r:modem_block_device:s0
 /dev/block/by-name/modem_fw                                         u:object_r:modem_block_device:s0
+/dev/block/by-name/modem_driver                                     u:object_r:modem_block_device:s0
+/dev/block/by-name/modem_patch_nv                                   u:object_r:modem_block_device:s0
 /dev/block/by-name/modemnvm_img                                     u:object_r:modem_block_device:s0
 /dev/block/by-name/modemnvm_backup                                  u:object_r:modem_block_device:s0
+/dev/block/by-name/modemnvm_factory                                 u:object_r:modem_block_device:s0
+/dev/block/by-name/modemnvm_update                                  u:object_r:modem_block_device:s0
+/dev/block/by-name/modemnvm_cust                                    u:object_r:modem_block_device:s0
+/dev/block/by-name/modemnvm_system                                  u:object_r:modem_block_device:s0
 /dev/block/by-name/splash2                                          u:object_r:splash2_block_device:s0
 /dev/block/by-name/hisee_fs                                         u:object_r:hisee_block_device:s0
 /dev/block/by-name/dfx                                              u:object_r:dfx_block_device:s0

@@ -49,3 +49,4 @@ allow hi1102a self:capability { chown fowner };
 allow hi1102a self:netlink_socket create_socket_perms_no_ioctl;
 allow hi1102a proc_misc:file r_file_perms;
 dontaudit hi1102a wpa_data_file:dir search;
+dontaudit hi1102a shell_data_file:dir search;
