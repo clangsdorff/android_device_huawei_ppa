@@ -48,6 +48,8 @@ binder_call(cameradaemon, perfgenius)
 allow cameradaemon proc_ddr_info:file r_file_perms;
 allow cameradaemon proc_meminfo:file r_file_perms;
 allow cameradaemon sysfs_vendor_display:dir search;
+# front sensor libs pick the isp cis name suffix from fb0/lcd_model
+allow cameradaemon sysfs_vendor_display:file r_file_perms;
 allow cameradaemon hal_mediacomm_hwservice:hwservice_manager find;
 binder_call(cameradaemon, hal_graphics_composer_default)
 binder_call(hal_graphics_composer_default, cameradaemon)
