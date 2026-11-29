@@ -190,7 +190,7 @@ vendor/bin/modemchr
 vendor/bin/oeminfo_nvm_server
 vendor/lib64/libbalong-ril-1.so
 vendor/lib64/libbalong-ril-2.so
-vendor/lib64/libbalong-ril.so
+vendor/lib64/libbalong-ril.so;DISABLE_CHECKELF
 vendor/lib64/libcommril.so
 
 # Sensors/Touch

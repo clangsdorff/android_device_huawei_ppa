@@ -12,6 +12,9 @@ $(call inherit-product-if-exists, vendor/huawei/ppa/ppa-vendor.mk)
 # IMS
 $(call inherit-product, hardware/lineage/generic-ims/ims.mk)
 
+PRODUCT_PACKAGES += \
+    libshim_balong_pcscf
+
 # Common product configurations
 $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)

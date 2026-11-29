@@ -5,6 +5,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+import struct
+
 from extract_utils.fixups_blob import (
     blob_fixup,
     blob_fixups_user_type,
@@ -19,6 +21,66 @@ from extract_utils.main import (
 )
 
 namespace_imports = []
+
+
+def balong_ril_ims_pcscf(ctx, file, file_path, *args, **kwargs):
+    # Balong never asks for or reports P-CSCF to the AP (its own IMS stack consumes it).
+    # 1) SetCgdcontCmd: use the stock IMS CGDCONT format for APN "ims" (P-CSCF discovery, IM CN flag).
+    # 2) setup and data call list responses: call the hook libshim_balong_pcscf stores at 0x12ab08.
+    rx_va, rw_va, rx_end, slot_end = 0x68000, 0x10f000, 0x10f000, 0x12ab10
+    patches = [
+        (0x8aad0, 'e93340f9', 'cc0f0214'),
+        (0x882f0, '3e670094', 'e4190294'),
+        (0x90340, '2a470094', 'e0f90194'),
+        (0x90f08, '38440094', 'fef60194'),
+    ]
+    caves = [
+        (0x10ea00, 'e93340f928faffb0089933913f0100f10001899a21faff9021fc3a9119faff97'
+                   'eb03002ae93340f928faffb0089933913f0100f10401899ae30f40f901faffb0'
+                   '214c0e91ecf9ffb08ced32917f0100718101819ae0c30291e2031b2acdf7ff97'
+                   '45f0fd17'),
+        (0x10ea80, 'fd7bbea9fd030091584dfe97e01300b9f0000090108645f9700000b4e00318aa'
+                   '00023fd6e01340b9fd7bc2a8c0035fd6'),
+        (0x10eac0, 'fd7bbea9fd030091484dfe97e01300b9f0000090108645f9900000b4e0030191'
+                   '1f1c00f900023fd6e01340b9fd7bc2a8c0035fd6'),
+        (0x10eb00, 'fd7bbea9fd030091384dfe97e01300b9f0000090108645f9900000b4e0c30091'
+                   '1f1c00f900023fd6e01340b9fd7bc2a8c0035fd6'),
+    ]
+    with open(file_path, 'r+b') as f:
+        data = bytearray(f.read())
+        phoff, = struct.unpack_from('<Q', data, 0x20)
+        phnum, = struct.unpack_from('<H', data, 0x38)
+        loads = {}
+        for i in range(phnum):
+            o = phoff + i * 56
+            if struct.unpack_from('<I', data, o)[0] == 1:
+                loads[struct.unpack_from('<Q', data, o + 16)[0]] = o
+        if rx_va not in loads or rw_va not in loads:
+            raise ValueError(f'{file_path}: unexpected libbalong-ril layout')
+        rx = loads[rx_va]
+        rx_off, = struct.unpack_from('<Q', data, rx + 8)
+        rx_filesz, rx_memsz = struct.unpack_from('<QQ', data, rx + 32)
+        rw_memsz, = struct.unpack_from('<Q', data, loads[rw_va] + 40)
+        if rx_filesz != 0xa69f0 or rx_memsz != 0xa69f0 or rw_memsz != 0x1bb04:
+            raise ValueError(f'{file_path}: unexpected libbalong-ril segments')
+
+        def off(va):
+            return rx_off + va - rx_va
+
+        if any(data[off(caves[0][0]):off(rx_end)]):
+            raise ValueError(f'{file_path}: cave not empty')
+        for va, old, new in patches:
+            if data[off(va):off(va) + 4].hex() != old:
+                raise ValueError(f'{file_path}: unexpected code at {va:#x}')
+            data[off(va):off(va) + 4] = bytes.fromhex(new)
+        for va, code in caves:
+            code = bytes.fromhex(code)
+            data[off(va):off(va) + len(code)] = code
+        struct.pack_into('<QQ', data, rx + 32, rx_end - rx_va, rx_end - rx_va)
+        struct.pack_into('<Q', data, loads[rw_va] + 40, slot_end - rw_va)
+        f.seek(0)
+        f.write(data)
+
 
 blob_fixups: blob_fixups_user_type = {
     'odm/lib64/hwcam/hwcam.kirin710.m.PPA.so': blob_fixup()
@@ -248,12 +310,15 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib64/libai_crypto.so',
         'vendor/lib64/libbalong-ril-1.so',
         'vendor/lib64/libbalong-ril-2.so',
-        'vendor/lib64/libbalong-ril.so',
         'vendor/lib64/libfacsignedapi_share.so',
         'vendor/lib64/liboeminfo.so',
         'vendor/lib64/libsl_fp_nosec.so',
     ): blob_fixup()
         .replace_needed('libcrypto.so', 'libcrypto-v29.so'),
+    'vendor/lib64/libbalong-ril.so': blob_fixup()
+        .add_needed('libshim_balong_pcscf.so')
+        .replace_needed('libcrypto.so', 'libcrypto-v29.so')
+        .call(balong_ril_ims_pcscf),
     (
         'vendor/lib/hw/gralloc.kirin710.so',
         'vendor/lib64/hw/gralloc.kirin710.so',
