@@ -10,12 +10,19 @@ genfscon sysfs /class/devfreq/memlat_cpu0                           u:object_r:s
 genfscon sysfs /class/devfreq/memlat_cpu4                           u:object_r:sysfs_power_writable:s0
 genfscon sysfs /kernel/eas                                          u:object_r:sysfs_power_writable:s0
 genfscon sysfs /kernel/perfhub                                      u:object_r:sysfs_power_writable:s0
+genfscon sysfs /kernel/rcc                                          u:object_r:sysfs_power_writable:s0
 genfscon sysfs /devices/platform/e82c0000.mali                      u:object_r:sysfs_gpu:s0
+genfscon sysfs /devices/platform/e82c0000.mali/devfreq/gpufreq      u:object_r:sysfs_power_writable:s0
 genfscon sysfs /devices/platform/fffc0000.ddr_devfreq               u:object_r:sysfs_power_writable:s0
+genfscon sysfs /devices/platform/fffc0000.ddr_devfreq_latency       u:object_r:sysfs_power_writable:s0
+genfscon sysfs /devices/platform/fffc0000.ddr_devfreq_up_threshold  u:object_r:sysfs_power_writable:s0
+genfscon sysfs /devices/platform/fff31000.hisi,memlat-cpu0          u:object_r:sysfs_power_writable:s0
+genfscon sysfs /devices/platform/fff31000.hisi,memlat-cpu4          u:object_r:sysfs_power_writable:s0
 genfscon sysfs /devices/platform/hi_mci.0                           u:object_r:sysfs_mmc:s0
 
 # Thermal
 genfscon sysfs /class/hw_thermal                                    u:object_r:sysfs_thermal:s0
+genfscon sysfs /devices/virtual/hw_thermal                          u:object_r:sysfs_thermal:s0
 genfscon sysfs /devices/virtual/thermal                             u:object_r:sysfs_thermal:s0
 genfscon sysfs /class/thermal                                       u:object_r:sysfs_thermal:s0
 
@@ -34,6 +41,8 @@ genfscon sysfs /devices/platform/huawei,lcd_config                  u:object_r:s
 
 # Camera
 genfscon sysfs /class/camerafs                                      u:object_r:sysfs_camera_writable:s0
+genfscon sysfs /devices/virtual/camerafs                            u:object_r:sysfs_camera_writable:s0
+genfscon sysfs /devices/platform/huawei,camcfgdev                   u:object_r:sysfs_camera_writable:s0
 genfscon sysfs /bus/platform/drivers/huawei,camcfgdev               u:object_r:sysfs_camera_writable:s0
 
 # Fingerprint & Touchscreen
@@ -41,7 +50,7 @@ genfscon sysfs /devices/platform/fingerprint                        u:object_r:s
 genfscon sysfs /devices/virtual/touchscreen                         u:object_r:sysfs_touchscreen:s0
 genfscon sysfs /touchscreen                                         u:object_r:sysfs_touchscreen:s0
 genfscon sysfs /class/fts                                           u:object_r:sysfs_touchscreen:s0
-genfscon sysfs /devices/platform/huawei_touch/easy_wakeup_gesture  u:object_r:sysfs_touchscreen:s0
+genfscon sysfs /devices/platform/huawei_touch                       u:object_r:sysfs_touchscreen:s0
 
 # Sensors
 genfscon sysfs /devices/platform/huawei_sensor                      u:object_r:sysfs_hisi_sensors:s0
@@ -51,6 +60,7 @@ genfscon sysfs /firmware/devicetree/base/ar                         u:object_r:s
 
 # Battery / USB / Power
 genfscon sysfs /class/hw_power                                      u:object_r:sysfs_hw_power:s0
+genfscon sysfs /devices/virtual/hw_power                            u:object_r:sysfs_hw_power:s0
 genfscon sysfs /class/power_supply                                  u:object_r:sysfs_battery_rw:s0
 genfscon sysfs /devices/platform/hisi_bci_battery                   u:object_r:sysfs_battery_rw:s0
 genfscon sysfs /devices/platform/battery                            u:object_r:sysfs_battery_rw:s0

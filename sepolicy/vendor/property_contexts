@@ -26,3 +26,5 @@ persist.odm.maxfailnum_                                             u:object_r:r
 persist.odm.diffcell_                                               u:object_r:rild_vendor_prop:s0
 persist.odm.config.                                                 u:object_r:rild_vendor_prop:s0
 odm.ril.                                                            u:object_r:rild_vendor_prop:s0
+odm.rild.                                                           u:object_r:rild_vendor_prop:s0
+vendor.rild.                                                        u:object_r:rild_vendor_prop:s0

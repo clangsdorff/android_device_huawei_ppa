@@ -70,7 +70,7 @@ BOARD_RAMDISK_OFFSET := 0xba000000
 BOARD_SECOND_OFFSET := 0x00f00000
 BOARD_TAGS_OFFSET := 0xba800000
 BOARD_DTB_OFFSET := 0x01f00000
-BOARD_KERNEL_CMDLINE := loglevel=4 page_tracker=on unmovable_isolate1=2:192M,3:224M,4:256M printktimer=0xfff0a000,0x534,0x538 androidboot.selinux=permissive
+BOARD_KERNEL_CMDLINE := loglevel=4 page_tracker=on unmovable_isolate1=2:192M,3:224M,4:256M printktimer=0xfff0a000,0x534,0x538
 BOARD_MKBOOTIMG_ARGS := \
     --dtb $(TARGET_PREBUILT_DTB) \
     --kernel_offset $(BOARD_KERNEL_OFFSET) \
