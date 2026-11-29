@@ -64,7 +64,7 @@
                 <mixPort name="primary in" role="sink">
                     <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
                              samplingRates="8000,11025,16000,22050,24000,32000,44100,48000"
-                             channelMasks="AUDIO_CHANNEL_IN_MONO,AUDIO_CHANNEL_IN_STEREO,AUDIO_CHANNEL_IN_VOICE_CALL,AUDIO_CHANNEL_IN_VOICE_CALL_STEREO"/>
+                             channelMasks="AUDIO_CHANNEL_IN_MONO,AUDIO_CHANNEL_IN_STEREO"/>
                 </mixPort>
                 <mixPort name="lowlatency in" role="sink" flags="AUDIO_INPUT_FLAG_FAST">
                     <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
@@ -101,8 +101,6 @@
                 </devicePort>
                 <devicePort tagName="Telephony Tx" type="AUDIO_DEVICE_OUT_TELEPHONY_TX" role="sink">
                 </devicePort>
-                <devicePort tagName="USB EXTDevice Out" type="AUDIO_DEVICE_OUT_USB_DEVICE_EXTENDED" role="sink">
-                </devicePort>
                 <devicePort tagName="Built-In Mic" type="AUDIO_DEVICE_IN_BUILTIN_MIC" role="source">
                 </devicePort>
                 <devicePort tagName="Built-In Back Mic" type="AUDIO_DEVICE_IN_BACK_MIC" role="source">
@@ -114,8 +112,6 @@
                 <devicePort tagName="Telephony Rx" type="AUDIO_DEVICE_IN_TELEPHONY_RX" role="source">
                 </devicePort>
                 <devicePort tagName="FM Tuner" type="AUDIO_DEVICE_IN_FM_TUNER" role="source">
-                </devicePort>
-                <devicePort tagName="USB EXTDevice In" type="AUDIO_DEVICE_IN_USB_DEVICE_EXTENDED" role="source">
                 </devicePort>
             </devicePorts>
             <!-- route declaration, i.e. list all available sources for a given sink -->
@@ -142,14 +138,12 @@
                        sources="primary out"/>
                 <route type="mix" sink="Telephony Tx"
                        sources="primary out"/>
-                <route type="mix" sink="USB EXTDevice Out"
-                       sources="primary out,lowlatency out,mmap out,offload,direct_pcm"/>
                 <route type="mix" sink="primary in"
-                       sources="Built-In Mic,Built-In Back Mic,Wired Headset Mic,BT SCO Headset Mic,FM Tuner,Telephony Rx,USB EXTDevice In"/>
+                       sources="Built-In Mic,Built-In Back Mic,Wired Headset Mic,BT SCO Headset Mic,FM Tuner,Telephony Rx"/>
                 <route type="mix" sink="lowlatency in"
-                       sources="Built-In Mic,Wired Headset Mic,USB EXTDevice In"/>
+                       sources="Built-In Mic,Wired Headset Mic"/>
                 <route type="mix" sink="mmap in"
-                       sources="Built-In Mic,Wired Headset Mic,USB EXTDevice In"/>
+                       sources="Built-In Mic,Wired Headset Mic"/>
             </routes>
         </module>
 
@@ -165,15 +159,7 @@
     <!-- End of Modules section -->
 
     <!-- Volume section -->
-    <xi:include href="/odm/etc/audio/volume/audio_policy_volumes.xml">
-        <xi:fallback>
-            <xi:include href="/vendor/etc/audio_policy_volumes.xml"/>
-        </xi:fallback>
-    </xi:include>
-    <xi:include href="/odm/etc/audio/volume/default_volume_tables.xml">
-        <xi:fallback>
-            <xi:include href="/vendor/etc/default_volume_tables.xml"/>
-        </xi:fallback>
-    </xi:include>
+    <xi:include href="/vendor/etc/audio_policy_volumes.xml"/>
+    <xi:include href="/vendor/etc/default_volume_tables.xml"/>
     <!-- End of Volume section -->
 </audioPolicyConfiguration>
