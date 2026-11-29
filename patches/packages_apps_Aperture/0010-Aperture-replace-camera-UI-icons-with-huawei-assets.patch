@@ -1,7 +1,7 @@
 From 87606f9af63f6a0338f1752f80c2bcf59e8d240e Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 13:47:17 +0300
-Subject: [PATCH 10/21] Aperture: replace camera UI icons with huawei assets
+Subject: [PATCH 10/22] Aperture: replace camera UI icons with huawei assets
 
 ---
  .../org/lineageos/aperture/CameraActivity.kt  |  8 +++-

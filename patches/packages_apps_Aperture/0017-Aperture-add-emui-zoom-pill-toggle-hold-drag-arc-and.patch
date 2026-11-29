@@ -1,7 +1,7 @@
 From 9533e6c117c635a7d8de09d88597f9333b67bc34 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:43:25 +0300
-Subject: [PATCH 17/21] Aperture: add emui zoom pill toggle, hold-drag arc, and
+Subject: [PATCH 17/22] Aperture: add emui zoom pill toggle, hold-drag arc, and
  hud
 
 ---

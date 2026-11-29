@@ -1,0 +1,495 @@
+From 5a8a0cea4c4057804df8b8277f70e1a47cfaf6b9 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 23:46:47 +0300
+Subject: [PATCH 22/22] Aperture: drive huawei super night through the light
+ painting tags
+
+night sent darkRaiderMode and the night scene mode, the hal ignores
+both and opens the session with cameraSceneMode -1. do what hwcamera2
+super night does: session scene mode 7, lightPaintingMode, try ae until
+the hal reports the exposure time, relayout, wait it out, then capture.
+---
+ .../org/lineageos/aperture/CameraActivity.kt  |  38 ++-
+ .../ext/CaptureRequestOptionsBuilder.kt       |   5 +-
+ .../org/lineageos/aperture/models/Camera.kt   |  10 +
+ .../aperture/utils/HuaweiSuperNight.kt        | 222 ++++++++++++++++++
+ .../aperture/viewmodels/CameraViewModel.kt    |  54 +++++
+ 5 files changed, 323 insertions(+), 6 deletions(-)
+ create mode 100644 app/src/main/java/org/lineageos/aperture/utils/HuaweiSuperNight.kt
+
+diff --git a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+index adc1197..523b67e 100644
+--- a/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
++++ b/app/src/main/java/org/lineageos/aperture/CameraActivity.kt
+@@ -162,8 +162,10 @@ import org.lineageos.aperture.ui.views.SwipeableLinearLayout
+ import org.lineageos.aperture.ui.views.VerticalSlider
+ import org.lineageos.aperture.utils.ExifUtils
+ import org.lineageos.aperture.utils.GoogleLensUtils
++import org.lineageos.aperture.utils.HuaweiSuperNight
+ import org.lineageos.aperture.utils.PermissionsManager
+ import org.lineageos.aperture.utils.ShortcutsUtils
++import org.lineageos.aperture.utils.setSuperNightStage
+ import org.lineageos.aperture.viewmodels.CameraViewModel
+ import java.io.ByteArrayInputStream
+ import java.io.FileNotFoundException
+@@ -2140,6 +2142,24 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+             }
+         }
+ 
++        launch {
++            viewModel.superNightStage.collectLatest {
++                viewModel.cameraConfiguration.replayCache.lastOrNull()?.let { config ->
++                    if (viewModel.usesHuaweiSuperNight(config)) {
++                        applyCaptureRequestOptions(config, viewModel.proControls.value)
++                    }
++                }
++            }
++        }
++
++        launch {
++            viewModel.superNightExposureMs.collectLatest { exposureMs ->
++                if (exposureMs != null && exposureMs > 0L && nightCaptureActive) {
++                    startNightCaptureUi(exposureMs)
++                }
++            }
++        }
++
+         launch {
+             viewModel.videoQuality.collectLatest { videoQuality ->
+                 // Update secondary bar buttons
+@@ -2698,7 +2718,12 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         // Get the camera selector
+         val cameraSelector = viewModel.getExtensionEnabledCameraSelector(
+             cameraConfiguration.camera, cameraConfiguration.extensionMode
+-        )
++        ).let {
++            when (viewModel.usesHuaweiSuperNight(cameraConfiguration)) {
++                true -> HuaweiSuperNight.getCameraSelector(it)
++                false -> it
++            }
++        }
+ 
+         // Workaround: We cannot set flash mode to screen with a non front facing camera.
+         // VM will set the correct value later on
+@@ -2746,6 +2771,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         val enableRemosaic = viewModel.enableHuaweiCameraModes
+                 && cameraConfiguration is CameraConfiguration.Photo
+                 && cameraConfiguration.enableHighResolution
++        val useSuperNight = viewModel.usesHuaweiSuperNight(cameraConfiguration)
+ 
+         val builder = CaptureRequestOptions.Builder()
+             .setFrameRate(
+@@ -2776,6 +2802,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+                 enableHuaweiModes = useHuaweiModes,
+                 enableHighResolution = enableRemosaic,
+                 extensionMode = (cameraConfiguration as? CameraConfiguration.Photo)?.extensionMode,
++                superNight = useSuperNight,
++            )
++            .setSuperNightStage(
++                if (useSuperNight) viewModel.superNightStage.value else null
+             )
+             .setHuaweiPortraitEffects(
+                 enableHuaweiModes = viewModel.enableHuaweiCameraModes,
+@@ -2966,10 +2996,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
+         }
+     }
+ 
+-    private fun startNightCaptureUi() {
++    private fun startNightCaptureUi(durationMs: Long = NIGHT_ESTIMATED_DURATION_MS) {
+         nightCaptureActive = true
+-        nightCountdownRemainingMs = NIGHT_ESTIMATED_DURATION_MS
+-        shutterButton.startNightProgress(NIGHT_ESTIMATED_DURATION_MS)
++        nightCountdownRemainingMs = durationMs
++        shutterButton.startNightProgress(durationMs)
+         handler.removeMessages(MSG_HIDE_NIGHT_HINT)
+         nightHintBanner.setText(R.string.night_hold_steady_capturing)
+         nightHintBanner.isVisible = true
+diff --git a/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt b/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt
+index d445675..9a4bb2f 100644
+--- a/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt
++++ b/app/src/main/java/org/lineageos/aperture/ext/CaptureRequestOptionsBuilder.kt
+@@ -200,6 +200,7 @@ fun CaptureRequestOptions.Builder.setHuaweiCameraModes(
+     enableHuaweiModes: Boolean,
+     enableHighResolution: Boolean,
+     extensionMode: Int?,
++    superNight: Boolean = false,
+ ): CaptureRequestOptions.Builder {
+     if (!enableHuaweiModes) {
+         return this
+@@ -211,7 +212,7 @@ fun CaptureRequestOptions.Builder.setHuaweiCameraModes(
+     )
+     setOrClearCaptureRequestOption(
+         HUAWEI_DARK_RAIDER_MODE,
+-        if (extensionMode == ExtensionMode.NIGHT) 1.toByte() else null,
++        if (extensionMode == ExtensionMode.NIGHT && !superNight) 1.toByte() else null,
+     )
+     setOrClearCaptureRequestOption(
+         HUAWEI_SMART_HDR_MODE,
+@@ -227,7 +228,7 @@ fun CaptureRequestOptions.Builder.setHuaweiCameraModes(
+     )
+ 
+     val sceneMode = when (extensionMode) {
+-        ExtensionMode.NIGHT -> CameraMetadata.CONTROL_SCENE_MODE_NIGHT
++        ExtensionMode.NIGHT -> if (superNight) null else CameraMetadata.CONTROL_SCENE_MODE_NIGHT
+         ExtensionMode.HDR -> CameraMetadata.CONTROL_SCENE_MODE_HDR
+         else -> null
+     }
+diff --git a/app/src/main/java/org/lineageos/aperture/models/Camera.kt b/app/src/main/java/org/lineageos/aperture/models/Camera.kt
+index 23618fc..97c801c 100644
+--- a/app/src/main/java/org/lineageos/aperture/models/Camera.kt
++++ b/app/src/main/java/org/lineageos/aperture/models/Camera.kt
+@@ -29,6 +29,7 @@ import androidx.core.util.toClosedRange
+ import androidx.lifecycle.asFlow
+ import org.lineageos.aperture.ext.getSupportedModes
+ import org.lineageos.aperture.repositories.OverlaysRepository
++import org.lineageos.aperture.utils.HuaweiSuperNight
+ import java.util.SortedMap
+ import kotlin.reflect.safeCast
+ 
+@@ -169,6 +170,15 @@ class Camera private constructor(
+     val supportsManualControls: Boolean = !isMacro &&
+             (isoRange != null || exposureTimeRange != null || minimumFocusDistance > 0f || supportedAwbModes.size > 1)
+ 
++    val sensorOrientation: Int = camera2CameraInfo.getCameraCharacteristic(
++        CameraCharacteristics.SENSOR_ORIENTATION
++    ) ?: 0
++
++    val supportsHuaweiSuperNight: Boolean = cameraFacing == CameraFacing.BACK &&
++            camera2CameraInfo.getCameraCharacteristic(
++                HuaweiSuperNight.AVAILABLE_EXPOSURE_VALUES
++            ) != null
++
+     val highResolutionMegapixels = highResolutionJpegSizes.maxOfOrNull { it.megapixels() } ?: 0
+ 
+     val defaultMegapixels = jpegOutputSizes.filterNot {
+diff --git a/app/src/main/java/org/lineageos/aperture/utils/HuaweiSuperNight.kt b/app/src/main/java/org/lineageos/aperture/utils/HuaweiSuperNight.kt
+new file mode 100644
+index 0000000..fea1d8e
+--- /dev/null
++++ b/app/src/main/java/org/lineageos/aperture/utils/HuaweiSuperNight.kt
+@@ -0,0 +1,222 @@
++/*
++ * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.aperture.utils
++
++import android.annotation.SuppressLint
++import android.hardware.camera2.CameraCaptureSession
++import android.hardware.camera2.CameraCharacteristics
++import android.hardware.camera2.CaptureRequest
++import android.hardware.camera2.CaptureResult
++import android.hardware.camera2.TotalCaptureResult
++import androidx.camera.camera2.interop.Camera2Interop
++import androidx.camera.camera2.interop.CaptureRequestOptions
++import androidx.camera.camera2.interop.ExperimentalCamera2Interop
++import androidx.camera.core.CameraFilter
++import androidx.camera.core.CameraInfo
++import androidx.camera.core.CameraSelector
++import androidx.camera.core.impl.CameraConfig
++import androidx.camera.core.impl.CameraConfigProvider
++import androidx.camera.core.impl.Config
++import androidx.camera.core.impl.ExtendedCameraConfigProviderStore
++import androidx.camera.core.impl.Identifier
++import androidx.camera.core.impl.MutableOptionsBundle
++import androidx.camera.core.impl.UseCaseConfigFactory
++import kotlinx.coroutines.CompletableDeferred
++import kotlinx.coroutines.withTimeoutOrNull
++
++/**
++ * Huawei HAL super night: the long exposure path HwCamera2's SuperNightMode drives through
++ * the light painting tags.
++ */
++@SuppressLint("RestrictedApi")
++@androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
++object HuaweiSuperNight {
++    sealed interface Stage {
++        data object Idle : Stage
++        data object TryAe : Stage
++        data class Exposing(val rotation: Int) : Stage
++    }
++
++    // HwCamera2 CameraSceneModeUtil index of SuperNightMode
++    internal const val SCENE_MODE = 7
++
++    val AVAILABLE_EXPOSURE_VALUES = CameraCharacteristics.Key(
++        "com.huawei.device.capabilities.availbaleSupernightExposureTime",
++        ByteArray::class.java,
++    )
++
++    private val SESSION_SCENE_MODE = CaptureRequest.Key(
++        "com.huawei.capture.metadata.cameraSessionSceneMode",
++        Int::class.javaPrimitiveType!!,
++    )
++    internal val CAMERA_SCENE_MODE = CaptureRequest.Key(
++        "com.huawei.capture.metadata.cameraSceneMode",
++        Int::class.javaPrimitiveType!!,
++    )
++    internal val LIGHT_PAINTING_MODE = CaptureRequest.Key(
++        "com.huawei.capture.metadata.lightPaintingMode",
++        Byte::class.javaPrimitiveType!!,
++    )
++    internal val LIGHT_PAINTING_TRY_AE = CaptureRequest.Key(
++        "com.huawei.capture.metadata.lightPaintingTryAe",
++        Byte::class.javaPrimitiveType!!,
++    )
++    internal val LIGHT_PAINTING_RELAYOUT_MODE = CaptureRequest.Key(
++        "com.huawei.capture.metadata.lightPaintingRelayoutMode",
++        Byte::class.javaPrimitiveType!!,
++    )
++    internal val MANUAL_ISO_VALUE = CaptureRequest.Key(
++        "com.huawei.capture.metadata.manualIsoValue",
++        Byte::class.javaPrimitiveType!!,
++    )
++    internal val MANUAL_EXPOSURE_VALUE = CaptureRequest.Key(
++        "com.huawei.capture.metadata.manualExposureValue",
++        Byte::class.javaPrimitiveType!!,
++    )
++    internal val ROTATION_VALUE = CaptureRequest.Key(
++        "com.huawei.capture.metadata.hw-rotation-value",
++        Int::class.javaPrimitiveType!!,
++    )
++    private val LIGHT_PAINTING_EXPOSURE_TIME = CaptureResult.Key(
++        "com.huawei.capture.metadata.lightPaintingExposureTime",
++        Int::class.javaPrimitiveType!!,
++    )
++
++    private val identifier = Identifier.create("org.lineageos.aperture.huawei.supernight")
++
++    private val cameraFilter = object : CameraFilter {
++        override fun filter(cameraInfos: List<CameraInfo>) = cameraInfos
++
++        override fun getIdentifier() = identifier
++    }
++
++    @Volatile
++    private var pendingExposureTime: CompletableDeferred<Int>? = null
++
++    private val captureCallback = object : CameraCaptureSession.CaptureCallback() {
++        override fun onCaptureCompleted(
++            session: CameraCaptureSession,
++            request: CaptureRequest,
++            result: TotalCaptureResult,
++        ) {
++            val pending = pendingExposureTime ?: return
++            if (request.get(LIGHT_PAINTING_TRY_AE) != 1.toByte()) {
++                return
++            }
++            result.get(LIGHT_PAINTING_EXPOSURE_TIME)?.let {
++                pending.complete(it)
++            }
++        }
++    }
++
++    private val sessionConfig: Config by lazy {
++        val builder = CaptureRequestOptions.Builder()
++        Camera2Interop.Extender(builder)
++            .setCaptureRequestOption(SESSION_SCENE_MODE, SCENE_MODE)
++        builder.mutableConfig
++    }
++
++    private val previewConfig: Config by lazy {
++        val builder = CaptureRequestOptions.Builder()
++        Camera2Interop.Extender(builder)
++            .setCaptureRequestOption(SESSION_SCENE_MODE, SCENE_MODE)
++            .setSessionCaptureCallback(captureCallback)
++        builder.mutableConfig
++    }
++
++    private val useCaseConfigFactory = UseCaseConfigFactory { captureType, _ ->
++        when (captureType) {
++            UseCaseConfigFactory.CaptureType.PREVIEW -> previewConfig
++            UseCaseConfigFactory.CaptureType.IMAGE_CAPTURE -> sessionConfig
++            else -> null
++        }
++    }
++
++    private class SuperNightCameraConfig(private val config: Config) : CameraConfig {
++        override fun getConfig() = config
++
++        override fun getCompatibilityId(): Identifier =
++            retrieveOption(CameraConfig.OPTION_COMPATIBILITY_ID)!!
++    }
++
++    /**
++     * Wrap [cameraSelector] so CameraX opens the session with the super night session scene
++     * mode, the HAL picks its night pipeline in configureStreams.
++     */
++    fun getCameraSelector(cameraSelector: CameraSelector): CameraSelector {
++        if (ExtendedCameraConfigProviderStore.getConfigProvider(identifier) ==
++            CameraConfigProvider.EMPTY
++        ) {
++            ExtendedCameraConfigProviderStore.addConfig(identifier) { _, _ ->
++                SuperNightCameraConfig(
++                    MutableOptionsBundle.create().apply {
++                        insertOption(CameraConfig.OPTION_USECASE_CONFIG_FACTORY, useCaseConfigFactory)
++                        insertOption(CameraConfig.OPTION_COMPATIBILITY_ID, identifier)
++                    }
++                )
++            }
++        }
++
++        return CameraSelector.Builder.fromSelector(cameraSelector)
++            .addCameraFilter(cameraFilter)
++            .build()
++    }
++
++    fun newExposureTimeRequest(): CompletableDeferred<Int> = CompletableDeferred<Int>().also {
++        pendingExposureTime = it
++    }
++
++    /**
++     * Wait for the exposure time in seconds the HAL reports after try AE.
++     */
++    suspend fun awaitExposureTime(request: CompletableDeferred<Int>, timeoutMs: Long): Int? =
++        try {
++            withTimeoutOrNull(timeoutMs) { request.await() }
++        } finally {
++            if (pendingExposureTime === request) {
++                pendingExposureTime = null
++            }
++        }
++}
++
++@androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
++fun CaptureRequestOptions.Builder.setSuperNightStage(
++    stage: HuaweiSuperNight.Stage?,
++): CaptureRequestOptions.Builder {
++    if (stage == null) {
++        clearCaptureRequestOption(HuaweiSuperNight.CAMERA_SCENE_MODE)
++        clearCaptureRequestOption(HuaweiSuperNight.ROTATION_VALUE)
++        clearCaptureRequestOption(HuaweiSuperNight.LIGHT_PAINTING_MODE)
++        clearCaptureRequestOption(HuaweiSuperNight.LIGHT_PAINTING_TRY_AE)
++        clearCaptureRequestOption(HuaweiSuperNight.LIGHT_PAINTING_RELAYOUT_MODE)
++        clearCaptureRequestOption(HuaweiSuperNight.MANUAL_ISO_VALUE)
++        clearCaptureRequestOption(HuaweiSuperNight.MANUAL_EXPOSURE_VALUE)
++        return this
++    }
++
++    setCaptureRequestOption(HuaweiSuperNight.CAMERA_SCENE_MODE, HuaweiSuperNight.SCENE_MODE)
++    setCaptureRequestOption(HuaweiSuperNight.LIGHT_PAINTING_MODE, 1.toByte())
++    // 0 is auto in both manualIsoValue and manualExposureValue
++    setCaptureRequestOption(HuaweiSuperNight.MANUAL_ISO_VALUE, 0.toByte())
++    setCaptureRequestOption(HuaweiSuperNight.MANUAL_EXPOSURE_VALUE, 0.toByte())
++    setCaptureRequestOption(
++        HuaweiSuperNight.LIGHT_PAINTING_TRY_AE,
++        if (stage == HuaweiSuperNight.Stage.Idle) 0.toByte() else 1.toByte(),
++    )
++    when (stage) {
++        is HuaweiSuperNight.Stage.Exposing -> {
++            setCaptureRequestOption(HuaweiSuperNight.LIGHT_PAINTING_RELAYOUT_MODE, 1.toByte())
++            setCaptureRequestOption(HuaweiSuperNight.ROTATION_VALUE, stage.rotation)
++        }
++
++        else -> {
++            setCaptureRequestOption(HuaweiSuperNight.LIGHT_PAINTING_RELAYOUT_MODE, 0.toByte())
++            clearCaptureRequestOption(HuaweiSuperNight.ROTATION_VALUE)
++        }
++    }
++
++    return this
++}
+diff --git a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
+index 1b2c5cc..573c6fc 100644
+--- a/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
++++ b/app/src/main/java/org/lineageos/aperture/viewmodels/CameraViewModel.kt
+@@ -98,6 +98,7 @@ import org.lineageos.aperture.models.TimerMode
+ import org.lineageos.aperture.qr.QrImageAnalyzer
+ import org.lineageos.aperture.repositories.CameraRepository
+ import org.lineageos.aperture.utils.CameraSoundsUtils
++import org.lineageos.aperture.utils.HuaweiSuperNight
+ import org.lineageos.aperture.utils.StorageUtils
+ import java.io.ByteArrayOutputStream
+ import java.util.concurrent.ExecutorService
+@@ -860,6 +861,21 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+ 
+     val enableHuaweiCameraModes get() = overlaysRepository.enableHuaweiCameraModes
+ 
++    private val _superNightStage = MutableStateFlow<HuaweiSuperNight.Stage>(
++        HuaweiSuperNight.Stage.Idle
++    )
++    val superNightStage = _superNightStage.asStateFlow()
++
++    private val _superNightExposureMs = MutableStateFlow<Long?>(null)
++    val superNightExposureMs = _superNightExposureMs.asStateFlow()
++
++    fun usesHuaweiSuperNight(cameraConfiguration: CameraConfiguration) =
++        enableHuaweiCameraModes
++                && cameraConfiguration is CameraConfiguration.Photo
++                && cameraConfiguration.extensionMode == ExtensionMode.NIGHT
++                && !cameraConfiguration.camera.supportsCameraXExtensionMode(ExtensionMode.NIGHT)
++                && cameraConfiguration.camera.supportsHuaweiSuperNight
++
+     private val _proControls = MutableStateFlow(ProControlsState())
+     val proControls = _proControls.asStateFlow()
+ 
+@@ -1405,6 +1421,41 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+ 
+         cameraState.value = CameraState.TAKING_PHOTO
+ 
++        val config = _cameraConfiguration.value
++        if (config != null && usesHuaweiSuperNight(config)) {
++            viewModelScope.launch {
++                val request = HuaweiSuperNight.newExposureTimeRequest()
++                _superNightStage.value = HuaweiSuperNight.Stage.TryAe
++                val exposureSeconds = HuaweiSuperNight.awaitExposureTime(
++                    request, SUPER_NIGHT_TRY_AE_TIMEOUT_MS
++                )
++                if (exposureSeconds == null) {
++                    Log.w(LOG_TAG, "Super night try AE returned no exposure time")
++                }
++                val rotation = (config.camera.sensorOrientation +
++                        screenRotation.value.offset) % 360
++                _superNightStage.value = HuaweiSuperNight.Stage.Exposing(rotation)
++                val exposureMs = (exposureSeconds ?: 0).coerceAtLeast(0) * 1000L
++                _superNightExposureMs.value = exposureMs
++                delay(exposureMs)
++                if (cameraState.value == CameraState.TAKING_PHOTO) {
++                    capturePhoto()
++                } else {
++                    resetSuperNight()
++                }
++            }
++            return
++        }
++
++        capturePhoto()
++    }
++
++    private fun resetSuperNight() {
++        _superNightExposureMs.value = null
++        _superNightStage.value = HuaweiSuperNight.Stage.Idle
++    }
++
++    private fun capturePhoto() {
+         val photoOutputStream = if (inSingleCaptureMode.value) {
+             ByteArrayOutputStream(SINGLE_CAPTURE_PHOTO_BUFFER_INITIAL_SIZE_BYTES)
+         } else {
+@@ -1469,6 +1520,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+                 }
+ 
+                 if (imageCount.decrementAndGet() == 0) {
++                    resetSuperNight()
+                     cameraState.value = CameraState.IDLE
+                 }
+ 
+@@ -1491,6 +1543,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+                 emitEvent(Event.PhotoCaptureStatus.Error(exc))
+ 
+                 Log.e(LOG_TAG, "Photo capture failed", exc)
++                resetSuperNight()
+                 cameraState.value = CameraState.IDLE
+             }
+         }
+@@ -2631,6 +2684,7 @@ class CameraViewModel(application: Application) : ApertureViewModel(application)
+         private val LOG_TAG = CameraViewModel::class.simpleName!!
+ 
+         private const val SINGLE_CAPTURE_PHOTO_BUFFER_INITIAL_SIZE_BYTES = 8 * 1024 * 1024 // 8 MiB
++        private const val SUPER_NIGHT_TRY_AE_TIMEOUT_MS = 3000L
+         private const val MIN_BURST_COUNT = 2
+         private const val MAX_BURST_COUNT = 100
+ 
+-- 
+2.56.0
+

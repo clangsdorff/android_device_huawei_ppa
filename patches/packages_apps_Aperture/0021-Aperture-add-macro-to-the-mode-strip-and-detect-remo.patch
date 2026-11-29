@@ -1,8 +1,8 @@
 From c73150fa0560ec96f910f8f59903e375e60937fa Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 22:09:32 +0300
-Subject: [PATCH 21/21] Aperture: add macro to the mode strip and detect remosaic
- sizes
+Subject: [PATCH 21/22] Aperture: add macro to the mode strip and detect
+ remosaic sizes
 
 macro sat in the more modes grid, move it to the mode strip. some hals
 report the full quad bayer sensor as the active array, so the remosaic

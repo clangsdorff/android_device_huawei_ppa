@@ -1,7 +1,7 @@
 From 2f0610eb11ac5a5c3df1705d5c937ef8bcf8dafb Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Wed, 7 Oct 2026 21:29:12 +0300
-Subject: [PATCH 06/21] Aperture: add a macro camera mode
+Subject: [PATCH 06/22] Aperture: add a macro camera mode
 
 aperture groups auxiliary cameras into the lens selector using zoom
 ratios calculated from focal length. macro lenses do not fit this model

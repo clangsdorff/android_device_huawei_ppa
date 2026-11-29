@@ -1,7 +1,7 @@
 From 8a6c973df58daf72b22f5382bde08573bbc34fcd Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 13:39:23 +0300
-Subject: [PATCH 09/21] Aperture: add sliding mode strip and more modes grid
+Subject: [PATCH 09/22] Aperture: add sliding mode strip and more modes grid
 
 ---
  .../org/lineageos/aperture/CameraActivity.kt  | 144 +++++++-
