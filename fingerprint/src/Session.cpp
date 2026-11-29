@@ -475,6 +475,13 @@ void Session::handleEnroll(const keymaster::HardwareAuthToken& hat,
         }
     }
 
+    // the setup done at service start can leave the sensor without finger irqs after boot
+    if (!mSensor->initSensor()) {
+        LOG(ERROR) << "Failed to reset the sensor";
+        mCb->onError(Error::HW_UNAVAILABLE, 0);
+        return;
+    }
+
     auto imgBuf = mAlgo->allocImageBuffer();
     if (!imgBuf.data) {
         mCb->onError(Error::UNABLE_TO_PROCESS, 0);
@@ -625,6 +632,13 @@ void Session::handleAuthenticate(int64_t operationId,
     if (mAlgo->templateCount() <= 0) {
         LOG(WARNING) << "authenticate called with 0 enrolled templates";
         mCb->onError(Error::UNABLE_TO_PROCESS, 0);
+        return;
+    }
+
+    // the setup done at service start can leave the sensor without finger irqs after boot
+    if (!mSensor->initSensor()) {
+        LOG(ERROR) << "Failed to reset the sensor";
+        mCb->onError(Error::HW_UNAVAILABLE, 0);
         return;
     }
 
