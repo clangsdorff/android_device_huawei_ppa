@@ -24,6 +24,7 @@ genfscon sysfs /class/graphics/fb0                                  u:object_r:s
 genfscon sysfs /devices/virtual/graphics/fb0                        u:object_r:sysfs_vendor_display:s0
 genfscon sysfs /class/leds/lcd_backlight0                           u:object_r:sysfs_leds:s0
 genfscon sysfs /devices/platform/hisi_fb.524289/leds/lcd_backlight0 u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/hisilicon-hisi-led-pmic-spmi-pmic_led u:object_r:sysfs_leds:s0
 genfscon sysfs /class/leds/red                                      u:object_r:sysfs_leds:s0
 genfscon sysfs /class/leds/green                                    u:object_r:sysfs_leds:s0
 genfscon sysfs /class/leds/blue                                     u:object_r:sysfs_leds:s0

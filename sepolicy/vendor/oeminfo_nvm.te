@@ -4,6 +4,7 @@ type oeminfo_nvm_exec, exec_type, vendor_file_type, file_type;
 init_daemon_domain(oeminfo_nvm)
 
 allow oeminfo_nvm oeminfo_block_device:blk_file { rw_file_perms ioctl };
+allowxperm oeminfo_nvm oeminfo_block_device:blk_file ioctl { 0x1260 };
 allow oeminfo_nvm oeminfo_device:chr_file rw_file_perms;
 allow oeminfo_nvm oeminfo_file:dir create_dir_perms;
 allow oeminfo_nvm oeminfo_file:file create_file_perms;

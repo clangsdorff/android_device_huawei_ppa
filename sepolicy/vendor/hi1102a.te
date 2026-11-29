@@ -29,5 +29,6 @@ allow hi1102a oeminfo_nvm:unix_stream_socket connectto;
 allow hi1102a oeminfo_file:dir rw_dir_perms;
 allow hi1102a oeminfo_file:file { r_file_perms unlink };
 
+wakelock_use(hi1102a)
 set_prop(hi1102a, vendor_hi1102a_prop)
 get_prop(hi1102a, vendor_huawei_prop)
