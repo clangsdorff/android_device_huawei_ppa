@@ -1,3 +1,8 @@
+on init
+    setprop vendor.rild.libargs "-m modem0"
+    setprop odm.rild.libargs "-m modem0"
+    setprop odm.rild.libargs1 "-m modem1"
+
 on property:ro.boot.radio.multisim.config=dsds
     setprop persist.radio.multisim.config ${ro.boot.radio.multisim.config}
 
