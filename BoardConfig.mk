@@ -36,6 +36,9 @@ TARGET_USES_VULKAN := false
 $(call soong_config_set_bool,libion,legacy_impl,true)
 $(call soong_config_set_bool,libui,legacy_gralloc,true)
 
+# Soundtrigger impl compile_multilib follows audioserver
+AUDIOSERVER_MULTILIB := first
+
 # Health (no Qualcomm charging_enabled sysfs on Kirin 710A; avoid infinite probe loop)
 $(call soong_config_set_bool,lineage_health,charging_control_supports_toggle,false)
 $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,false)

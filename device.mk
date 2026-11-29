@@ -81,6 +81,10 @@ PRODUCT_PACKAGES += \
     android.hardware.graphics.allocator@2.0-service \
     android.hardware.graphics.mapper@2.0-impl-2.1
 
+# Soundtrigger (aosp passthrough impl, 64-bit audioserver)
+PRODUCT_PACKAGES += \
+    android.hardware.soundtrigger@2.0-impl
+
 # Audio
 PRODUCT_PACKAGES += \
     audio.bluetooth.default \
