@@ -249,9 +249,6 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib64/libai_hcs.so',
     ): blob_fixup()
         .remove_needed('libhidltransport.so'),
-    'vendor/bin/hw/android.hardware.graphics.composer@2.2-service': blob_fixup()
-        .remove_needed('libhidltransport.so')
-        .replace_needed('libbinder.so', 'libbinder-v29.so'),
     (
         'vendor/bin/iked',
         'vendor/lib64/hw/keystore.kirin710.so',
@@ -410,7 +407,6 @@ lib_fixups: lib_fixups_user_type = {
         'android.hardware.gatekeeper@1.0-service',
         'android.hardware.graphics.allocator@2.0-impl',
         'android.hardware.graphics.allocator@2.0-service',
-        'android.hardware.graphics.composer@2.2-service',
         'android.hardware.graphics.mapper@2.0-impl-2.1',
         'android.hardware.keymaster@3.0-impl',
         'android.hardware.keymaster@3.0-service',

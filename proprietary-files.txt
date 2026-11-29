@@ -152,7 +152,6 @@ vendor/lib64/hw/vendor.huawei.hardware.hisupl@1.0-impl.so
 vendor/lib64/hw/vendor.huawei.hardware.wifi@1.1-impl.so
 
 # Graphics/Mali/HWC
-vendor/bin/hw/android.hardware.graphics.composer@2.2-service;MODULE_SUFFIX=_vendor
 vendor/bin/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-service
 vendor/bin/hw/vendor.huawei.hardware.hwdisplay.displayengine@1.2-service
 vendor/bin/hw/vendor.huawei.hardware.hwdisplay@1.0-service

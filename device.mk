@@ -57,6 +57,7 @@ PRODUCT_PACKAGES += \
     android.hardware.keymaster@3.0-service.ppa.rc \
     android.hardware.gatekeeper@1.0-service.ppa.rc \
     android.hardware.graphics.allocator@2.0-service.ppa.rc \
+    android.hardware.graphics.composer@2.2-service \
     android.hardware.graphics.composer@2.2-service.ppa.rc \
     ppa_dfxlog.rc \
     ppa_dfxlog.sh
