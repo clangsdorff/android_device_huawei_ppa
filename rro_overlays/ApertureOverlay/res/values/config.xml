@@ -8,4 +8,14 @@
     <bool name="config_enableAuxCameras">true</bool>
     <bool name="config_ignoreLogicalAuxCameras">false</bool>
     <bool name="config_enableHuaweiCameraModes">true</bool>
+    <!-- The HAL lists the 48 MP remosaic size inside an 8000x6000 active array -->
+    <integer name="config_highResolutionPixelThreshold">16000000</integer>
+    <!-- 2 duplicates the main sensor behind logical camera 0, 4 is the depth sensor -->
+    <string-array name="config_ignoredAuxCameraIds">
+        <item>2</item>
+        <item>4</item>
+    </string-array>
+    <string-array name="config_macroCameraIds">
+        <item>5</item>
+    </string-array>
 </resources>
