@@ -393,9 +393,12 @@ blob_fixups: blob_fixups_user_type = {
         .remove_needed('libhwbinder.so'),
     (
         'vendor/lib64/libfairlight.so',
+        'vendor/lib64/librawhdr.so',
         'vendor/lib64/libyuv-v29.so',
     ): blob_fixup()
         .fix_soname(),
+    'vendor/lib64/libdcamera_effect.so': blob_fixup()
+        .add_needed('liblog.so'),
 }  # fmt: skip
 
 
