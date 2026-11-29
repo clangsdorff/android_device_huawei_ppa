@@ -28,6 +28,10 @@ blob_fixups: blob_fixups_user_type = {
         .replace_needed('libui.so', 'libui-v29.so'),
     'odm/lib64/skhynix_luna_engine.so': blob_fixup()
         .fix_soname(),
+    'vendor/lib64/hw/hwcomposer.kirin710.so': blob_fixup()
+        .binary_regex_replace(
+            b'\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
+            b'\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00'),
     (
         'vendor/bin/activity_recognition_service',
         'vendor/bin/fusion_daemon',
