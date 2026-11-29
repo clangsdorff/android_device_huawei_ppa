@@ -1,7 +1,7 @@
 From 2869829403862fa004717ecf1a7f7a5148502d4a Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:33:00 +0300
-Subject: [PATCH 2/2] telephony: huawei ril ussd baseband and uicc compat
+Subject: [PATCH 2/3] telephony: huawei ril ussd baseband and uicc compat
 
 huawei ril sends USSD_MODE_NW_RELEASE when a ussd session actually
 finishes, so call onUssdFinished when persist.sys.radio.huawei is set.
