@@ -1,7 +1,7 @@
 From 94ee9ff8d01b1044f341ee6d7d1f3ae02f7d8e32 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:34:00 +0300
-Subject: [PATCH] vintf: allow audio 5.0 and radio 1.4 in matrix 7
+Subject: [PATCH 1/2] vintf: allow audio 5.0 and radio 1.4 in matrix 7
 
 kirin 710a vendor exposes android.hardware.audio@5.0,
 android.hardware.audio.effect@5.0, and android.hardware.radio@1.4.

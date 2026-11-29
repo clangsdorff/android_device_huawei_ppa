@@ -1,0 +1,49 @@
+From 26cb9bba845b5f44bee9e0c4190b8f587ec64bcb Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 03:02:43 +0000
+Subject: [PATCH 2/2] vintf: allow hidl wifi supplicant 1.2 for stock hi1102a
+ supplicant
+
+the stock hi1102a wpa_supplicant_hisi only serves
+android.hardware.wifi.supplicant@1.2. the aosp supplicant hangs the
+hi1102a driver inside an rcu read section, so the stock binary is used.
+accept its hidl version in matrix 7 and make the 1.2 interface visible
+to vendor like 1.0 and 1.1.
+---
+ compatibility_matrices/compatibility_matrix.7.xml | 8 ++++++++
+ wifi/supplicant/1.2/Android.bp                    | 1 +
+ 2 files changed, 9 insertions(+)
+
+diff --git a/compatibility_matrices/compatibility_matrix.7.xml b/compatibility_matrices/compatibility_matrix.7.xml
+index 32cfb13fa6..73c2e9c0b4 100644
+--- a/compatibility_matrices/compatibility_matrix.7.xml
++++ b/compatibility_matrices/compatibility_matrix.7.xml
+@@ -830,6 +830,14 @@
+             <instance>default</instance>
+         </interface>
+     </hal>
++    <hal format="hidl">
++        <name>android.hardware.wifi.supplicant</name>
++        <version>1.2</version>
++        <interface>
++            <name>ISupplicant</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
+     <hal format="aidl">
+         <name>android.hardware.wifi.supplicant</name>
+         <interface>
+diff --git a/wifi/supplicant/1.2/Android.bp b/wifi/supplicant/1.2/Android.bp
+index f0ce20cf30..42aa7ee189 100644
+--- a/wifi/supplicant/1.2/Android.bp
++++ b/wifi/supplicant/1.2/Android.bp
+@@ -36,5 +36,6 @@ hidl_interface {
+         "//hardware/interfaces/wifi/supplicant:__subpackages__",
+         "//packages/modules/Wifi:__subpackages__",
+         "//system/tools/hidl/build",
++        "//vendor:__subpackages__",
+     ],
+ }
+-- 
+2.43.0
+
