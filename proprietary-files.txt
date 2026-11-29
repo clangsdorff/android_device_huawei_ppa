@@ -155,22 +155,17 @@ vendor/lib64/hw/vendor.huawei.hardware.hisupl@1.0-impl.so
 vendor/lib64/hw/vendor.huawei.hardware.wifi@1.1-impl.so
 
 # Graphics/Mali/HWC
-vendor/bin/hw/android.hardware.graphics.allocator@2.0-service;MODULE_SUFFIX=_vendor
 vendor/bin/hw/android.hardware.graphics.composer@2.2-service;MODULE_SUFFIX=_vendor
 vendor/bin/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-service
 vendor/bin/hw/vendor.huawei.hardware.hwdisplay.displayengine@1.2-service
 vendor/bin/hw/vendor.huawei.hardware.hwdisplay@1.0-service
 vendor/lib/egl/libGLES_mali.so
-vendor/lib/hw/android.hardware.graphics.allocator@2.0-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib/hw/android.hardware.graphics.mapper@2.0-impl-2.1.so;MODULE_SUFFIX=_vendor
 vendor/lib/hw/gralloc.kirin710.so
 vendor/lib/hw/hwcomposer.kirin710.so
 vendor/lib/hw/mediacomm.kirin710.so
 vendor/lib/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-impl.so
 vendor/lib/hw/vulkan.kirin710.so
 vendor/lib64/egl/libGLES_mali.so
-vendor/lib64/hw/android.hardware.graphics.allocator@2.0-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl-2.1.so;MODULE_SUFFIX=_vendor
 vendor/lib64/hw/gralloc.kirin710.so
 vendor/lib64/hw/hwcomposer.kirin710.so
 vendor/lib64/hw/libhwdisplay.default.so

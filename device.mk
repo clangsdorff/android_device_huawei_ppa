@@ -75,6 +75,12 @@ PRODUCT_PACKAGES += \
     android.hidl.allocator@1.0-service \
     android.hidl.memory@1.0-impl
 
+# Graphics (aosp gralloc0 passthrough)
+PRODUCT_PACKAGES += \
+    android.hardware.graphics.allocator@2.0-impl \
+    android.hardware.graphics.allocator@2.0-service \
+    android.hardware.graphics.mapper@2.0-impl-2.1
+
 # Audio
 PRODUCT_PACKAGES += \
     audio.bluetooth.default \
