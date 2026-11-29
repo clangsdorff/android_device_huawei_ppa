@@ -1,0 +1,14 @@
+allow fsck {
+    hisee_block_device
+    modem_block_device
+    splash2_block_device
+}:blk_file rw_file_perms;
+
+allow fsck {
+    modem_fw_file
+    modem_nv_file
+    modem_secure_file
+}:dir getattr;
+
+allow fsck sysfs_mmc:file r_file_perms;
+allow fsck sysfs_battery_rw:dir search;

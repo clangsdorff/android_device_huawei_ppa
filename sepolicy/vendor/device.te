@@ -4,6 +4,7 @@ type nve_block_device, dev_type;
 type modem_block_device, dev_type;
 type splash2_block_device, dev_type;
 type hisee_block_device, dev_type;
+type dfx_block_device, dev_type;
 
 type teelog_device, dev_type;
 type fingerprint_device, dev_type;

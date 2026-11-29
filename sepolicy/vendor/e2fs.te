@@ -1,0 +1,1 @@
+allow e2fs sysfs_mmc:file r_file_perms;

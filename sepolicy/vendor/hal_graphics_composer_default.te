@@ -13,3 +13,5 @@ allow hal_graphics_composer_default sysfs_leds:file rw_file_perms;
 allow hal_graphics_composer_default hal_graphics_composer_hwservice:hwservice_manager { add find };
 allow hal_graphics_composer_default hal_mediacomm_hwservice:hwservice_manager { add find };
 allow hal_graphics_composer_default hisi_log_device:chr_file rw_file_perms;
+allow hal_graphics_composer_default latency_device:chr_file rw_file_perms;
+allow hal_graphics_composer_default sysfs_power_writable:file r_file_perms;

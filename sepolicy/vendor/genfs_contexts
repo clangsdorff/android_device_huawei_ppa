@@ -11,6 +11,8 @@ genfscon sysfs /class/devfreq/memlat_cpu4                           u:object_r:s
 genfscon sysfs /kernel/eas                                          u:object_r:sysfs_power_writable:s0
 genfscon sysfs /kernel/perfhub                                      u:object_r:sysfs_power_writable:s0
 genfscon sysfs /devices/platform/e82c0000.mali                      u:object_r:sysfs_gpu:s0
+genfscon sysfs /devices/platform/fffc0000.ddr_devfreq               u:object_r:sysfs_power_writable:s0
+genfscon sysfs /devices/platform/hi_mci.0                           u:object_r:sysfs_mmc:s0
 
 # Thermal
 genfscon sysfs /class/hw_thermal                                    u:object_r:sysfs_thermal:s0
@@ -19,7 +21,9 @@ genfscon sysfs /class/thermal                                       u:object_r:s
 
 # Display / Backlight / LEDs
 genfscon sysfs /class/graphics/fb0                                  u:object_r:sysfs_vendor_display:s0
+genfscon sysfs /devices/virtual/graphics/fb0                        u:object_r:sysfs_vendor_display:s0
 genfscon sysfs /class/leds/lcd_backlight0                           u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/hisi_fb.524289/leds/lcd_backlight0 u:object_r:sysfs_leds:s0
 genfscon sysfs /class/leds/red                                      u:object_r:sysfs_leds:s0
 genfscon sysfs /class/leds/green                                    u:object_r:sysfs_leds:s0
 genfscon sysfs /class/leds/blue                                     u:object_r:sysfs_leds:s0
@@ -39,7 +43,9 @@ genfscon sysfs /class/fts                                           u:object_r:s
 
 # Sensors
 genfscon sysfs /devices/platform/huawei_sensor                      u:object_r:sysfs_hisi_sensors:s0
+genfscon sysfs /devices/virtual/sensors                             u:object_r:sysfs_hisi_sensors:s0
 genfscon sysfs /class/sensors                                       u:object_r:sysfs_hisi_sensors:s0
+genfscon sysfs /firmware/devicetree/base/ar                         u:object_r:sysfs_hisi_sensors:s0
 
 # Battery / USB / Power
 genfscon sysfs /class/hw_power                                      u:object_r:sysfs_hw_power:s0
@@ -47,7 +53,9 @@ genfscon sysfs /class/power_supply                                  u:object_r:s
 genfscon sysfs /devices/platform/hisi_bci_battery                   u:object_r:sysfs_battery_rw:s0
 genfscon sysfs /devices/platform/battery                            u:object_r:sysfs_battery_rw:s0
 genfscon sysfs /firmware/devicetree/base/audio_hw_config            u:object_r:sysfs_audio_dt:s0
+genfscon sysfs /firmware/devicetree/base/hw_soundtrigger_event      u:object_r:sysfs_audio_dt:s0
 genfscon sysfs /devices/platform/ff200000.hisi_usb                  u:object_r:sysfs_usb_hisi:s0
+genfscon sysfs /devices/platform/hisi_usb@ff200000                  u:object_r:sysfs_usb_hisi:s0
 
 # Modem / Connectivity
 genfscon sysfs /devices/platform/his_modem                          u:object_r:sysfs_modem:s0
@@ -57,6 +65,7 @@ genfscon sysfs /devices/platform/hi110x_power                       u:object_r:s
 
 # Vibrator
 genfscon sysfs /class/timed_output/vibrator                         u:object_r:sysfs_vibrator:s0
+genfscon sysfs /devices/platform/hisi_vibrator@fff34000/leds/vibrator u:object_r:sysfs_vibrator:s0
 
 # Kernel proc nodes
 genfscon proc /hifidsp                                              u:object_r:proc_hifidsp:s0
@@ -65,5 +74,6 @@ genfscon proc /balong                                               u:object_r:p
 genfscon proc /data-ready                                           u:object_r:proc_modem:s0
 genfscon proc /bootdevice                                           u:object_r:proc_bootdevice:s0
 genfscon proc /sensorhub_logbuff                                    u:object_r:proc_sensorhub:s0
+genfscon proc /kernel_stp                                           u:object_r:proc_kernel_stp:s0
 
 # ZRAM

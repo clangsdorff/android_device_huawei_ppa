@@ -24,3 +24,5 @@ allow cameradaemon self:capability sys_nice;
 binder_call(cameradaemon, hal_camera_default)
 set_prop(cameradaemon, vendor_camera_prop)
 get_prop(cameradaemon, vendor_huawei_prop)
+
+dontaudit cameradaemon default_prop:file r_file_perms;

@@ -8,5 +8,8 @@ add_hwservice(hiaiserver, hal_hiaiserver_hwservice)
 allow hiaiserver ion_device:chr_file rw_file_perms;
 allow hiaiserver gpu_device:chr_file rw_file_perms;
 allow hiaiserver hisi_log_device:chr_file rw_file_perms;
+allow hiaiserver hal_system_suspend_service:service_manager find;
 
+binder_call(hiaiserver, system_suspend_server)
 get_prop(hiaiserver, vendor_huawei_prop)
+get_prop(hiaiserver, hwservicemanager_prop)

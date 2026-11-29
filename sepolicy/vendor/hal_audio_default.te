@@ -20,5 +20,6 @@ allow hal_audio_default dsm_device:chr_file rw_file_perms;
 get_prop(hal_audio_default, rild_vendor_prop)
 get_prop(hal_audio_default, vendor_huawei_prop)
 
-# radio_prop reads are neverallowed for vendor HALs
-dontaudit hal_audio_default radio_prop:file r_file_perms;
+# radio_prop / config_prop reads are neverallowed for vendor HALs
+dontaudit hal_audio_default { config_prop radio_prop }:file r_file_perms;
+allow hal_audio_default hal_audio_hwservice:hwservice_manager find;

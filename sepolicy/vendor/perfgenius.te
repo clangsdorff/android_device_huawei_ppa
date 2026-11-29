@@ -11,8 +11,11 @@ allow perfgenius perfgenius_data_file:dir create_dir_perms;
 allow perfgenius perfgenius_data_file:file create_file_perms;
 allow perfgenius sysfs_power_writable:dir r_dir_perms;
 allow perfgenius sysfs_power_writable:file rw_file_perms;
+r_dir_file(perfgenius, sysfs_gpu)
+r_dir_file(perfgenius, sysfs_thermal)
 allow perfgenius appdomain:process { getsched setsched };
 allow perfgenius self:capability sys_nice;
 
 set_prop(perfgenius, vendor_power_prop)
 get_prop(perfgenius, vendor_huawei_prop)
+get_prop(perfgenius, hwservicemanager_prop)

@@ -1,0 +1,21 @@
+allow kernel {
+    dfx_block_device
+    modem_block_device
+    nve_block_device
+}:blk_file rw_file_perms;
+
+allow kernel hisi_log_device:chr_file { open write };
+allow kernel modem_fw_file:file r_file_perms;
+allow kernel modem_nv_file:dir rw_dir_perms;
+allow kernel modem_nv_file:file rw_file_perms;
+allow kernel modem_secure_file:file r_file_perms;
+allow kernel splash2_data_file:dir create_dir_perms;
+allow kernel splash2_data_file:file create_file_perms;
+allow kernel device:dir { add_name write };
+allow kernel device:chr_file { create setattr };
+
+dontaudit kernel shell_data_file:dir { add_name search write };
+dontaudit kernel shell_data_file:file { create open };
+dontaudit kernel system_data_root_file:dir { add_name create write };
+dontaudit kernel system_data_root_file:file { append create open read write };
+dontaudit kernel self:capability { chown dac_override fsetid };

@@ -1,0 +1,1 @@
+dontaudit mediacodeclist_generator vendor_default_prop:file r_file_perms;

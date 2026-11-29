@@ -1,4 +1,6 @@
 allow ueventd tmpfs:lnk_file read;
+allow ueventd tmpfs:chr_file relabelfrom;
+allow ueventd hisi_log_device:chr_file relabelto;
 allow ueventd sysfs_camera_writable:file w_file_perms;
 allow ueventd sysfs_leds:file w_file_perms;
 allow ueventd sysfs_power_writable:file w_file_perms;

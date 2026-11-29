@@ -7,6 +7,11 @@ allow oeminfo_nvm oeminfo_block_device:blk_file { rw_file_perms ioctl };
 allow oeminfo_nvm oeminfo_device:chr_file rw_file_perms;
 allow oeminfo_nvm oeminfo_file:dir create_dir_perms;
 allow oeminfo_nvm oeminfo_file:file create_file_perms;
+allow oeminfo_nvm oeminfo_socket:sock_file { create setattr };
+type_transition oeminfo_nvm device:dir oeminfo_file "oinv";
+type_transition oeminfo_nvm socket_device:sock_file oeminfo_socket "oeminfo_nvm";
+allow oeminfo_nvm device:dir { add_name write };
+allow oeminfo_nvm socket_device:dir { add_name write };
 allow oeminfo_nvm self:capability chown;
 allow oeminfo_nvm nve_block_device:blk_file rw_file_perms;
 allow oeminfo_nvm nve_device:chr_file rw_file_perms;
@@ -14,6 +19,7 @@ allow oeminfo_nvm block_device:dir search;
 allow oeminfo_nvm hisi_log_device:chr_file rw_file_perms;
 
 dontaudit oeminfo_nvm self:capability dac_override;
+dontaudit oeminfo_nvm default_prop:file r_file_perms;
 
 type hwemerffu, domain;
 type hwemerffu_exec, exec_type, vendor_file_type, file_type;
