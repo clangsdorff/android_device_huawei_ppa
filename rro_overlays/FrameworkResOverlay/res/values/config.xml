@@ -15,7 +15,7 @@
     <dimen name="rounded_corner_radius">95px</dimen>
     <dimen name="rounded_corner_radius_top">95px</dimen>
     <dimen name="rounded_corner_radius_bottom">95px</dimen>
-    <bool name="config_supportsRoundedCornersOnWindows">false</bool>
+    <bool name="config_supportsRoundedCornersOnWindows">true</bool>
 
     <!-- HWC falls back to GPU composition if wallpaper is scaled -->
     <item name="config_wallpaperMaxScale" format="float" type="dimen">1.0</item>
