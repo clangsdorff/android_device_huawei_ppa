@@ -3,6 +3,7 @@ allow kernel {
     modem_block_device
     nve_block_device
 }:blk_file rw_file_perms;
+allow kernel isp_block_device:blk_file r_file_perms;
 
 allow kernel hisi_log_device:chr_file { open write };
 allow kernel rild_device:chr_file rw_file_perms;

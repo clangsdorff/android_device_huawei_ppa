@@ -12,6 +12,7 @@
 /dev/block/by-name/hisee_fs                                         u:object_r:hisee_block_device:s0
 /dev/block/by-name/dfx                                              u:object_r:dfx_block_device:s0
 /dev/block/by-name/bootfail_info                                    u:object_r:dfx_block_device:s0
+/dev/block/by-name/isp_firmware                                     u:object_r:isp_block_device:s0
 /dev/block/by-name/frp                                              u:object_r:frp_block_device:s0
 /dev/block/by-name/misc                                             u:object_r:misc_block_device:s0
 /dev/block/by-name/metadata                                         u:object_r:metadata_block_device:s0
