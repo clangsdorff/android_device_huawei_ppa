@@ -100,11 +100,12 @@ class SileadAlgo {
                              std::vector<uint8_t>* outUpdatedTpl);
 
     /**
-     * Evaluates a 32x32 partial frame via silfp_algo_check_image (FineTune/MatchData)
-     * and returns whether finger is detected and updated (v0c, v20).
+     * Evaluates a 32x32 partial (isFull=false) or 36x160 full (isFull=true) frame via
+     * silfp_algo_check_image (FineTune/MatchData) and returns updated (v0c, v20),
+     * whether another AGC step is needed, and whether finger lift was detected.
      */
-    bool checkPartialFrame(const uint8_t* partial1024, uint32_t* ioV0c, uint32_t* ioV20,
-                           bool* outNeedMore, bool* outNoFinger);
+    bool checkAgcFrame(const uint8_t* frameBuf, bool isFull, uint32_t* ioV0c, uint32_t* ioV20,
+                       bool* outNeedMore, bool* outNoFinger);
 
   private:
     struct Sym;

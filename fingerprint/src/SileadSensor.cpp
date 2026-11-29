@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <ios>
 
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 namespace {
@@ -64,17 +65,18 @@ FrameStats computePartialStats(const uint8_t* buf, uint32_t len) {
 }
 
 uint32_t adjustV0cProportional(uint32_t v0c, int32_t mean) {
-    // GSL6157B 0xff08000c carries dual 8-bit DAC offsets ((hi << 8) | lo).
+    // GSL6157B 0xff08000c carries hi=0x66 (fixed) and lo=DC offset.
+    // Higher DC lowers image brightness (mean); lower DC raises brightness.
     constexpr int32_t kTargetMean = 128;
-    const int32_t err = kTargetMean - mean;
-    int32_t delta = err / 5;
+    const int32_t err = mean - kTargetMean;
+    int32_t delta = err / 10;
     if (delta == 0 && std::abs(err) > 16) {
         delta = (err > 0) ? 1 : -1;
     }
-    delta = std::clamp(delta, -16, 16);
+    delta = std::clamp(delta, -12, 12);
 
+    const int32_t hi = static_cast<int32_t>((v0c >> 8) & 0xff);
     const int32_t lo = std::clamp(static_cast<int32_t>(v0c & 0xff) + delta, 0x10, 0xe8);
-    const int32_t hi = std::clamp(static_cast<int32_t>((v0c >> 8) & 0xff) + delta, 0x10, 0xe8);
     return static_cast<uint32_t>((hi << 8) | lo);
 }
 
@@ -200,7 +202,7 @@ bool SileadSensor::isFingerPresent() {
 
 CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain* outUsedGain,
                                                const std::atomic<bool>& cancelFlag,
-                                               const PartialAgcFn& algoAgc) {
+                                               const AgcCheckFn& algoAgc) {
     if (!mDevice || !mDevice->isOpen() || !fullOut5760) {
         return CaptureStatus::SpiError;
     }
@@ -214,9 +216,12 @@ CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain*
 
     SileadGain gain = lastGoodGain();
     uint8_t partialBuf[kPartialLen];
-    constexpr uint32_t kMaxAgcChecks = 6;
+    // Matches cfg_gsl6157b: max_small=9 (byte[424]), max_full=5 (byte[423]).
+    constexpr uint32_t kMaxPartialAgcSteps = 9;
+    constexpr uint32_t kMaxFullAgcSteps = 5;
 
-    for (uint32_t step = 0; step < kMaxAgcChecks; ++step) {
+    // Phase 1: 32x32 partial AGC (converges DC/gain quickly over SPI).
+    for (uint32_t step = 0; step < kMaxPartialAgcSteps; ++step) {
         if (cancelFlag.load()) {
             return CaptureStatus::Canceled;
         }
@@ -232,44 +237,77 @@ CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain*
         const FrameStats stats = computePartialStats(partialBuf, kPartialLen);
         const int32_t span = static_cast<int32_t>(stats.maxVal) - static_cast<int32_t>(stats.minVal);
 
-        // If last-good-gain already lands near target mean ~128 with finger ridge contrast,
-        // skip the second partial pass and capture the 36x160 full frame immediately.
-        if (stats.mean >= 92 && stats.mean <= 164 && stats.contrast >= 3 && span >= 12) {
-            break;
-        }
-
         bool needMore = true;
         bool noFinger = false;
         const uint32_t prevV0c = gain.v0c;
-        if (algoAgc && algoAgc(partialBuf, &gain.v0c, &gain.v20, &needMore, &noFinger)) {
-            if (noFinger && step == 1 && span < 6) {
+        const uint32_t prevV20 = gain.v20;
+        if (algoAgc && algoAgc(partialBuf, /*isFull=*/false, &gain.v0c, &gain.v20, &needMore,
+                               &noFinger)) {
+            if (noFinger && step >= 1) {
                 return CaptureStatus::NoFinger;
             }
             if (!needMore) {
                 break;
             }
-            if (gain.v0c == prevV0c) {
+            if (gain.v0c == prevV0c && gain.v20 == prevV20) {
                 gain.v0c = adjustV0cProportional(gain.v0c, stats.mean);
             }
         } else {
-            if (step == 1 && span < 6 && (stats.mean < 8 || stats.mean > 247)) {
+            if (stats.mean >= 92 && stats.mean <= 164 && stats.contrast >= 3 && span >= 12) {
+                break;
+            }
+            if (step >= 1 && span < 6 && (stats.mean < 8 || stats.mean > 247)) {
                 return CaptureStatus::NoFinger;
             }
             gain.v0c = adjustV0cProportional(gain.v0c, stats.mean);
         }
     }
 
-    if (cancelFlag.load()) {
-        return CaptureStatus::Canceled;
+    // Phase 2: 36x160 full-frame AGC (reg_full uses 0x20227040 vs partial 0x20226040).
+    for (uint32_t step = 0; step < kMaxFullAgcSteps; ++step) {
+        if (cancelFlag.load()) {
+            return CaptureStatus::Canceled;
+        }
+
+        uint32_t fullStatus = SIL_CAP_STATUS_SPI_ERR;
+        if (!mDevice->captureFrame(SIL_CAP_MODE_FULL, gain.v0c, gain.v20, SIL_CAP_F_SET_GAIN,
+                                   fullOut5760, kFullLen, &fullStatus, 1500, 500)) {
+            if (fullStatus == SIL_CAP_STATUS_TIMEOUT) {
+                return CaptureStatus::Timeout;
+            }
+            return CaptureStatus::SpiError;
+        }
+
+        if (!algoAgc) {
+            break;
+        }
+
+        bool needMore = false;
+        bool noFinger = false;
+        const uint32_t prevV0c = gain.v0c;
+        const uint32_t prevV20 = gain.v20;
+        if (!algoAgc(fullOut5760, /*isFull=*/true, &gain.v0c, &gain.v20, &needMore, &noFinger)) {
+            break;
+        }
+        if (noFinger) {
+            return CaptureStatus::NoFinger;
+        }
+        if (!needMore) {
+            break;
+        }
+        if (gain.v0c == prevV0c && gain.v20 == prevV20) {
+            const FrameStats fstats = computePartialStats(fullOut5760, kFullLen);
+            gain.v0c = adjustV0cProportional(gain.v0c, fstats.mean);
+        }
     }
 
-    uint32_t fullStatus = SIL_CAP_STATUS_SPI_ERR;
-    if (!mDevice->captureFrame(SIL_CAP_MODE_FULL, gain.v0c, gain.v20, SIL_CAP_F_SET_GAIN,
-                               fullOut5760, kFullLen, &fullStatus, 1500, 500)) {
-        if (fullStatus == SIL_CAP_STATUS_TIMEOUT) {
-            return CaptureStatus::Timeout;
-        }
-        return CaptureStatus::SpiError;
+    const FrameStats fullStats = computePartialStats(fullOut5760, kFullLen);
+    if (fullStats.contrast < 3 || (fullStats.maxVal - fullStats.minVal) < 12) {
+        LOG(INFO) << "full frame low contrast: v0c=0x" << std::hex << gain.v0c
+                  << " v20=0x" << gain.v20 << std::dec << " mean=" << fullStats.mean
+                  << " min=" << static_cast<int>(fullStats.minVal)
+                  << " max=" << static_cast<int>(fullStats.maxVal)
+                  << " dev=" << fullStats.contrast;
     }
 
     if (outUsedGain) {
@@ -281,6 +319,11 @@ CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain*
 void SileadSensor::setLastGoodGain(const SileadGain& gain) {
     mLastGoodV0c.store(gain.v0c);
     mLastGoodV20.store(gain.v20);
+}
+
+void SileadSensor::resetLastGoodGain() {
+    mLastGoodV0c.store(0x0000666c);
+    mLastGoodV20.store(0x00222244);
 }
 
 SileadGain SileadSensor::lastGoodGain() const {

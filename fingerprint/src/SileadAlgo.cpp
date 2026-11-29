@@ -36,8 +36,8 @@ struct SilAlgoGainState {
     const uint8_t* imgBuf;
     uint32_t w;
     uint32_t h;
-    uint32_t needMore;
-    int32_t err;
+    uint32_t fdt;       // offset 0x30: finger detect / lift flag (0 when finger is present)
+    int32_t imgstate;   // offset 0x34: image state (0 or -2 with fdt!=0 => no finger)
 };
 
 static_assert(sizeof(SilAlgoGainState) == 0x38, "SilAlgoGainState size mismatch");
@@ -295,6 +295,7 @@ AlgoFrameStatus SileadAlgo::enrollAddFrame(const uint8_t* frame5760, int32_t* ou
     const int32_t qr =
             mSym->getImageQuality(frame5760, nullptr, kImageH, kImageW, kDpi, kDpi, &q, &area);
     if (qr < 0) {
+        LOG(INFO) << "enroll quality reject: qr=" << qr << " q=" << q << " area=" << area;
         if (qr == kErrQualityFailed) return AlgoFrameStatus::QualityFailed;
         if (qr == kErrCoverageFailed) return AlgoFrameStatus::CoverageFailed;
         if (qr == kErrQualityCoverageFailed) return AlgoFrameStatus::QualityCoverageFailed;
@@ -307,8 +308,10 @@ AlgoFrameStatus SileadAlgo::enrollAddFrame(const uint8_t* frame5760, int32_t* ou
     *outRemaining = static_cast<int32_t>(rem);
 
     if (r >= 0) {
+        LOG(INFO) << "enroll frame accepted: q=" << q << " area=" << area << " rem=" << rem;
         return AlgoFrameStatus::Ok;
     }
+    LOG(INFO) << "enroll_add reject: r=" << r << " q=" << q << " area=" << area << " rem=" << rem;
     if (r == kErrSameArea) return AlgoFrameStatus::SameArea;
     if (r == kErrEnrollDuplicate) return AlgoFrameStatus::DuplicateFinger;
     if (r == kErrTemplateFull) return AlgoFrameStatus::NoSpace;
@@ -374,10 +377,10 @@ bool SileadAlgo::maybeUpdateTemplate(int32_t fid, uint32_t storeThreshold,
     return true;
 }
 
-bool SileadAlgo::checkPartialFrame(const uint8_t* partial1024, uint32_t* ioV0c, uint32_t* ioV20,
-                                   bool* outNeedMore, bool* outNoFinger) {
+bool SileadAlgo::checkAgcFrame(const uint8_t* frameBuf, bool isFull, uint32_t* ioV0c,
+                               uint32_t* ioV20, bool* outNeedMore, bool* outNoFinger) {
     std::lock_guard<std::mutex> lock(mMutex);
-    if (!mInitialized || !mSym || !partial1024 || !ioV0c || !ioV20) {
+    if (!mInitialized || !mSym || !frameBuf || !ioV0c || !ioV20) {
         return false;
     }
 
@@ -386,21 +389,37 @@ bool SileadAlgo::checkPartialFrame(const uint8_t* partial1024, uint32_t* ioV0c, 
     st.v20 = *ioV20;
     st.v2c = 0;
     st.v24 = 0;
-    st.isFull = 0;
-    st.imgBuf = partial1024;
-    st.w = 32;
-    st.h = 32;
+    st.isFull = isFull ? 1 : 0;
+    st.imgBuf = frameBuf;
+    st.w = isFull ? kImageW : 32;
+    st.h = isFull ? kImageH : 32;
 
     const int32_t r = mSym->checkImage(&st, nullptr);
     if (st.changed) {
         *ioV0c = st.v0c;
         *ioV20 = st.v20;
     }
+
+    // Matches fp_impl_gain_improve_internal (0x2f9ec..0x2fae8):
+    // fdt!=0 with imgstate==0 or -2 => finger lifted;
+    // fdt==0 => (r | 1) == 1 (r==0 or 1) means AGC converged, r==2 means keep tuning.
+    bool noFinger = false;
+    bool needMore = false;
+    if (st.fdt != 0) {
+        if (st.imgstate == 0 || st.imgstate == -2) {
+            noFinger = true;
+        } else {
+            needMore = true;
+        }
+    } else {
+        needMore = ((r | 1) != 1);
+    }
+
     if (outNoFinger) {
-        *outNoFinger = (st.err == -2);
+        *outNoFinger = noFinger;
     }
     if (outNeedMore) {
-        *outNeedMore = (st.needMore != 0) && ((r | 1) != 1);
+        *outNeedMore = needMore;
     }
     return true;
 }

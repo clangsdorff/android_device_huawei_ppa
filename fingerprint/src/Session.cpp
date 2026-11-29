@@ -479,9 +479,9 @@ void Session::handleEnroll(const keymaster::HardwareAuthToken& hat,
         mActiveToken = token;
     }
 
-    auto agcFn = [this](const uint8_t* p, uint32_t* v0c, uint32_t* v20, bool* needMore,
-                        bool* noFinger) {
-        return mAlgo->checkPartialFrame(p, v0c, v20, needMore, noFinger);
+    auto agcFn = [this](const uint8_t* p, bool isFull, uint32_t* v0c, uint32_t* v20,
+                        bool* needMore, bool* noFinger) {
+        return mAlgo->checkAgcFrame(p, isFull, v0c, v20, needMore, noFinger);
     };
 
     const int32_t newFid = [this]() {
@@ -531,6 +531,9 @@ void Session::handleEnroll(const keymaster::HardwareAuthToken& hat,
             if (++badCount >= 20) {
                 break;
             }
+            if (badCount >= 2) {
+                mSensor->resetLastGoodGain();
+            }
             mSensor->waitForFingerUp(kFingerUpWaitMs, token->canceled);
             continue;
         }
@@ -546,6 +549,9 @@ void Session::handleEnroll(const keymaster::HardwareAuthToken& hat,
             mCb->onAcquired(mapAlgoErrorToAcquired(st), 0);
             if (++badCount >= 20) {
                 break;
+            }
+            if (badCount >= 2) {
+                mSensor->resetLastGoodGain();
             }
             mSensor->waitForFingerUp(kFingerUpWaitMs, token->canceled);
             continue;
@@ -626,9 +632,9 @@ void Session::handleAuthenticate(int64_t operationId,
         mActiveToken = token;
     }
 
-    auto agcFn = [this](const uint8_t* p, uint32_t* v0c, uint32_t* v20, bool* needMore,
-                        bool* noFinger) {
-        return mAlgo->checkPartialFrame(p, v0c, v20, needMore, noFinger);
+    auto agcFn = [this](const uint8_t* p, bool isFull, uint32_t* v0c, uint32_t* v20,
+                        bool* needMore, bool* noFinger) {
+        return mAlgo->checkAgcFrame(p, isFull, v0c, v20, needMore, noFinger);
     };
 
     bool authenticated = false;
@@ -717,6 +723,7 @@ void Session::handleAuthenticate(int64_t operationId,
                 break;
             }
         } else {
+            mSensor->resetLastGoodGain();
             mCb->onAcquired(AcquiredInfo::INSUFFICIENT, 0);
         }
 

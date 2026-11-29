@@ -46,19 +46,19 @@ class SileadSensor {
     void cancelPendingWait();
     bool isFingerPresent();
 
-    using PartialAgcFn = std::function<bool(const uint8_t* partial1024, uint32_t* ioV0c,
-                                            uint32_t* ioV20, bool* outNeedMore,
-                                            bool* outNoFinger)>;
+    using AgcCheckFn = std::function<bool(const uint8_t* frameBuf, bool isFull, uint32_t* ioV0c,
+                                          uint32_t* ioV20, bool* outNeedMore, bool* outNoFinger)>;
 
     /**
-     * Captures a 36x160 full frame after max 2 fast 32x32 partial AGC checks
-     * seeded from the last gain that produced a match.
+     * Captures a 36x160 full frame using 2-phase AGC (32x32 partial followed by
+     * 36x160 full fine-tune), matching libsl_fp_nosec.so's fp_impl_ci_adj_gain flow.
      */
     CaptureStatus captureWithFastAgc(uint8_t* fullOut5760, SileadGain* outUsedGain,
                                      const std::atomic<bool>& cancelFlag,
-                                     const PartialAgcFn& algoAgc = {});
+                                     const AgcCheckFn& algoAgc = {});
 
     void setLastGoodGain(const SileadGain& gain);
+    void resetLastGoodGain();
     SileadGain lastGoodGain() const;
 
   private:
