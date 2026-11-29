@@ -97,7 +97,6 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.1.so',
         'vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.2.so',
         'vendor/lib/vendor.huawei.hardware.perfgenius@2.0.so',
-        'vendor/lib64/android.hardware.bluetooth.a2dp@1.0.so',
         'vendor/lib64/hw/hicam.hal.service.so',
         'vendor/lib64/hw/vendor.huawei.hardware.activity_recognition@1.1-impl.so',
         'vendor/lib64/hw/vendor.huawei.hardware.gnss@2.0-impl.so',
@@ -211,7 +210,6 @@ blob_fixups: blob_fixups_user_type = {
         .replace_needed('libbinder.so', 'libbinder-v29.so'),
     (
         'vendor/bin/hw/android.hardware.drm@1.2-service.widevine',
-        'vendor/bin/hw/vendor.huawei.hardware.audio@5.0-service',
         'vendor/bin/hw/vendor.huawei.hardware.otasimlock@1.1-service',
     ): blob_fixup()
         .remove_needed('libhidltransport.so')
@@ -417,7 +415,6 @@ lib_fixups: lib_fixups_user_type = {
         'android.hardware.audio.common@5.0',
         'android.hardware.audio.effect@5.0',
         'android.hardware.audio@5.0',
-        'android.hardware.bluetooth.a2dp@1.0',
         'android.hardware.bluetooth.audio@2.0',
         'android.hardware.camera.device@1.0',
         'android.hardware.camera.device@3.2',

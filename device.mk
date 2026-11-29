@@ -95,6 +95,7 @@ PRODUCT_PACKAGES += \
     android.hardware.audio@5.0-impl \
     android.hardware.audio.effect@5.0-impl \
     android.hardware.bluetooth.audio-impl \
+    vendor.huawei.hardware.audio@5.0-service \
     libaudioclient \
     tinyplay \
     tinycap \

@@ -2,7 +2,6 @@
 
 # Audio
 vendor/bin/hivwserver
-vendor/bin/hw/vendor.huawei.hardware.audio@5.0-service
 vendor/lib/libhivwservice.so
 vendor/lib64/hw/audio.primary.hisi.so
 vendor/lib64/hw/sound_trigger.primary.default.so;MODULE_SUFFIX=_vendor
@@ -430,7 +429,6 @@ system/lib64/vndk-29/libbinder.so:vendor/lib64/libbinder-v29.so;FIX_SONAME
 system/lib64/vndk-29/libtinyxml2.so:vendor/lib64/libtinyxml2-v29.so;FIX_SONAME
 system/lib/vndk-sp-29/libbinderthreadstate.so:vendor/lib/libbinderthreadstate.so;MODULE_SUFFIX=_v29
 system/lib64/vndk-sp-29/libbinderthreadstate.so:vendor/lib64/libbinderthreadstate.so;MODULE_SUFFIX=_v29
-system/lib64/vndk-29/android.hardware.bluetooth.a2dp@1.0.so:vendor/lib64/android.hardware.bluetooth.a2dp@1.0.so;MODULE_SUFFIX=_v29
 
 # Firmware, Configs, and HAL Init Scripts
 odm/etc/audio/algorithm/algorithm_PPA_normal.xml
