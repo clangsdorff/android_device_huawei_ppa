@@ -1,0 +1,75 @@
+From 9c013d32a235573aa465d6a149f70110f1705579 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 18:16:51 +0000
+Subject: [PATCH] telephony: convert v1.0 voice registration state response to
+ v1.2
+
+---
+ .../internal/telephony/RadioResponse.java     | 51 ++++++++++++++++++-
+ 1 file changed, 50 insertions(+), 1 deletion(-)
+
+diff --git a/src/java/com/android/internal/telephony/RadioResponse.java b/src/java/com/android/internal/telephony/RadioResponse.java
+index 587b80c836..5851ee9f00 100644
+--- a/src/java/com/android/internal/telephony/RadioResponse.java
++++ b/src/java/com/android/internal/telephony/RadioResponse.java
+@@ -337,7 +337,56 @@ public class RadioResponse extends IRadioResponse.Stub {
+      */
+     public void getVoiceRegistrationStateResponse(RadioResponseInfo responseInfo,
+             VoiceRegStateResult voiceRegResponse) {
+-        responseNotSupported(responseInfo);
++        android.hardware.radio.V1_2.VoiceRegStateResult v12 =
++                new android.hardware.radio.V1_2.VoiceRegStateResult();
++        if (voiceRegResponse != null) {
++            v12.regState = voiceRegResponse.regState;
++            v12.rat = voiceRegResponse.rat;
++            v12.cssSupported = voiceRegResponse.cssSupported;
++            v12.roamingIndicator = voiceRegResponse.roamingIndicator;
++            v12.systemIsInPrl = voiceRegResponse.systemIsInPrl;
++            v12.defaultRoamingIndicator = voiceRegResponse.defaultRoamingIndicator;
++            v12.reasonForDenial = voiceRegResponse.reasonForDenial;
++            if (voiceRegResponse.cellIdentity != null) {
++                v12.cellIdentity.cellInfoType = voiceRegResponse.cellIdentity.cellInfoType;
++                for (android.hardware.radio.V1_0.CellIdentityGsm item
++                        : voiceRegResponse.cellIdentity.cellIdentityGsm) {
++                    android.hardware.radio.V1_2.CellIdentityGsm dst =
++                            new android.hardware.radio.V1_2.CellIdentityGsm();
++                    dst.base = item;
++                    v12.cellIdentity.cellIdentityGsm.add(dst);
++                }
++                for (android.hardware.radio.V1_0.CellIdentityWcdma item
++                        : voiceRegResponse.cellIdentity.cellIdentityWcdma) {
++                    android.hardware.radio.V1_2.CellIdentityWcdma dst =
++                            new android.hardware.radio.V1_2.CellIdentityWcdma();
++                    dst.base = item;
++                    v12.cellIdentity.cellIdentityWcdma.add(dst);
++                }
++                for (android.hardware.radio.V1_0.CellIdentityCdma item
++                        : voiceRegResponse.cellIdentity.cellIdentityCdma) {
++                    android.hardware.radio.V1_2.CellIdentityCdma dst =
++                            new android.hardware.radio.V1_2.CellIdentityCdma();
++                    dst.base = item;
++                    v12.cellIdentity.cellIdentityCdma.add(dst);
++                }
++                for (android.hardware.radio.V1_0.CellIdentityLte item
++                        : voiceRegResponse.cellIdentity.cellIdentityLte) {
++                    android.hardware.radio.V1_2.CellIdentityLte dst =
++                            new android.hardware.radio.V1_2.CellIdentityLte();
++                    dst.base = item;
++                    v12.cellIdentity.cellIdentityLte.add(dst);
++                }
++                for (android.hardware.radio.V1_0.CellIdentityTdscdma item
++                        : voiceRegResponse.cellIdentity.cellIdentityTdscdma) {
++                    android.hardware.radio.V1_2.CellIdentityTdscdma dst =
++                            new android.hardware.radio.V1_2.CellIdentityTdscdma();
++                    dst.base = item;
++                    v12.cellIdentity.cellIdentityTdscdma.add(dst);
++                }
++            }
++        }
++        getVoiceRegistrationStateResponse_1_2(responseInfo, v12);
+     }
+ 
+     /**
+-- 
+2.43.0
+
