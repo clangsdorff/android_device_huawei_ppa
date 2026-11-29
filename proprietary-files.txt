@@ -115,16 +115,6 @@ odm/lib64/libsamsungpdaflib.so
 odm/lib64/skhynix_luna_engine.so;FIX_SONAME
 vendor/bin/CameraDaemon
 vendor/bin/hiaiserver
-vendor/lib64/android.hardware.camera.provider@2.4-external.so;MODULE_SUFFIX=_vendor
-vendor/lib64/android.hardware.camera.provider@2.4-legacy.so;MODULE_SUFFIX=_vendor
-vendor/lib64/camera.device@1.0-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/camera.device@3.2-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/camera.device@3.3-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/camera.device@3.4-external-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/camera.device@3.4-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/camera.device@3.5-external-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/camera.device@3.5-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/hw/android.hardware.camera.provider@2.4-impl.so;MODULE_SUFFIX=_vendor
 vendor/lib64/hw/hicam.hal.bz.so
 vendor/lib64/hw/hicam.hal.service.so
 vendor/lib64/hwcam/hwcam.ddt.so
