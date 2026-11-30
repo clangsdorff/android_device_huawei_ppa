@@ -775,8 +775,38 @@ void Session::handleDetectInteraction(const std::shared_ptr<CancellationToken>& 
         mActiveToken = token;
     }
 
-    const ppa::IrqWaitResult w = mSensor->waitForFingerDown(0, token->canceled);
-    if (w == ppa::IrqWaitResult::Irq && !token->canceled.load() && !mClosed.load()) {
+    auto imgBuf = mAlgo->allocImageBuffer();
+    auto agcFn = [this](const uint8_t* p, bool isFull, uint32_t* v0c, uint32_t* v20,
+                        bool* needMore, bool* noFinger) {
+        return mAlgo->checkAgcFrame(p, isFull, v0c, v20, needMore, noFinger);
+    };
+
+    // a stuck-high irq line reports a finger on every arm; each detect wakes the screen
+    bool detected = false;
+    ppa::IrqWaitResult w = ppa::IrqWaitResult::Error;
+    while (imgBuf.data && !token->canceled.load() && !mClosed.load()) {
+        w = mSensor->waitForFingerDown(0, token->canceled);
+        if (w != ppa::IrqWaitResult::Irq || token->canceled.load() || mClosed.load()) {
+            break;
+        }
+        ppa::SileadGain usedGain;
+        const ppa::CaptureStatus cap =
+                mSensor->captureWithFastAgc(imgBuf.data, &usedGain, token->canceled, agcFn);
+        if (cap == ppa::CaptureStatus::Canceled) {
+            break;
+        }
+        if (cap == ppa::CaptureStatus::Ok) {
+            detected = true;
+            break;
+        }
+        LOG(WARNING) << "detect irq without finger, rearming";
+        mSensor->waitForFingerUp(kFingerUpWaitMs, token->canceled);
+        for (int i = 0; i < 10 && !token->canceled.load() && !mClosed.load(); ++i) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+    }
+
+    if (detected) {
         mCb->onAcquired(AcquiredInfo::START, 0);
         mCb->onAcquired(AcquiredInfo::GOOD, 0);
         mCb->onInteractionDetected();
