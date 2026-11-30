@@ -219,6 +219,7 @@ CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain*
     // Matches cfg_gsl6157b: max_small=9 (byte[424]), max_full=5 (byte[423]).
     constexpr uint32_t kMaxPartialAgcSteps = 9;
     constexpr uint32_t kMaxFullAgcSteps = 5;
+    constexpr uint32_t kMaxPartialNoFingerSteps = 3;
 
     // Phase 1: 32x32 partial AGC (converges DC/gain quickly over SPI).
     for (uint32_t step = 0; step < kMaxPartialAgcSteps; ++step) {
@@ -243,8 +244,12 @@ CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain*
         const uint32_t prevV20 = gain.v20;
         if (algoAgc && algoAgc(partialBuf, /*isFull=*/false, &gain.v0c, &gain.v20, &needMore,
                                &noFinger)) {
-            if (noFinger && step >= 1) {
-                return CaptureStatus::NoFinger;
+            // the down irq fires on approach, before the ridges touch the plate
+            if (noFinger) {
+                if (step + 1 >= kMaxPartialNoFingerSteps) {
+                    return CaptureStatus::NoFinger;
+                }
+                continue;
             }
             if (!needMore) {
                 break;

@@ -296,6 +296,7 @@ AlgoFrameStatus SileadAlgo::authenticateFrame(const uint8_t* frame5760, int32_t*
     int32_t q = 0;
     int32_t cov = 0;
     const int32_t r = mSym->auth(frame5760, &fid, &q, &cov);
+    LOG(INFO) << "auth r=" << r << " fid=" << fid << " q=" << q << " cov=" << cov;
     if (r >= 0 && fid != 0) {
         if (outMatchedFid) {
             *outMatchedFid = static_cast<int32_t>(fid);
@@ -305,8 +306,14 @@ AlgoFrameStatus SileadAlgo::authenticateFrame(const uint8_t* frame5760, int32_t*
     if (r == kErrAuthMismatch || r >= 0) {
         return AlgoFrameStatus::Mismatch;
     }
-    if (r == -2) {
+    if (r == -2 || r == kErrQualityFailed) {
         return AlgoFrameStatus::QualityFailed;
+    }
+    if (r == kErrCoverageFailed) {
+        return AlgoFrameStatus::CoverageFailed;
+    }
+    if (r == kErrQualityCoverageFailed) {
+        return AlgoFrameStatus::QualityCoverageFailed;
     }
     return AlgoFrameStatus::Mismatch;
 }

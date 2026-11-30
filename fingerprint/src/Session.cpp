@@ -19,6 +19,7 @@ constexpr int64_t kTimedLockoutDurationMs = 30000;
 constexpr uint32_t kEnrollTimeoutMs = 120000;
 constexpr uint32_t kFingerUpWaitMs = 3000;
 constexpr int32_t kAuthMaxAttemptsPerPress = 2;
+constexpr int32_t kAuthMaxCapturesPerPress = 4;
 
 int64_t bootTimeMs() {
     struct timespec ts {};
@@ -681,10 +682,14 @@ void Session::handleAuthenticate(int64_t operationId,
 
         bool matchedThisPress = false;
         bool triedMatch = false;
+        bool badImage = false;
+        ppa::AlgoFrameStatus lastQuality = ppa::AlgoFrameStatus::QualityFailed;
         ppa::SileadGain matchedGain;
         int32_t matchedFid = 0;
+        int matches = 0;
 
-        for (int attempt = 0; attempt < kAuthMaxAttemptsPerPress; ++attempt) {
+        for (int attempt = 0;
+             attempt < kAuthMaxCapturesPerPress && matches < kAuthMaxAttemptsPerPress; ++attempt) {
             if (mClosed.load() || token->canceled.load()) {
                 canceled = true;
                 break;
@@ -707,7 +712,6 @@ void Session::handleAuthenticate(int64_t operationId,
                 continue;
             }
 
-            triedMatch = true;
             int32_t fid = 0;
             const ppa::AlgoFrameStatus ar = mAlgo->authenticateFrame(imgBuf.data, &fid);
             if (ar == ppa::AlgoFrameStatus::Ok && fid != 0) {
@@ -716,6 +720,16 @@ void Session::handleAuthenticate(int64_t operationId,
                 matchedGain = usedGain;
                 break;
             }
+            // a lifting finger gives a washed out frame; that is not a wrong finger
+            if (ar == ppa::AlgoFrameStatus::QualityFailed ||
+                ar == ppa::AlgoFrameStatus::CoverageFailed ||
+                ar == ppa::AlgoFrameStatus::QualityCoverageFailed) {
+                badImage = true;
+                lastQuality = ar;
+                continue;
+            }
+            triedMatch = true;
+            ++matches;
         }
 
         if (canceled) {
@@ -743,6 +757,8 @@ void Session::handleAuthenticate(int64_t operationId,
             if (checkLockoutBeforeAuth()) {
                 break;
             }
+        } else if (badImage) {
+            mCb->onAcquired(mapAlgoErrorToAcquired(lastQuality), 0);
         } else {
             mSensor->resetLastGoodGain();
             mCb->onAcquired(AcquiredInfo::INSUFFICIENT, 0);
