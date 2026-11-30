@@ -140,3 +140,8 @@ BOARD_WLAN_DEVICE := wlan0
 WPA_SUPPLICANT_VERSION := VER_0_8_X
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211
 BOARD_HOSTAPD_DRIVER := NL80211
+
+# GApps
+ifneq ($(wildcard vendor/gapps/arm64/arm64-vendor.mk),)
+PRODUCT_COPY_FILES := $(filter-out vendor/addons/%gms_fsverity_cert.der,$(PRODUCT_COPY_FILES))
+endif
