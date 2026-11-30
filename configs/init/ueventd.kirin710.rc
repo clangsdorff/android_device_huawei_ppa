@@ -1,5 +1,6 @@
 /dev/ion                0666    system  system
 /dev/mali0              0666    system  system
+/dev/graphics/fb0       0660    system  graphics
 /dev/graphics/fb2       0660    system  system
 /dev/rpmsg-hisi0        0600    media   media
 /dev/memory_throughput	0660	system	system
