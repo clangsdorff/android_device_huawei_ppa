@@ -9,6 +9,13 @@
             "Controller": "cpuset",
             "Path": "top-app"
           }
+        },
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "schedtune",
+            "Path": "top-app"
+          }
         }
       ]
     },
@@ -21,6 +28,13 @@
             "Controller": "cpuset",
             "Path": "top-app"
           }
+        },
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "schedtune",
+            "Path": "top-app"
+          }
         }
       ]
     },
@@ -30,11 +44,27 @@
     },
     {
       "Name": "SCHED_QOS_SENSITIVE_STANDARD",
-      "Actions": []
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "schedtune",
+            "Path": "top-app"
+          }
+        }
+      ]
     },
     {
       "Name": "SCHED_QOS_SENSITIVE_EXTREME",
-      "Actions": []
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "schedtune",
+            "Path": "top-app"
+          }
+        }
+      ]
     },
     {
       "Name": "PreferIdleSet",

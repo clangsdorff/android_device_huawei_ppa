@@ -31,6 +31,7 @@ BOARD_HAVE_BLUETOOTH := true
 # Display / Graphics
 TARGET_SCREEN_DENSITY := 420
 TARGET_USES_VULKAN := false
+NUM_FRAMEBUFFER_SURFACE_BUFFERS := 3
 
 # Legacy ION & Gralloc 2.x (4.14 kernel / Android 10 vendor)
 $(call soong_config_set_bool,libion,legacy_impl,true)
