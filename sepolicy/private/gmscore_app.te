@@ -1,0 +1,1 @@
+dontaudit gmscore_app vendor_security_patch_level_prop:file r_file_perms;

@@ -2,4 +2,8 @@ allow hal_wifi_supplicant_default wifi_vendor_data_file:dir search;
 
 # stock wpa_supplicant_hisi starts as root and drops to wifi
 allow hal_wifi_supplicant_default self:capability { setuid setgid };
+allow hal_wifi_supplicant_default hi1102a_data_file:dir r_dir_perms;
+allow hal_wifi_supplicant_default hi1102a_data_file:file r_file_perms;
+allow hal_wifi_supplicant_default hi1102a_data_file:lnk_file r_file_perms;
+get_prop(hal_wifi_supplicant_default, vendor_huawei_prop)
 dontaudit hal_wifi_supplicant_default { default_prop config_prop system_prop }:file r_file_perms;

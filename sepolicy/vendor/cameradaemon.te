@@ -57,3 +57,5 @@ r_dir_file(cameradaemon, sysfs_thermal)
 allow cameradaemon hal_hiaiserver_hwservice:hwservice_manager find;
 binder_call(cameradaemon, hiaiserver)
 allow cameradaemon sysfs_gpu:dir search;
+dontaudit cameradaemon system_data_file:dir search;
+dontaudit cameradaemon memtrackproxy_service:service_manager find;

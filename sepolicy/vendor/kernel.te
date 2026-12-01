@@ -34,3 +34,4 @@ allow kernel modem_log_file:dir create_dir_perms;
 allow kernel modem_log_file:file create_file_perms;
 allow kernel system_data_root_file:dir search;
 allow kernel system_data_file:dir getattr;
+dontaudit kernel anr_data_file:dir search;

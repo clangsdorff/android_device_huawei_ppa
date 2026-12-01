@@ -30,6 +30,8 @@ type_transition rild vendor_data_file:dir hinetmanager_data_file "hinetmanager";
 allow rild vendor_data_file:dir { add_name write };
 
 get_prop(rild, vendor_huawei_prop)
+allow rild sysfs_vendor_display:dir search;
+allow rild sysfs_vendor_display:file w_file_perms;
 dontaudit rild { config_prop default_prop system_prop }:file r_file_perms;
 dontaudit rild shell_data_file:dir search;
 

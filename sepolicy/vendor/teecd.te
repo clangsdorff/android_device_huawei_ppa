@@ -15,9 +15,9 @@ allow tee hisi_log_device:chr_file rw_file_perms;
 allow tee proc_kernel_stp:file { getattr open write };
 
 # teecd authenticates caller process identity via /proc/<pid>/{cmdline,attr/current}
-allow tee { hal_gatekeeper_default hal_keymaster_default }:dir search;
-allow tee { hal_gatekeeper_default hal_keymaster_default }:file r_file_perms;
-allow tee { hal_gatekeeper_default hal_keymaster_default }:process getattr;
+allow tee { hal_drm_widevine hal_gatekeeper_default hal_keymaster_default }:dir search;
+allow tee { hal_drm_widevine hal_gatekeeper_default hal_keymaster_default }:file r_file_perms;
+allow tee { hal_drm_widevine hal_gatekeeper_default hal_keymaster_default }:process getattr;
 
 set_prop(tee, vendor_huawei_prop)
 get_prop(tee, hwservicemanager_prop)

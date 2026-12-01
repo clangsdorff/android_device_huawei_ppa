@@ -1,0 +1,2 @@
+allow incidentd sysfs_battery_rw:dir search;
+allow incidentd sysfs_battery_rw:file r_file_perms;
