@@ -1,3 +1,2 @@
 allow dumpstate sysfs_mmc:file r_file_perms;
-allow dumpstate teecd_data_file:dir getattr;
 allow dumpstate teecd_data_file:filesystem getattr;

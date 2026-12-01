@@ -25,7 +25,6 @@ constexpr int32_t kErrSameArea = -1020;
 constexpr int32_t kErrQualityFailed = -1021;
 constexpr int32_t kErrCoverageFailed = -1022;
 constexpr int32_t kErrQualityCoverageFailed = -1023;
-constexpr int32_t kErrAuthMismatch = -1031;
 constexpr int32_t kErrTemplateFull = -1033;
 
 // ABI layout of silfp_algo_check_image state verified in libsl_fp_nosec.so (0x21d90 / 0x2f930)
