@@ -152,7 +152,7 @@ on init
     chmod 660 /dev/iaware_qos_ctrl
 #Added for qosctrl end
 
-    write /sys/class/devfreq/gpufreq/gpu_scene_aware/scene_para 0:75:596000000:100:6,75:596000000:80:682000000:85
+    write /sys/class/devfreq/gpufreq/gpu_scene_aware/scene_para 0:85:567000000:100:20,80:567000000:90:682000000:80
 
     write /sys/class/devfreq/ddrfreq/min_freq 1622000000
     write /sys/class/devfreq/ddrfreq/max_freq 1622000000
@@ -260,14 +260,9 @@ on init
     write /dev/stune/top-app/schedtune.boost 1
     write /dev/stune/top-app/schedtune.prefer_idle 1
     write /dev/stune/vip/schedtune.prefer_idle 1
-    write /dev/stune/foreground/schedtune.prefer_idle 1
-    write /dev/stune/rt/schedtune.prefer_idle 1
-    write /dev/stune/camera-daemon/schedtune.prefer_idle 1
     write /dev/stune/top-app/schedtune.top_task 1
     write /dev/stune/vip/schedtune.top_task 1
     write /dev/stune/foreground/schedtune.top_task 1
-    write /dev/stune/rt/schedtune.top_task 1
-    write /dev/stune/camera-daemon/schedtune.top_task 1
 
     #mem-latency config
     write /sys/class/devfreq/memlat_cpu0/governor mem_latency
@@ -308,30 +303,30 @@ on property:sys.boot_completed=1
     chmod 0660 /sys/devices/system/cpu/cpu4/cpufreq/scaling_setspeed
     write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor schedutil
     restorecon_recursive /sys/devices/system/cpu/cpu0/cpufreq/schedutil
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/go_hispeed_load 85
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/go_hispeed_load 95
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/hispeed_freq 1325000
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/target_loads 70:960000:75:1152000:80:1325000:85:1440000:90
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/above_hispeed_delay 15000
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/min_sample_time 39000
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/target_loads 75:960000:80:1152000:85:1325000:90:1440000:95
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/above_hispeed_delay 19000
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/min_sample_time 59000
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/boostpulse_duration 160000
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/fast_ramp_down 1
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/fast_ramp_up 1
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/io_is_busy 1
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/io_is_busy 0
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/top_task_hist_size 3
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/top_task_stats_policy 1
 
     write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor schedutil
     restorecon_recursive /sys/devices/system/cpu/cpu4/cpufreq/schedutil
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/go_hispeed_load 85
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/go_hispeed_load 90
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/hispeed_freq 1364000
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/target_loads 75:1364000:80:1690000:90
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/above_hispeed_delay 19000:1536000:19000:1690000:19000
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/min_sample_time 39000
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/target_loads 80:1364000:85:1690000:95
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/above_hispeed_delay 39000:1536000:79000:1690000:19000
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/min_sample_time 19000
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_down 1
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_up 1
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/io_is_busy 1
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_up 0
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/io_is_busy 0
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/top_task_hist_size 3
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/top_task_stats_policy 1
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/top_task_stats_policy 0
 
     chown system system /sys/kernel/debug/freqdump/loadmonitor_enable
     chmod 660 /sys/kernel/debug/freqdump/loadmonitor_enable
@@ -340,7 +335,7 @@ on property:sys.boot_completed=1
 
     write /sys/kernel/eas/boost 0
     write /sys/kernel/eas/boot_boost 0
-    write /sys/kernel/eas/capacity_margin 1380
+    write /sys/kernel/eas/capacity_margin 1560
 
     write /proc/sys/kernel/sched_schedstats 0
 
@@ -352,12 +347,6 @@ on property:sys.boot_completed=1
     write /dev/stune/top-app/schedtune.boost 1
     write /dev/stune/top-app/schedtune.prefer_idle 1
     write /dev/stune/top-app/schedtune.top_task 1
-    write /dev/stune/foreground/schedtune.prefer_idle 1
-    write /dev/stune/foreground/schedtune.top_task 1
-    write /dev/stune/rt/schedtune.prefer_idle 1
-    write /dev/stune/rt/schedtune.top_task 1
-    write /dev/stune/camera-daemon/schedtune.prefer_idle 1
-    write /dev/stune/camera-daemon/schedtune.top_task 1
 
     write /sys/block/dm-0/queue/read_ahead_kb 128
     write /sys/block/dm-1/queue/read_ahead_kb 128

@@ -136,11 +136,12 @@
             ],
             "Values": [
                 "40",
+                "25",
                 "15",
                 "10",
                 "1"
             ],
-            "DefaultIndex": 3,
+            "DefaultIndex": 4,
             "ResetOnInit": true
         },
         {
@@ -202,79 +203,79 @@
         {
             "PowerHint": "INTERACTION",
             "Node": "SchedtuneTopAppBoost",
-            "Duration": 600,
-            "Value": "15"
+            "Duration": 1000,
+            "Value": "25"
         },
         {
             "PowerHint": "INTERACTION",
             "Node": "SchedtuneTopAppFreqBoost",
-            "Duration": 600,
+            "Duration": 1000,
             "Value": "15"
         },
         {
             "PowerHint": "INTERACTION",
             "Node": "CPULittleClusterMinFreq",
-            "Duration": 500,
-            "Value": "1152000"
+            "Duration": 1000,
+            "Value": "1440000"
         },
         {
             "PowerHint": "INTERACTION",
             "Node": "CPUBigClusterMinFreq",
-            "Duration": 500,
-            "Value": "1172000"
+            "Duration": 1000,
+            "Value": "1536000"
         },
         {
             "PowerHint": "INTERACTION",
             "Node": "DDRMinFreq",
-            "Duration": 500,
-            "Value": "902000000"
+            "Duration": 1000,
+            "Value": "1245000000"
         },
         {
             "PowerHint": "INTERACTION",
             "Node": "GPUMinFreq",
-            "Duration": 600,
-            "Value": "528000000"
+            "Duration": 1200,
+            "Value": "596000000"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "SchedtuneTopAppBoost",
-            "Duration": 2000,
+            "Duration": 3000,
             "Value": "40"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "SchedtuneTopAppFreqBoost",
-            "Duration": 2000,
+            "Duration": 3000,
             "Value": "35"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "CPULittleClusterMinFreq",
-            "Duration": 2000,
-            "Value": "1536000"
+            "Duration": 3000,
+            "Value": "1697000"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "CPUBigClusterMinFreq",
-            "Duration": 2000,
-            "Value": "1844000"
+            "Duration": 3000,
+            "Value": "1997000"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "DDRMinFreq",
-            "Duration": 2000,
+            "Duration": 3000,
             "Value": "1622000000"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "GPUMinFreq",
-            "Duration": 1200,
-            "Value": "682000000"
+            "Duration": 1500,
+            "Value": "826000000"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "EASBoost",
-            "Duration": 2000,
+            "Duration": 3000,
             "Value": "1"
         },
         {
