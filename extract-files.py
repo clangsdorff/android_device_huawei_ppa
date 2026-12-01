@@ -128,6 +128,7 @@ blob_fixups: blob_fixups_user_type = {
         'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C648EOY.so',
         'odm/lib64/hwcam/hwcam.kirin710.PPA.s.C648YGA.so',
         'vendor/lib64/libcamera_perftrace.so',
+        'vendor/lib64/libperfhub_service.so',
     ): blob_fixup()
         .replace_needed('libtinyxml2.so', 'libtinyxml2-v29.so'),
     'odm/lib64/skhynix_luna_engine.so': blob_fixup()
