@@ -81,10 +81,10 @@ on init
     chown system system /sys/class/devfreq/gpufreq/mali_ondemand/cl_boost_freq
     chmod 660 /sys/class/devfreq/gpufreq/mali_ondemand/cl_boost_freq
 
-    chown root system /sys/class/devfreq/ddrfreq/max_freq
-    chmod 644 /sys/class/devfreq/ddrfreq/max_freq
-    chown root system /sys/class/devfreq/ddrfreq/min_freq
-    chmod 644 /sys/class/devfreq/ddrfreq/min_freq
+    chown system system /sys/class/devfreq/ddrfreq/max_freq
+    chmod 0660 /sys/class/devfreq/ddrfreq/max_freq
+    chown system system /sys/class/devfreq/ddrfreq/min_freq
+    chmod 0660 /sys/class/devfreq/ddrfreq/min_freq
     chown root system /sys/class/devfreq/ddrfreq/ddr_bandwidth
     chmod 644 /sys/class/devfreq/ddrfreq/ddr_bandwidth
     chown root system /sys/class/devfreq/ddrfreq/cur_freq
@@ -152,7 +152,7 @@ on init
     chmod 660 /dev/iaware_qos_ctrl
 #Added for qosctrl end
 
-    write /sys/class/devfreq/gpufreq/gpu_scene_aware/scene_para 0:85:567000000:100:20,80:567000000:90:682000000:80
+    write /sys/class/devfreq/gpufreq/gpu_scene_aware/scene_para 0:75:596000000:100:6,75:596000000:80:682000000:85
 
     write /sys/class/devfreq/ddrfreq/min_freq 1622000000
     write /sys/class/devfreq/ddrfreq/max_freq 1622000000
@@ -200,7 +200,7 @@ on init
     write /dev/cpuset/foreground/boost/cpus 0-7
     write /dev/cpuset/foreground/boost/mems 0
     mkdir /dev/cpuset/background
-    write /dev/cpuset/background/cpus 0-3
+    write /dev/cpuset/background/cpus 0-2
     write /dev/cpuset/background/mems 0
 
     # system-background is for system tasks that should only run on
@@ -253,11 +253,21 @@ on init
     chmod 0664 /dev/stune/vip/tasks
     chown system system /dev/stune/vip/schedtune.boost
     chmod 0664 /dev/stune/vip/schedtune.boost
+    chown system system /dev/stune/top-app/schedtune.boost
+    chmod 0664 /dev/stune/top-app/schedtune.boost
+    chown system system /dev/stune/top-app/schedtune.freq_boost
+    chmod 0664 /dev/stune/top-app/schedtune.freq_boost
+    write /dev/stune/top-app/schedtune.boost 1
     write /dev/stune/top-app/schedtune.prefer_idle 1
     write /dev/stune/vip/schedtune.prefer_idle 1
+    write /dev/stune/foreground/schedtune.prefer_idle 1
+    write /dev/stune/rt/schedtune.prefer_idle 1
+    write /dev/stune/camera-daemon/schedtune.prefer_idle 1
     write /dev/stune/top-app/schedtune.top_task 1
     write /dev/stune/vip/schedtune.top_task 1
     write /dev/stune/foreground/schedtune.top_task 1
+    write /dev/stune/rt/schedtune.top_task 1
+    write /dev/stune/camera-daemon/schedtune.top_task 1
 
     #mem-latency config
     write /sys/class/devfreq/memlat_cpu0/governor mem_latency
@@ -298,27 +308,30 @@ on property:sys.boot_completed=1
     chmod 0660 /sys/devices/system/cpu/cpu4/cpufreq/scaling_setspeed
     write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor schedutil
     restorecon_recursive /sys/devices/system/cpu/cpu0/cpufreq/schedutil
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/go_hispeed_load 95
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/go_hispeed_load 85
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/hispeed_freq 1325000
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/target_loads 75:960000:80:1152000:85:1325000:90:1440000:95
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/above_hispeed_delay 19000
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/min_sample_time 59000
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/target_loads 70:960000:75:1152000:80:1325000:85:1440000:90
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/above_hispeed_delay 15000
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/min_sample_time 39000
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/boostpulse_duration 160000
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/fast_ramp_down 1
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/fast_ramp_up 1
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/io_is_busy 1
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/top_task_hist_size 3
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/top_task_stats_policy 1
 
     write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor schedutil
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/go_hispeed_load 90
+    restorecon_recursive /sys/devices/system/cpu/cpu4/cpufreq/schedutil
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/go_hispeed_load 85
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/hispeed_freq 1364000
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/target_loads 80:1364000:85:1690000:95
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/above_hispeed_delay 39000:1536000:79000:1690000:19000
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/min_sample_time 19000
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/target_loads 75:1364000:80:1690000:90
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/above_hispeed_delay 19000:1536000:19000:1690000:19000
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/min_sample_time 39000
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_down 1
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_up 0
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_up 1
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/io_is_busy 1
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/top_task_hist_size 3
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/top_task_stats_policy 0
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/top_task_stats_policy 1
 
     chown system system /sys/kernel/debug/freqdump/loadmonitor_enable
     chmod 660 /sys/kernel/debug/freqdump/loadmonitor_enable
@@ -327,7 +340,38 @@ on property:sys.boot_completed=1
 
     write /sys/kernel/eas/boost 0
     write /sys/kernel/eas/boot_boost 0
-    write /sys/kernel/eas/capacity_margin 1560
+    write /sys/kernel/eas/capacity_margin 1380
+
+    write /proc/sys/kernel/sched_schedstats 0
+
+    write /dev/cpuset/restricted/cpus 0-3
+    chown system system /dev/stune/top-app/schedtune.boost
+    chmod 0664 /dev/stune/top-app/schedtune.boost
+    chown system system /dev/stune/top-app/schedtune.freq_boost
+    chmod 0664 /dev/stune/top-app/schedtune.freq_boost
+    write /dev/stune/top-app/schedtune.boost 1
+    write /dev/stune/top-app/schedtune.prefer_idle 1
+    write /dev/stune/top-app/schedtune.top_task 1
+    write /dev/stune/foreground/schedtune.prefer_idle 1
+    write /dev/stune/foreground/schedtune.top_task 1
+    write /dev/stune/rt/schedtune.prefer_idle 1
+    write /dev/stune/rt/schedtune.top_task 1
+    write /dev/stune/camera-daemon/schedtune.prefer_idle 1
+    write /dev/stune/camera-daemon/schedtune.top_task 1
+
+    write /sys/block/dm-0/queue/read_ahead_kb 128
+    write /sys/block/dm-1/queue/read_ahead_kb 128
+    write /sys/block/dm-2/queue/read_ahead_kb 128
+    write /sys/block/mmcblk0/queue/read_ahead_kb 128
+    write /sys/block/mmcblk0/queue/iostats 0
+    write /sys/block/mmcblk0/queue/add_random 0
+
+    write /proc/sys/vm/swappiness 100
+    write /proc/sys/vm/vfs_cache_pressure 50
+    write /proc/sys/vm/dirty_background_ratio 5
+    write /proc/sys/vm/dirty_ratio 15
+    write /proc/sys/vm/watermark_scale_factor 20
+    write /proc/sys/vm/stat_interval 10
 
     write /sys/class/devfreq/ddrfreq/min_freq 0
     write /sys/class/devfreq/ddrfreq/max_freq 0
@@ -659,10 +703,10 @@ on boot
     # top n memory process
     chown system system /proc/driver/process_mem
 
-    # free swapcache aggressively
-    write /proc/sys/vm/free_swapcache_aggressively 1
+    # Keep swapcache intact to avoid redundant zram re-compression
+    write /proc/sys/vm/free_swapcache_aggressively 0
 
-    # rcc module
+    # rcc module (EMUI iAware background compressor; disabled on AOSP)
     chown system system /sys/kernel/rcc/enable
     chown system system /sys/kernel/rcc/event
     chown system system /sys/kernel/rcc/idle_threshold
@@ -676,9 +720,7 @@ on boot
     chown system system /sys/kernel/rcc/force_once
     chown system system /sys/kernel/rcc/max_anon_clean_size
 
-    write /sys/kernel/rcc/event PASSIVE_MODE
-    write /sys/kernel/rcc/max_anon_clean_size 512M
-    write /sys/kernel/rcc/enable 1
+    write /sys/kernel/rcc/enable 0
 
     setprop vendor.thermal.link_ready 1
     setprop vendor.powerhal.init 1
@@ -720,7 +762,6 @@ on post-fs-data
     chmod 770 /data/vendor/camera/img
 
 on property:sys.boot_completed=1
-    write /sys/kernel/rcc/event BOOT_COMPLETE
     write /sys/class/hw_power/interface/iin_limit "rc all 0"
 
 on property:service.bootanim.exit=1
