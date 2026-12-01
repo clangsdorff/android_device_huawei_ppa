@@ -1,0 +1,82 @@
+From b139046e328fbbcc8ed867e07053a42be83d6cce Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 21:49:27 +0300
+Subject: [PATCH] PhoneSwitcher: stop allow-data storm and report preferred
+ phone id
+
+---
+ .../telephony/data/PhoneSwitcher.java         | 23 +++++++++++--------
+ 1 file changed, 14 insertions(+), 9 deletions(-)
+
+diff --git a/src/java/com/android/internal/telephony/data/PhoneSwitcher.java b/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
+index 8f06cb7..2c0a9c3 100644
+--- a/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
++++ b/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
+@@ -1214,15 +1214,16 @@ public class PhoneSwitcher extends Handler {
+                     for (Integer i : newActivePhones) log("  " + i);
+                 }
+ 
++                boolean force = EVALUATION_REASON_RADIO_ON.equals(reason);
+                 for (int phoneId = 0; phoneId < mActiveModemCount; phoneId++) {
+                     if (!newActivePhones.contains(phoneId)) {
+-                        deactivate(phoneId);
++                        switchPhone(phoneId, false, force);
+                     }
+                 }
+ 
+                 // only activate phones up to the limit
+                 for (int phoneId : newActivePhones) {
+-                    activate(phoneId);
++                    switchPhone(phoneId, true, force);
+                 }
+             }
+         }
+@@ -1235,16 +1236,16 @@ public class PhoneSwitcher extends Handler {
+     }
+ 
+     protected void activate(int phoneId) {
+-        switchPhone(phoneId, true);
++        switchPhone(phoneId, true, false);
+     }
+ 
+     protected void deactivate(int phoneId) {
+-        switchPhone(phoneId, false);
++        switchPhone(phoneId, false, false);
+     }
+ 
+-    private void switchPhone(int phoneId, boolean active) {
++    private void switchPhone(int phoneId, boolean active, boolean force) {
+         PhoneState state = mPhoneStates[phoneId];
+-        if (mHalCommandToUse != HAL_COMMAND_ALLOW_DATA && state.active == active) return;
++        if (!force && state.lastRequested != 0 && state.active == active) return;
+         state.active = active;
+         logl((active ? "activate " : "deactivate ") + phoneId);
+         state.lastRequested = System.currentTimeMillis();
+@@ -1927,17 +1928,21 @@ public class PhoneSwitcher extends Handler {
+                         phoneId), MODEM_COMMAND_RETRY_PERIOD_MS);
+             return;
+         }
++        final int preferredPhoneId = mHalCommandToUse != HAL_COMMAND_PREFERRED_DATA
++                ? mPreferredDataPhoneId : phoneId;
+         if (commandSuccess) {
+             logl("onDdsSwitchResponse: DDS switch success on phoneId = " + phoneId);
+-            mAutoDataSwitchController.displayAutoDataSwitchNotification(phoneId,
+-                    mLastSwitchPreferredDataReason == DataSwitch.Reason.DATA_SWITCH_REASON_AUTO);
++            if (phoneId == preferredPhoneId) {
++                mAutoDataSwitchController.displayAutoDataSwitchNotification(preferredPhoneId,
++                        mLastSwitchPreferredDataReason == DataSwitch.Reason.DATA_SWITCH_REASON_AUTO);
++            }
+         }
+         mCurrentDdsSwitchFailure.get(phoneId).clear();
+         // Notify all registrants
+         mActivePhoneRegistrants.notifyRegistrants();
+         notifyPreferredDataSubIdChanged();
+         mPhoneSwitcherCallbacks.forEach(callback -> callback.invokeFromExecutor(
+-                () -> callback.onPreferredDataPhoneIdChanged(phoneId)));
++                () -> callback.onPreferredDataPhoneIdChanged(preferredPhoneId)));
+     }
+ 
+     private boolean isPhoneIdValidForRetry(int phoneId) {
+-- 
+2.56.0
+
