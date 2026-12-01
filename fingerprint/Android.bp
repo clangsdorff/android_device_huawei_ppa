@@ -17,6 +17,7 @@ cc_binary {
         "src/SileadStorage.cpp",
         "src/Fingerprint.cpp",
         "src/Session.cpp",
+        "src/SessionOperations.cpp",
     ],
     cflags: [
         "-Wall",
