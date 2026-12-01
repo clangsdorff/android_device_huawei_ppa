@@ -27,4 +27,11 @@
         <item>178</item>
         <item>255</item>
     </integer-array>
+
+    <!-- Kernel supports CTR, XCBC, CMAC; declare them on API 29 shipping level for IWLAN/IPsec -->
+    <string-array name="config_optionalIpSecAlgorithms" translatable="false">
+        <item>rfc3686(ctr(aes))</item>
+        <item>xcbc(aes)</item>
+        <item>cmac(aes)</item>
+    </string-array>
 </resources>
