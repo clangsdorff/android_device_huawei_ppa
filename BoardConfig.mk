@@ -40,9 +40,8 @@ $(call soong_config_set_bool,libui,legacy_gralloc,true)
 # Soundtrigger impl compile_multilib follows audioserver
 AUDIOSERVER_MULTILIB := first
 
-# Health (no Qualcomm charging_enabled sysfs on Kirin 710A; avoid infinite probe loop)
-$(call soong_config_set_bool,lineage_health,charging_control_supports_toggle,false)
-$(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,false)
+# Kernel 4.14 lacks userfaultfd minor-fault support required by ART UFFD GC
+OVERRIDE_ENABLE_UFFD_GC := false
 
 # Kernel
 TARGET_KERNEL_SOURCE := kernel/huawei/kirin710

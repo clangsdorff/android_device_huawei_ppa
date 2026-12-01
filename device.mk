@@ -41,7 +41,6 @@ AB_OTA_UPDATER := false
 
 # Dalvik / Memory
 PRODUCT_ENABLE_UFFD_GC := false
-OVERRIDE_ENABLE_UFFD_GC := false
 
 # Init & Fstab
 PRODUCT_PACKAGES += \
@@ -139,8 +138,7 @@ PRODUCT_PACKAGES += \
 
 # Health
 PRODUCT_PACKAGES += \
-    android.hardware.health-service.example \
-    vendor.lineage.health-service.default
+    android.hardware.health-service.example
 
 # Light
 PRODUCT_PACKAGES += \
