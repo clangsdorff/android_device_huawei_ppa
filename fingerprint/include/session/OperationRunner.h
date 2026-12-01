@@ -63,6 +63,7 @@ class OperationRunner {
         int32_t matchedFid = 0;
         SileadGain matchedGain;
         AlgoFrameStatus lastQuality = AlgoFrameStatus::QualityFailed;
+        bool fingerGone = false;
     };
 
     AgcEvaluator makeAgcEvaluator();

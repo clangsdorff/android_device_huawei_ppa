@@ -106,6 +106,7 @@ class SileadAlgo {
                              std::vector<uint8_t>* outUpdatedTpl);
 
     AgcOutcome checkAgcFrame(const uint8_t* frameBuf, bool isFull, SileadGain* gain);
+    void resetAgcState();
 
   private:
     struct Sym;

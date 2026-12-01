@@ -62,13 +62,15 @@ class SileadSensor {
 
     CaptureStatus captureWithFastAgc(uint8_t* fullOut5760, SileadGain* outUsedGain,
                                      const std::atomic<bool>& cancelFlag,
-                                     const AgcEvaluator& evaluator = {});
+                                     const AgcEvaluator& evaluator = {},
+                                     bool tryDirectFull = false);
 
     void setLastGoodGain(const SileadGain& gain);
     void resetLastGoodGain();
     SileadGain lastGoodGain() const;
 
   private:
+    bool exitIntModeIfNeeded();
     IrqWaitResult waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount, uint32_t timeoutMs,
                                  const std::atomic<bool>& cancelFlag);
     CaptureStatus runPartialAgcPhase(SileadGain* gain, const std::atomic<bool>& cancelFlag,
@@ -78,6 +80,7 @@ class SileadSensor {
                                   const AgcEvaluator& evaluator);
 
     SileadDevice* mDevice;
+    std::atomic<bool> mInIntMode{false};
     mutable std::mutex mGainMutex;
     SileadGain mLastGoodGain;
 };

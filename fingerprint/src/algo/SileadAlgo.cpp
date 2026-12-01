@@ -3,6 +3,7 @@
 #include "algo/SileadAlgo.h"
 
 #include <android-base/logging.h>
+#include <array>
 #include <cstddef>
 #include <dlfcn.h>
 
@@ -93,6 +94,7 @@ struct SileadAlgo::Sym {
     int32_t (*enrollEnd)(int32_t status, uint32_t fid) = nullptr;
     int32_t (*enrollRelease)() = nullptr;
     uint32_t (*getMaxTplSize)() = nullptr;
+    void (*fineTuneReset)() = nullptr;
 };
 
 void SileadAlgo::DlHandleDeleter::operator()(void* handle) const {
@@ -150,6 +152,7 @@ bool SileadAlgo::init() {
     ok = ok && loadSym(h, "silfp_algo_enroll_end", &mSym->enrollEnd);
     ok = ok && loadSym(h, "silfp_algo_enroll_release", &mSym->enrollRelease);
     ok = ok && loadSym(h, "silfp_algo_get_max_tpl_size", &mSym->getMaxTplSize);
+    mSym->fineTuneReset = reinterpret_cast<void (*)()>(dlsym(h, "FineTune_Param_Reset"));
 
     if (!ok || !initAlgoLocked()) {
         releaseAlgoLocked();
@@ -190,21 +193,27 @@ bool SileadAlgo::initAlgoLocked() {
 }
 
 void SileadAlgo::clearAlgDeInitGlobalPtrLocked() {
-    // libsl_fp_algo.so algDeInit (VA 0x1d7f8) frees *(base + 0x137408) without clearing it,
-    // which causes a Scudo double-free abort on the next silfp_algo_release().
-    constexpr uintptr_t kAlgDeInitOffset = 0x1d7f8u;
-    constexpr uintptr_t kDanglingPtrOffset = 0x137408u;
+    // libsl_fp_algo.so algDeInit (VA 0x1d7f8) frees *(load_bias + 0x137408) without clearing it,
+    // causing a use-after-free in pb_static_pattern_detect_update / pb_spd_decode on reinit.
+    // PT_LOAD[0] has p_vaddr=0x2000, so Bionic dladdr() reports dli_fbase = load_bias + 0x2000.
+    constexpr uintptr_t kAlgDeInitVa = 0x1d7f8u;
+    constexpr uintptr_t kDanglingPtrVa = 0x137408u;
+    constexpr uintptr_t kMinLoadVaddr = 0x2000u;
 
     void* sym = dlsym(mLibHandle.get(), "algDeInit");
     if (!sym) {
         return;
     }
     Dl_info info{};
-    if (dladdr(sym, &info) != 0 && info.dli_fbase != nullptr) {
-        const auto base = reinterpret_cast<uintptr_t>(info.dli_fbase);
-        if (reinterpret_cast<uintptr_t>(sym) - base == kAlgDeInitOffset) {
-            *reinterpret_cast<void**>(base + kDanglingPtrOffset) = nullptr;
-        }
+    if (dladdr(sym, &info) == 0 || info.dli_fbase == nullptr) {
+        return;
+    }
+    const auto symAddr = reinterpret_cast<uintptr_t>(sym);
+    const auto fbase = reinterpret_cast<uintptr_t>(info.dli_fbase);
+    const uintptr_t rel = symAddr - fbase;
+    if (rel == kAlgDeInitVa || rel == (kAlgDeInitVa - kMinLoadVaddr)) {
+        const uintptr_t loadBias = symAddr - kAlgDeInitVa;
+        *reinterpret_cast<void**>(loadBias + kDanglingPtrVa) = nullptr;
     }
 }
 
@@ -323,9 +332,6 @@ AuthResult SileadAlgo::authenticateFrame(const uint8_t* frame5760) {
     if (r >= 0 && fid != 0) {
         return {AlgoFrameStatus::Ok, static_cast<int32_t>(fid)};
     }
-    if (r == kErrAuthMismatch || r >= 0) {
-        return {AlgoFrameStatus::Mismatch, 0};
-    }
     if (r == -2 || r == kErrQualityFailed || r == kErrMoveTooFast || r == kErrDetectNoFinger) {
         return {AlgoFrameStatus::QualityFailed, 0};
     }
@@ -334,6 +340,18 @@ AuthResult SileadAlgo::authenticateFrame(const uint8_t* frame5760) {
     }
     if (r == kErrQualityCoverageFailed) {
         return {AlgoFrameStatus::QualityCoverageFailed, 0};
+    }
+
+    // silfp_algo_auth() returns -1031 on any non-match (including empty/lifted frames);
+    // run image quality only on non-match to separate partial/bad frames from wrong fingers.
+    std::array<uint8_t, SileadSensor::kFullLen> qaBuf{};
+    uint32_t iq = 0;
+    uint32_t area = 0;
+    const int32_t qr = mSym->getImageQuality(frame5760, qaBuf.data(), kImageH, kImageW, kDpi, kDpi,
+                                             &iq, &area);
+    if (qr < 0) {
+        LOG(INFO) << "auth quality reject: qr=" << qr << " q=" << iq << " area=" << area;
+        return {mapQualityError(qr), 0};
     }
     return {AlgoFrameStatus::Mismatch, 0};
 }
@@ -344,10 +362,11 @@ EnrollStepResult SileadAlgo::enrollAddFrame(const uint8_t* frame5760) {
         return {AlgoFrameStatus::Error, 0};
     }
 
+    std::array<uint8_t, SileadSensor::kFullLen> qaBuf{};
     uint32_t q = 0;
     uint32_t area = 0;
     const int32_t qr =
-            mSym->getImageQuality(frame5760, nullptr, kImageH, kImageW, kDpi, kDpi, &q, &area);
+            mSym->getImageQuality(frame5760, qaBuf.data(), kImageH, kImageW, kDpi, kDpi, &q, &area);
     if (qr < 0) {
         LOG(INFO) << "enroll quality reject: qr=" << qr << " q=" << q << " area=" << area;
         return {mapQualityError(qr), 0};
@@ -461,6 +480,13 @@ AgcOutcome SileadAlgo::checkAgcFrame(const uint8_t* frameBuf, bool isFull, Silea
         out.needMore = ((r | 1) != 1);
     }
     return out;
+}
+
+void SileadAlgo::resetAgcState() {
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (mAlgoActive && mSym && mSym->fineTuneReset) {
+        mSym->fineTuneReset();
+    }
 }
 
 }  // namespace aidl::android::hardware::biometrics::fingerprint::ppa
