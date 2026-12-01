@@ -1,6 +1,6 @@
 #define LOG_TAG "SileadDevice"
 
-#include "SileadDevice.h"
+#include "hw/SileadDevice.h"
 
 #include <android-base/logging.h>
 #include <cerrno>
@@ -11,19 +11,51 @@
 
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 
+SileadDevice::ScopedWakelock::ScopedWakelock(SileadDevice* device) : mDevice(device) {
+    if (mDevice && !mDevice->setWakelock(true)) {
+        mDevice = nullptr;
+    }
+}
+
+SileadDevice::ScopedWakelock::~ScopedWakelock() {
+    release();
+}
+
+SileadDevice::ScopedWakelock::ScopedWakelock(ScopedWakelock&& other) noexcept
+    : mDevice(other.mDevice) {
+    other.mDevice = nullptr;
+}
+
+SileadDevice::ScopedWakelock& SileadDevice::ScopedWakelock::operator=(
+        ScopedWakelock&& other) noexcept {
+    if (this != &other) {
+        release();
+        mDevice = other.mDevice;
+        other.mDevice = nullptr;
+    }
+    return *this;
+}
+
+void SileadDevice::ScopedWakelock::release() {
+    if (mDevice) {
+        mDevice->setWakelock(false);
+        mDevice = nullptr;
+    }
+}
+
 SileadDevice::~SileadDevice() {
     closeDevice();
 }
 
 bool SileadDevice::openAndInit() {
-    std::lock_guard<std::mutex> lock(mStateMutex);
-    if (mFd.load() >= 0) {
+    std::lock_guard<std::mutex> lock(mLifecycleMutex);
+    if (mFd.load(std::memory_order_acquire) >= 0) {
         return true;
     }
 
-    int fd = TEMP_FAILURE_RETRY(open(SIFP_DEV_PATH, O_RDWR | O_CLOEXEC));
+    const int fd = TEMP_FAILURE_RETRY(open(SIFP_DEV_PATH, O_RDWR | O_CLOEXEC));
     if (fd < 0) {
-        LOG(ERROR) << "Failed to open " << SIFP_DEV_PATH << ": " << strerror(errno);
+        LOG(ERROR) << "open(" << SIFP_DEV_PATH << ") failed: " << strerror(errno);
         return false;
     }
 
@@ -34,23 +66,36 @@ bool SileadDevice::openAndInit() {
         return false;
     }
 
-    mFd.store(fd);
+    mFd.store(fd, std::memory_order_release);
     LOG(INFO) << "Opened " << SIFP_DEV_PATH << " (spi=" << conf.dev << " speed=" << conf.speed
               << ")";
     return true;
 }
 
 void SileadDevice::closeDevice() {
-    std::lock_guard<std::mutex> lock(mStateMutex);
-    int fd = mFd.exchange(-1);
+    std::lock_guard<std::mutex> lock(mLifecycleMutex);
+    const int fd = mFd.exchange(-1, std::memory_order_acq_rel);
     if (fd >= 0) {
+        TEMP_FAILURE_RETRY(ioctl(fd, SIFP_IOC_DISABLE_IRQ));
         TEMP_FAILURE_RETRY(ioctl(fd, SIFP_IOC_DEINIT));
         close(fd);
     }
 }
 
+bool SileadDevice::ioctlNoArg(unsigned long request, const char* name) {
+    const int fd = mFd.load(std::memory_order_acquire);
+    if (fd < 0) {
+        return false;
+    }
+    if (TEMP_FAILURE_RETRY(ioctl(fd, request)) < 0) {
+        LOG(ERROR) << name << " failed: " << strerror(errno);
+        return false;
+    }
+    return true;
+}
+
 bool SileadDevice::hwReset(uint8_t delayMs) {
-    int fd = mFd.load();
+    const int fd = mFd.load(std::memory_order_acquire);
     if (fd < 0) {
         return false;
     }
@@ -62,43 +107,19 @@ bool SileadDevice::hwReset(uint8_t delayMs) {
 }
 
 bool SileadDevice::enableIrq() {
-    int fd = mFd.load();
-    if (fd < 0) {
-        return false;
-    }
-    if (TEMP_FAILURE_RETRY(ioctl(fd, SIFP_IOC_ENABLE_IRQ)) < 0) {
-        LOG(ERROR) << "SIFP_IOC_ENABLE_IRQ failed: " << strerror(errno);
-        return false;
-    }
-    return true;
+    return ioctlNoArg(SIFP_IOC_ENABLE_IRQ, "SIFP_IOC_ENABLE_IRQ");
 }
 
 bool SileadDevice::disableIrq() {
-    int fd = mFd.load();
-    if (fd < 0) {
-        return false;
-    }
-    if (TEMP_FAILURE_RETRY(ioctl(fd, SIFP_IOC_DISABLE_IRQ)) < 0) {
-        LOG(ERROR) << "SIFP_IOC_DISABLE_IRQ failed: " << strerror(errno);
-        return false;
-    }
-    return true;
+    return ioctlNoArg(SIFP_IOC_DISABLE_IRQ, "SIFP_IOC_DISABLE_IRQ");
 }
 
 bool SileadDevice::clearIrq() {
-    int fd = mFd.load();
-    if (fd < 0) {
-        return false;
-    }
-    if (TEMP_FAILURE_RETRY(ioctl(fd, SIFP_IOC_CLR_IRQ)) < 0) {
-        LOG(ERROR) << "SIFP_IOC_CLR_IRQ failed: " << strerror(errno);
-        return false;
-    }
-    return true;
+    return ioctlNoArg(SIFP_IOC_CLR_IRQ, "SIFP_IOC_CLR_IRQ");
 }
 
 bool SileadDevice::getIrqStatus(bool* high) {
-    int fd = mFd.load();
+    const int fd = mFd.load(std::memory_order_acquire);
     if (fd < 0 || !high) {
         return false;
     }
@@ -112,7 +133,7 @@ bool SileadDevice::getIrqStatus(bool* high) {
 }
 
 bool SileadDevice::setWakelock(bool hold) {
-    int fd = mFd.load();
+    const int fd = mFd.load(std::memory_order_acquire);
     if (fd < 0) {
         return false;
     }
@@ -126,7 +147,7 @@ bool SileadDevice::setWakelock(bool hold) {
 }
 
 bool SileadDevice::execRegs(const sil_reg_pair* regs, uint32_t count, uint32_t flags) {
-    int fd = mFd.load();
+    const int fd = mFd.load(std::memory_order_acquire);
     if (fd < 0 || (!regs && count > 0) || count > SIL_EXEC_MAX_REGS) {
         return false;
     }
@@ -143,13 +164,17 @@ bool SileadDevice::execRegs(const sil_reg_pair* regs, uint32_t count, uint32_t f
     return true;
 }
 
-bool SileadDevice::captureFrame(uint32_t mode, uint32_t gainV0c, uint32_t gainV20, uint32_t flags,
-                                uint8_t* outBuf, uint32_t bufLen, uint32_t* outStatus,
-                                uint32_t pollUs, uint32_t timeoutMs) {
-    int fd = mFd.load();
-    if (fd < 0 || !outBuf) {
-        return false;
+FrameIoStatus SileadDevice::captureFrame(uint32_t mode, uint32_t gainV0c, uint32_t gainV20,
+                                         uint32_t flags, uint8_t* outBuf, uint32_t bufLen,
+                                         uint32_t pollUs, uint32_t timeoutMs) {
+    const int fd = mFd.load(std::memory_order_acquire);
+    if (fd < 0) {
+        return FrameIoStatus::Closed;
     }
+    if (!outBuf || bufLen == 0) {
+        return FrameIoStatus::SpiError;
+    }
+
     struct sil_capture_frame req {};
     req.mode = mode;
     req.gain_v0c = gainV0c;
@@ -161,34 +186,35 @@ bool SileadDevice::captureFrame(uint32_t mode, uint32_t gainV0c, uint32_t gainV2
     req.buf_len = bufLen;
     req.out_status = SIL_CAP_STATUS_SPI_ERR;
 
-    int rc = TEMP_FAILURE_RETRY(ioctl(fd, SIL_IOC_CAPTURE_FRAME, &req));
-    if (outStatus) {
-        *outStatus = req.out_status;
-    }
+    const int rc = TEMP_FAILURE_RETRY(ioctl(fd, SIL_IOC_CAPTURE_FRAME, &req));
     if (rc < 0) {
-        if (errno != ETIMEDOUT) {
-            LOG(ERROR) << "SIL_IOC_CAPTURE_FRAME(mode=" << mode << ") failed: " << strerror(errno);
+        if (errno == ETIMEDOUT || req.out_status == SIL_CAP_STATUS_TIMEOUT) {
+            return FrameIoStatus::Timeout;
         }
-        return false;
+        LOG(ERROR) << "SIL_IOC_CAPTURE_FRAME(mode=" << mode << ") failed: " << strerror(errno);
+        return FrameIoStatus::SpiError;
     }
-    return req.out_status == SIL_CAP_STATUS_OK;
+    if (req.out_status == SIL_CAP_STATUS_OK) {
+        return FrameIoStatus::Ok;
+    }
+    if (req.out_status == SIL_CAP_STATUS_TIMEOUT) {
+        return FrameIoStatus::Timeout;
+    }
+    return FrameIoStatus::SpiError;
 }
 
 IrqWaitResult SileadDevice::waitIrq(uint32_t timeoutMs, uint32_t flags) {
-    int fd = mFd.load();
+    const int fd = mFd.load(std::memory_order_acquire);
     if (fd < 0) {
         return IrqWaitResult::Error;
     }
+
     struct sil_wait_irq_arg req {};
     req.timeout_ms = timeoutMs;
     req.flags = flags;
     req.out_event = SIL_WAIT_EVENT_TIMEOUT;
 
-    int rc;
-    do {
-        rc = ioctl(fd, SIL_IOC_WAIT_IRQ, &req);
-    } while (rc < 0 && errno == EINTR);
-
+    const int rc = TEMP_FAILURE_RETRY(ioctl(fd, SIL_IOC_WAIT_IRQ, &req));
     if (rc < 0) {
         LOG(ERROR) << "SIL_IOC_WAIT_IRQ failed: " << strerror(errno);
         return IrqWaitResult::Error;
@@ -206,7 +232,7 @@ IrqWaitResult SileadDevice::waitIrq(uint32_t timeoutMs, uint32_t flags) {
 }
 
 void SileadDevice::cancelWait() {
-    int fd = mFd.load();
+    const int fd = mFd.load(std::memory_order_acquire);
     if (fd >= 0) {
         TEMP_FAILURE_RETRY(ioctl(fd, SIL_IOC_CANCEL_WAIT));
     }

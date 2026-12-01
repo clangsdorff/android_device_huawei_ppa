@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
@@ -10,30 +9,31 @@ namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 struct UserMeta {
     uint64_t authenticatorId = 0;
     int32_t failedAttempts = 0;
-    int64_t lockoutUntilBootMs = 0;
     bool permanentLockout = false;
 };
 
-/**
- * Atomic per-user filesystem storage under /data/vendor/silead/fp/u<userId>/.
- * Uses write(.tmp) + fsync + rename for crash-safe persistence.
- */
-class SileadStorage {
+struct StoredTemplate {
+    int32_t fid = 0;
+    std::vector<uint8_t> data;
+};
+
+class UserStore {
   public:
     static constexpr const char* kBaseDir = "/data/vendor/silead";
     static constexpr const char* kFpDir = "/data/vendor/silead/fp";
 
-    explicit SileadStorage(int32_t userId);
+    explicit UserStore(int32_t userId, std::string fpRootDir = kFpDir);
 
     bool ensureDirs() const;
 
-    std::vector<std::pair<int32_t, std::vector<uint8_t>>> loadAllTemplates() const;
+    std::vector<StoredTemplate> loadAllTemplates() const;
     bool saveTemplate(int32_t fid, const std::vector<uint8_t>& data) const;
     bool removeTemplate(int32_t fid) const;
-    int32_t allocateNextFid(const std::vector<int32_t>& existingFids) const;
 
     bool loadMeta(UserMeta* outMeta) const;
     bool saveMeta(const UserMeta& meta) const;
+
+    static int32_t allocateNextFid(const std::vector<int32_t>& existingFids);
 
   private:
     std::string userDir() const;
@@ -42,8 +42,10 @@ class SileadStorage {
 
     static bool atomicWriteFile(const std::string& path, const void* data, size_t len);
     static bool readFileBytes(const std::string& path, std::vector<uint8_t>* out);
+    static void fsyncParentDir(const std::string& path);
 
     int32_t mUserId;
+    std::string mFpRootDir;
 };
 
 }  // namespace aidl::android::hardware::biometrics::fingerprint::ppa

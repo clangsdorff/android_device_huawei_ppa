@@ -12,12 +12,12 @@ using aidl::android::hardware::biometrics::fingerprint::Fingerprint;
 
 int main(int /*argc*/, char** argv) {
     android::base::InitLogging(argv);
-    LOG(INFO) << "Silead GSL6157 Fingerprint AIDL V5 HAL starting";
+    LOG(INFO) << "Silead GSL6157B Fingerprint AIDL V5 HAL starting";
 
     ABinderProcess_setThreadPoolMaxThreadCount(2);
     ABinderProcess_startThreadPool();
 
-    std::shared_ptr<Fingerprint> hal = ndk::SharedRefBase::make<Fingerprint>();
+    auto hal = ndk::SharedRefBase::make<Fingerprint>();
     if (!hal->isReady()) {
         LOG(ERROR) << "Fingerprint hardware initialization failed";
         return EXIT_FAILURE;

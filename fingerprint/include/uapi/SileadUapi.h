@@ -50,7 +50,7 @@ static_assert(sizeof(struct fp_dev_conf_t) == 48, "fp_dev_conf_t size mismatch")
 #define SIFP_IOC_PWDN _IOW(SIFP_IOC_MAGIC, 28, uint8_t)
 #define SIFP_IOC_PROC_NODE _IOW(SIFP_IOC_MAGIC, 29, char[PROC_VND_ID_LEN])
 
-/* Fast-path UAPI matching ppa-lx2-kernel commit b95a43e5d */
+// Fast-path ioctls matching ppa-lx2-kernel commit b95a43e5d
 #define SIL_EXEC_MAX_REGS 32
 #define SIL_EXEC_F_INVAL_PAGE (1U << 0)
 

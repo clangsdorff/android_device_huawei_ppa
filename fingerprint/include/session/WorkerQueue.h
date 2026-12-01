@@ -1,0 +1,62 @@
+#pragma once
+
+#include "session/CancellationToken.h"
+
+#include <atomic>
+#include <condition_variable>
+#include <deque>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <thread>
+
+namespace aidl::android::hardware::biometrics::fingerprint::ppa {
+
+class WorkerQueue {
+  public:
+    using CancelHook = std::function<void()>;
+
+    explicit WorkerQueue(CancelHook onCancelWait);
+    ~WorkerQueue();
+
+    WorkerQueue(const WorkerQueue&) = delete;
+    WorkerQueue& operator=(const WorkerQueue&) = delete;
+
+    void enqueue(std::function<void()> task);
+    void enqueueCancelable(
+            std::shared_ptr<CancellationToken> token,
+            std::function<void(const std::shared_ptr<CancellationToken>&)> task);
+
+    void cancelToken(const std::shared_ptr<CancellationToken>& token);
+
+    // Must be called from the worker thread; cancelled immediately if a new task or close arrives.
+    void runInterruptibleTail(const std::function<void(const CancellationToken&)>& tailFn);
+
+    bool isStopping() const { return mStopping.load(std::memory_order_acquire); }
+
+    void requestClose(std::function<void()> onClosed);
+    void stopAndJoin();
+
+  private:
+    struct QueueItem {
+        std::shared_ptr<CancellationToken> token;
+        std::function<void()> fn;
+    };
+
+    void workerLoop();
+    void invokeCancelHook();
+
+    CancelHook mOnCancelWait;
+    std::atomic<bool> mStopping{false};
+
+    std::mutex mMutex;
+    std::condition_variable mCv;
+    std::deque<QueueItem> mQueue;
+    std::shared_ptr<CancellationToken> mActiveToken;
+    std::shared_ptr<CancellationToken> mIdleTailToken;
+    std::function<void()> mOnClosed;
+
+    std::thread mThread;
+};
+
+}  // namespace aidl::android::hardware::biometrics::fingerprint::ppa

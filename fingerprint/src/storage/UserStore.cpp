@@ -1,15 +1,17 @@
 #define LOG_TAG "SileadStorage"
 
-#include "SileadStorage.h"
+#include "storage/UserStore.h"
 
 #include <android-base/logging.h>
 #include <algorithm>
+#include <atomic>
+#include <cctype>
 #include <cerrno>
 #include <cstddef>
-#include <cstdio>
 #include <cstring>
 #include <dirent.h>
 #include <fcntl.h>
+#include <limits>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -18,7 +20,9 @@ namespace {
 
 constexpr uint32_t kMetaMagic = 0x534c4d31u;  // "SLM1"
 constexpr uint32_t kMetaVersion = 1;
+constexpr off_t kMaxFileBytes = 2 * 1024 * 1024;
 
+// Binary layout kept compatible with existing /data/vendor/silead/fp/u<id>/meta.dat files.
 struct PersistedMeta {
     uint32_t magic;
     uint32_t version;
@@ -28,6 +32,11 @@ struct PersistedMeta {
     int64_t lockoutUntilBootMs;
     uint32_t checksum;
 };
+
+static_assert(sizeof(PersistedMeta) == 40, "PersistedMeta size mismatch");
+static_assert(offsetof(PersistedMeta, checksum) == 32, "PersistedMeta checksum offset mismatch");
+
+std::atomic<uint64_t> gTmpSeq{0};
 
 uint32_t fnv1a(const void* data, size_t len) {
     const auto* p = static_cast<const uint8_t*>(data);
@@ -47,31 +56,70 @@ bool mkdirIfMissing(const std::string& path, mode_t mode) {
     return false;
 }
 
-}  // namespace
-
-SileadStorage::SileadStorage(int32_t userId) : mUserId(userId) {}
-
-std::string SileadStorage::userDir() const {
-    return std::string(kFpDir) + "/u" + std::to_string(mUserId);
+bool parseTemplateFilename(const char* name, int32_t* outFid) {
+    if (!name || name[0] != 'f' || !std::isdigit(static_cast<unsigned char>(name[1]))) {
+        return false;
+    }
+    int64_t val = 0;
+    const char* p = name + 1;
+    while (std::isdigit(static_cast<unsigned char>(*p))) {
+        val = val * 10 + (*p - '0');
+        if (val > std::numeric_limits<int32_t>::max()) {
+            return false;
+        }
+        ++p;
+    }
+    if (val <= 0 || std::strcmp(p, ".dat") != 0) {
+        return false;
+    }
+    *outFid = static_cast<int32_t>(val);
+    return true;
 }
 
-std::string SileadStorage::templatePath(int32_t fid) const {
+}  // namespace
+
+UserStore::UserStore(int32_t userId, std::string fpRootDir)
+    : mUserId(userId), mFpRootDir(std::move(fpRootDir)) {}
+
+std::string UserStore::userDir() const {
+    return mFpRootDir + "/u" + std::to_string(mUserId);
+}
+
+std::string UserStore::templatePath(int32_t fid) const {
     return userDir() + "/f" + std::to_string(fid) + ".dat";
 }
 
-std::string SileadStorage::metaPath() const {
+std::string UserStore::metaPath() const {
     return userDir() + "/meta.dat";
 }
 
-bool SileadStorage::ensureDirs() const {
-    return mkdirIfMissing(kBaseDir, 0770) && mkdirIfMissing(kFpDir, 0770) &&
-           mkdirIfMissing(userDir(), 0770);
+bool UserStore::ensureDirs() const {
+    if (mFpRootDir == kFpDir && !mkdirIfMissing(kBaseDir, 0770)) {
+        return false;
+    }
+    return mkdirIfMissing(mFpRootDir, 0770) && mkdirIfMissing(userDir(), 0770);
 }
 
-bool SileadStorage::atomicWriteFile(const std::string& path, const void* data, size_t len) {
-    const std::string tmp = path + ".tmp." + std::to_string(getpid());
-    const int fd = TEMP_FAILURE_RETRY(open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC,
-                                           0600));
+void UserStore::fsyncParentDir(const std::string& path) {
+    const size_t slash = path.find_last_of('/');
+    if (slash == std::string::npos) {
+        return;
+    }
+    const std::string dir = path.substr(0, slash);
+    const int dfd = TEMP_FAILURE_RETRY(open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));
+    if (dfd >= 0) {
+        TEMP_FAILURE_RETRY(fsync(dfd));
+        close(dfd);
+    }
+}
+
+bool UserStore::atomicWriteFile(const std::string& path, const void* data, size_t len) {
+    const uint64_t seq = gTmpSeq.fetch_add(1, std::memory_order_relaxed);
+    const std::string tmp =
+            path + ".tmp." + std::to_string(getpid()) + "." + std::to_string(seq);
+
+    const int fd =
+            TEMP_FAILURE_RETRY(open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600));
     if (fd < 0) {
         LOG(ERROR) << "open(" << tmp << ") failed: " << strerror(errno);
         return false;
@@ -100,26 +148,17 @@ bool SileadStorage::atomicWriteFile(const std::string& path, const void* data, s
         unlink(tmp.c_str());
         return false;
     }
-
     if (rename(tmp.c_str(), path.c_str()) < 0) {
         LOG(ERROR) << "rename(" << tmp << " -> " << path << ") failed: " << strerror(errno);
         unlink(tmp.c_str());
         return false;
     }
 
-    const size_t slash = path.find_last_of('/');
-    if (slash != std::string::npos) {
-        const std::string dir = path.substr(0, slash);
-        const int dfd = TEMP_FAILURE_RETRY(open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));
-        if (dfd >= 0) {
-            TEMP_FAILURE_RETRY(fsync(dfd));
-            close(dfd);
-        }
-    }
+    fsyncParentDir(path);
     return true;
 }
 
-bool SileadStorage::readFileBytes(const std::string& path, std::vector<uint8_t>* out) {
+bool UserStore::readFileBytes(const std::string& path, std::vector<uint8_t>* out) {
     out->clear();
     const int fd = TEMP_FAILURE_RETRY(open(path.c_str(), O_RDONLY | O_CLOEXEC));
     if (fd < 0) {
@@ -127,29 +166,28 @@ bool SileadStorage::readFileBytes(const std::string& path, std::vector<uint8_t>*
     }
 
     struct stat st {};
-    if (fstat(fd, &st) < 0 || st.st_size <= 0 || st.st_size > 2 * 1024 * 1024) {
+    if (fstat(fd, &st) < 0 || st.st_size <= 0 || st.st_size > kMaxFileBytes) {
         close(fd);
         return false;
     }
 
     out->resize(static_cast<size_t>(st.st_size));
-    size_t readTotal = 0;
-    while (readTotal < out->size()) {
-        const ssize_t n =
-                TEMP_FAILURE_RETRY(read(fd, out->data() + readTotal, out->size() - readTotal));
+    size_t total = 0;
+    while (total < out->size()) {
+        const ssize_t n = TEMP_FAILURE_RETRY(read(fd, out->data() + total, out->size() - total));
         if (n <= 0) {
             close(fd);
             out->clear();
             return false;
         }
-        readTotal += static_cast<size_t>(n);
+        total += static_cast<size_t>(n);
     }
     close(fd);
     return true;
 }
 
-std::vector<std::pair<int32_t, std::vector<uint8_t>>> SileadStorage::loadAllTemplates() const {
-    std::vector<std::pair<int32_t, std::vector<uint8_t>>> result;
+std::vector<StoredTemplate> UserStore::loadAllTemplates() const {
+    std::vector<StoredTemplate> result;
     if (!ensureDirs()) {
         return result;
     }
@@ -159,58 +197,58 @@ std::vector<std::pair<int32_t, std::vector<uint8_t>>> SileadStorage::loadAllTemp
         return result;
     }
 
-    struct dirent* ent = nullptr;
-    while ((ent = readdir(dir)) != nullptr) {
-        const char* name = ent->d_name;
-        if (name[0] != 'f') {
+    while (struct dirent* ent = readdir(dir)) {
+        int32_t fid = 0;
+        if (!parseTemplateFilename(ent->d_name, &fid)) {
             continue;
         }
-        char* endPtr = nullptr;
-        const long fid = std::strtol(name + 1, &endPtr, 10);
-        if (fid <= 0 || !endPtr || std::strcmp(endPtr, ".dat") != 0) {
-            continue;
-        }
-
         std::vector<uint8_t> bytes;
-        if (readFileBytes(userDir() + "/" + name, &bytes) && !bytes.empty()) {
-            result.emplace_back(static_cast<int32_t>(fid), std::move(bytes));
+        if (readFileBytes(userDir() + "/" + ent->d_name, &bytes) && !bytes.empty()) {
+            result.push_back(StoredTemplate{fid, std::move(bytes)});
         }
     }
     closedir(dir);
 
     std::sort(result.begin(), result.end(),
-              [](const auto& a, const auto& b) { return a.first < b.first; });
+              [](const StoredTemplate& a, const StoredTemplate& b) { return a.fid < b.fid; });
     return result;
 }
 
-bool SileadStorage::saveTemplate(int32_t fid, const std::vector<uint8_t>& data) const {
+bool UserStore::saveTemplate(int32_t fid, const std::vector<uint8_t>& data) const {
     if (fid <= 0 || data.empty() || !ensureDirs()) {
         return false;
     }
     return atomicWriteFile(templatePath(fid), data.data(), data.size());
 }
 
-bool SileadStorage::removeTemplate(int32_t fid) const {
+bool UserStore::removeTemplate(int32_t fid) const {
     if (fid <= 0) {
         return false;
     }
-    const std::string p = templatePath(fid);
-    if (unlink(p.c_str()) < 0 && errno != ENOENT) {
-        LOG(ERROR) << "unlink(" << p << ") failed: " << strerror(errno);
+    const std::string path = templatePath(fid);
+    if (unlink(path.c_str()) < 0) {
+        if (errno == ENOENT) {
+            return true;
+        }
+        LOG(ERROR) << "unlink(" << path << ") failed: " << strerror(errno);
         return false;
     }
+    fsyncParentDir(path);
     return true;
 }
 
-int32_t SileadStorage::allocateNextFid(const std::vector<int32_t>& existingFids) const {
+int32_t UserStore::allocateNextFid(const std::vector<int32_t>& existingFids) {
     int32_t candidate = 1;
     while (std::find(existingFids.begin(), existingFids.end(), candidate) != existingFids.end()) {
+        if (candidate == std::numeric_limits<int32_t>::max()) {
+            return 0;
+        }
         ++candidate;
     }
     return candidate;
 }
 
-bool SileadStorage::loadMeta(UserMeta* outMeta) const {
+bool UserStore::loadMeta(UserMeta* outMeta) const {
     if (!outMeta) {
         return false;
     }
@@ -230,14 +268,12 @@ bool SileadStorage::loadMeta(UserMeta* outMeta) const {
     }
 
     outMeta->authenticatorId = disk.authenticatorId;
-    outMeta->failedAttempts = disk.failedAttempts;
+    outMeta->failedAttempts = std::max(0, disk.failedAttempts);
     outMeta->permanentLockout = (disk.permanentLockout != 0);
-    // CLOCK_BOOTTIME resets on reboot; keep timed lockout in-memory only.
-    outMeta->lockoutUntilBootMs = 0;
     return true;
 }
 
-bool SileadStorage::saveMeta(const UserMeta& meta) const {
+bool UserStore::saveMeta(const UserMeta& meta) const {
     if (!ensureDirs()) {
         return false;
     }
@@ -245,8 +281,9 @@ bool SileadStorage::saveMeta(const UserMeta& meta) const {
     disk.magic = kMetaMagic;
     disk.version = kMetaVersion;
     disk.authenticatorId = meta.authenticatorId;
-    disk.failedAttempts = meta.failedAttempts;
+    disk.failedAttempts = std::max(0, meta.failedAttempts);
     disk.permanentLockout = meta.permanentLockout ? 1 : 0;
+    // CLOCK_BOOTTIME resets across reboots; never persist timed lockout timestamps.
     disk.lockoutUntilBootMs = 0;
     disk.checksum = fnv1a(&disk, offsetof(PersistedMeta, checksum));
     return atomicWriteFile(metaPath(), &disk, sizeof(disk));

@@ -1,0 +1,363 @@
+#define LOG_TAG "SileadSensor"
+
+#include "hw/SileadSensor.h"
+
+#include <android-base/logging.h>
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <cstdlib>
+#include <ios>
+#include <iterator>
+
+namespace aidl::android::hardware::biometrics::fingerprint::ppa {
+namespace {
+
+// GSL6157B register tables verified from libsl_fp_nosec.so (cfg_gsl6157b)
+constexpr sil_reg_pair kRegNormal[] = {
+        {0x00000098, 0x20044710}, {0x000000e4, 0x00000005}, {0x000000e8, 0x00010043},
+        {0xff010008, 0x00000039}, {0xff000038, 0x00000020}, {0xff000048, 0x00000223},
+        {0xff00004c, 0x00000081}, {0xff000050, 0x0001e023}, {0xff000034, 0x00000070},
+        {0xff08084c, 0x00000001}, {0xff080880, 0x20050000}, {0xff080870, 0x0081005d},
+        {0xff08002c, 0x00000080}, {0xff080054, 0x000005a0}, {0xff080150, 0x009f0008},
+        {0xff080154, 0x00000000}, {0xff08000c, 0x00006868}, {0xff000020, 0x00225555},
+        {0xff080030, 0x003d0003}, {0xff08007c, 0x008000c0}, {0xff080000, 0x20226040},
+};
+
+constexpr sil_reg_pair kRegDownInt[] = {
+        {0x000000bf, 0x00000000}, {0xff08084c, 0x00000000}, {0xff080034, 0x10001000},
+        {0xff080038, 0x0f000020}, {0xff080124, 0x00000018}, {0xff080128, 0x80000000},
+        {0xff08012c, 0x80000000}, {0xff080160, 0xa0010801}, {0xff010004, 0x00000900},
+        {0xff000080, 0x00000701}, {0x00000090, 0x0000800b}, {0xff000020, 0x00229999},
+        {0xff08000c, 0x00007575}, {0xff080850, 0x9e003c00}, {0xff080030, 0x011d0001},
+};
+
+constexpr sil_reg_pair kRegUpInt[] = {
+        {0x000000bf, 0x00000000}, {0xff08084c, 0x00000000}, {0xff080034, 0x12001000},
+        {0xff080038, 0x0f000020}, {0xff080124, 0x00000018}, {0xff080128, 0x80000000},
+        {0xff08012c, 0x80000000}, {0xff080160, 0xa0010801}, {0xff010004, 0x00000900},
+        {0xff000080, 0x00000701}, {0x00000090, 0x0000800b}, {0xff000020, 0x00229999},
+        {0xff08000c, 0x00007979}, {0xff080030, 0x011c0001},
+};
+
+// Matches cfg_gsl6157b: max_small=9 (cfg+0x1a8), max_full=5 (cfg+0x1a7)
+constexpr uint32_t kMaxPartialAgcSteps = 9;
+constexpr uint32_t kMaxFullAgcSteps = 5;
+constexpr uint32_t kMaxPartialNoFingerSteps = 3;
+
+struct FrameStats {
+    int32_t mean = 0;
+    int32_t contrast = 0;
+    uint8_t minVal = 255;
+    uint8_t maxVal = 0;
+
+    int32_t span() const { return static_cast<int32_t>(maxVal) - static_cast<int32_t>(minVal); }
+};
+
+class ScopedIrqDisable {
+  public:
+    explicit ScopedIrqDisable(SileadDevice* device) : mDevice(device) {}
+    ~ScopedIrqDisable() {
+        if (mDevice) {
+            mDevice->disableIrq();
+        }
+    }
+
+    ScopedIrqDisable(const ScopedIrqDisable&) = delete;
+    ScopedIrqDisable& operator=(const ScopedIrqDisable&) = delete;
+
+  private:
+    SileadDevice* mDevice;
+};
+
+FrameStats computeFrameStats(const uint8_t* buf, uint32_t len) {
+    uint64_t sum = 0;
+    uint8_t minV = 255;
+    uint8_t maxV = 0;
+    for (uint32_t i = 0; i < len; ++i) {
+        const uint8_t px = buf[i];
+        sum += px;
+        minV = std::min(minV, px);
+        maxV = std::max(maxV, px);
+    }
+    const int32_t mean = static_cast<int32_t>(sum / len);
+    uint64_t devSum = 0;
+    for (uint32_t i = 0; i < len; ++i) {
+        devSum += static_cast<uint64_t>(std::abs(static_cast<int32_t>(buf[i]) - mean));
+    }
+    return FrameStats{mean, static_cast<int32_t>(devSum / len), minV, maxV};
+}
+
+uint32_t adjustV0cProportional(uint32_t v0c, int32_t mean) {
+    // Reg 0xff08000c packs hi=0x66 and lo=DC offset; higher lo lowers brightness.
+    constexpr int32_t kTargetMean = 128;
+    const int32_t err = mean - kTargetMean;
+    int32_t delta = err / 10;
+    if (delta == 0 && std::abs(err) > 16) {
+        delta = (err > 0) ? 1 : -1;
+    }
+    delta = std::clamp(delta, -12, 12);
+
+    const int32_t hi = static_cast<int32_t>((v0c >> 8) & 0xffu);
+    const int32_t lo = std::clamp(static_cast<int32_t>(v0c & 0xffu) + delta, 0x10, 0xe8);
+    return static_cast<uint32_t>((hi << 8) | lo);
+}
+
+int64_t steadyNowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+                   std::chrono::steady_clock::now().time_since_epoch())
+            .count();
+}
+
+CaptureStatus mapIoError(FrameIoStatus io) {
+    return (io == FrameIoStatus::Timeout) ? CaptureStatus::Timeout : CaptureStatus::SpiError;
+}
+
+}  // namespace
+
+SileadSensor::SileadSensor(SileadDevice* device) : mDevice(device) {}
+
+bool SileadSensor::initSensor() {
+    if (!mDevice || !mDevice->isOpen()) {
+        return false;
+    }
+    if (!mDevice->hwReset(5)) {
+        return false;
+    }
+    return mDevice->execRegs(kRegNormal, static_cast<uint32_t>(std::size(kRegNormal)),
+                             SIL_EXEC_F_INVAL_PAGE);
+}
+
+bool SileadSensor::enterNormalMode() {
+    if (!mDevice || !mDevice->isOpen()) {
+        return false;
+    }
+    return mDevice->execRegs(kRegNormal, static_cast<uint32_t>(std::size(kRegNormal)), 0);
+}
+
+IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount,
+                                           uint32_t timeoutMs,
+                                           const std::atomic<bool>& cancelFlag) {
+    if (!mDevice || !mDevice->isOpen()) {
+        return IrqWaitResult::Error;
+    }
+    if (cancelFlag.load(std::memory_order_acquire)) {
+        return IrqWaitResult::Canceled;
+    }
+    if (!mDevice->execRegs(regs, regCount, 0)) {
+        return IrqWaitResult::Error;
+    }
+    if (!mDevice->enableIrq()) {
+        return IrqWaitResult::Error;
+    }
+    ScopedIrqDisable irqGuard(mDevice);
+
+    // Re-check cancelFlag because SIFP_IOC_ENABLE_IRQ clears kernel sil_wait_cancel.
+    if (cancelFlag.load(std::memory_order_acquire)) {
+        return IrqWaitResult::Canceled;
+    }
+
+    bool high = false;
+    if (mDevice->getIrqStatus(&high) && high) {
+        return cancelFlag.load(std::memory_order_acquire) ? IrqWaitResult::Canceled
+                                                          : IrqWaitResult::Irq;
+    }
+
+    const int64_t deadlineMs = timeoutMs ? (steadyNowMs() + timeoutMs) : 0;
+    for (;;) {
+        if (cancelFlag.load(std::memory_order_acquire)) {
+            return IrqWaitResult::Canceled;
+        }
+        uint32_t sliceMs = 0;
+        if (deadlineMs > 0) {
+            const int64_t rem = deadlineMs - steadyNowMs();
+            if (rem <= 0) {
+                return IrqWaitResult::Timeout;
+            }
+            sliceMs = static_cast<uint32_t>(rem);
+        }
+
+        const IrqWaitResult res = mDevice->waitIrq(sliceMs, 0);
+        if (res == IrqWaitResult::Canceled) {
+            if (cancelFlag.load(std::memory_order_acquire)) {
+                return IrqWaitResult::Canceled;
+            }
+            continue;
+        }
+        if (res != IrqWaitResult::Irq) {
+            return res;
+        }
+
+        // enable_irq can replay a stale edge latched while disabled; verify line is high.
+        if (!mDevice->getIrqStatus(&high) || high) {
+            return IrqWaitResult::Irq;
+        }
+    }
+}
+
+IrqWaitResult SileadSensor::waitForFingerDown(uint32_t timeoutMs,
+                                              const std::atomic<bool>& cancelFlag) {
+    return waitForIrqMode(kRegDownInt, static_cast<uint32_t>(std::size(kRegDownInt)), timeoutMs,
+                          cancelFlag);
+}
+
+IrqWaitResult SileadSensor::waitForFingerUp(uint32_t timeoutMs,
+                                            const std::atomic<bool>& cancelFlag) {
+    return waitForIrqMode(kRegUpInt, static_cast<uint32_t>(std::size(kRegUpInt)), timeoutMs,
+                          cancelFlag);
+}
+
+void SileadSensor::cancelPendingWait() {
+    if (mDevice) {
+        mDevice->cancelWait();
+    }
+}
+
+bool SileadSensor::isFingerPresent() {
+    bool high = false;
+    return mDevice && mDevice->getIrqStatus(&high) && high;
+}
+
+SileadDevice::ScopedWakelock SileadSensor::acquireWakelock() {
+    return SileadDevice::ScopedWakelock(mDevice);
+}
+
+CaptureStatus SileadSensor::runPartialAgcPhase(SileadGain* gain,
+                                               const std::atomic<bool>& cancelFlag,
+                                               const AgcEvaluator& evaluator) {
+    std::array<uint8_t, kPartialLen> partialBuf{};
+
+    for (uint32_t step = 0; step < kMaxPartialAgcSteps; ++step) {
+        if (cancelFlag.load(std::memory_order_acquire)) {
+            return CaptureStatus::Canceled;
+        }
+        const FrameIoStatus io = mDevice->captureFrame(
+                SIL_CAP_MODE_PARTIAL, gain->v0c, gain->v20, SIL_CAP_F_SET_GAIN, partialBuf.data(),
+                static_cast<uint32_t>(partialBuf.size()));
+        if (io != FrameIoStatus::Ok) {
+            return mapIoError(io);
+        }
+
+        const FrameStats stats = computeFrameStats(partialBuf.data(), kPartialLen);
+        const SileadGain prev = *gain;
+        const AgcOutcome outcome =
+                evaluator ? evaluator(partialBuf.data(), /*isFull=*/false, gain) : AgcOutcome{};
+
+        if (outcome.valid) {
+            // Down IRQ fires on finger approach before ridges contact the plate.
+            if (outcome.noFinger) {
+                if (step + 1 >= kMaxPartialNoFingerSteps) {
+                    return CaptureStatus::NoFinger;
+                }
+                continue;
+            }
+            if (!outcome.needMore) {
+                return CaptureStatus::Ok;
+            }
+            if (*gain == prev) {
+                gain->v0c = adjustV0cProportional(gain->v0c, stats.mean);
+            }
+        } else {
+            if (stats.mean >= 92 && stats.mean <= 164 && stats.contrast >= 3 &&
+                stats.span() >= 12) {
+                return CaptureStatus::Ok;
+            }
+            if (step >= 1 && stats.span() < 6 && (stats.mean < 8 || stats.mean > 247)) {
+                return CaptureStatus::NoFinger;
+            }
+            gain->v0c = adjustV0cProportional(gain->v0c, stats.mean);
+        }
+    }
+    return CaptureStatus::Ok;
+}
+
+CaptureStatus SileadSensor::runFullAgcPhase(uint8_t* fullOut5760, SileadGain* gain,
+                                            const std::atomic<bool>& cancelFlag,
+                                            const AgcEvaluator& evaluator) {
+    for (uint32_t step = 0; step < kMaxFullAgcSteps; ++step) {
+        if (cancelFlag.load(std::memory_order_acquire)) {
+            return CaptureStatus::Canceled;
+        }
+        const FrameIoStatus io = mDevice->captureFrame(SIL_CAP_MODE_FULL, gain->v0c, gain->v20,
+                                                       SIL_CAP_F_SET_GAIN, fullOut5760, kFullLen);
+        if (io != FrameIoStatus::Ok) {
+            return mapIoError(io);
+        }
+        if (!evaluator) {
+            return CaptureStatus::Ok;
+        }
+
+        const SileadGain prev = *gain;
+        const AgcOutcome outcome = evaluator(fullOut5760, /*isFull=*/true, gain);
+        if (!outcome.valid) {
+            return CaptureStatus::Ok;
+        }
+        if (outcome.noFinger) {
+            return CaptureStatus::NoFinger;
+        }
+        if (!outcome.needMore) {
+            return CaptureStatus::Ok;
+        }
+        if (*gain == prev) {
+            const FrameStats stats = computeFrameStats(fullOut5760, kFullLen);
+            gain->v0c = adjustV0cProportional(gain->v0c, stats.mean);
+        }
+    }
+    return CaptureStatus::Ok;
+}
+
+CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain* outUsedGain,
+                                               const std::atomic<bool>& cancelFlag,
+                                               const AgcEvaluator& evaluator) {
+    if (!mDevice || !mDevice->isOpen() || !fullOut5760) {
+        return CaptureStatus::SpiError;
+    }
+    if (cancelFlag.load(std::memory_order_acquire)) {
+        return CaptureStatus::Canceled;
+    }
+    if (!enterNormalMode()) {
+        return CaptureStatus::SpiError;
+    }
+
+    SileadGain gain = lastGoodGain();
+    CaptureStatus st = runPartialAgcPhase(&gain, cancelFlag, evaluator);
+    if (st != CaptureStatus::Ok) {
+        return st;
+    }
+
+    st = runFullAgcPhase(fullOut5760, &gain, cancelFlag, evaluator);
+    if (st != CaptureStatus::Ok) {
+        return st;
+    }
+
+    const FrameStats fullStats = computeFrameStats(fullOut5760, kFullLen);
+    if (fullStats.contrast < 3 || fullStats.span() < 12) {
+        LOG(INFO) << "full frame low contrast: v0c=0x" << std::hex << gain.v0c << " v20=0x"
+                  << gain.v20 << std::dec << " mean=" << fullStats.mean
+                  << " min=" << static_cast<int>(fullStats.minVal)
+                  << " max=" << static_cast<int>(fullStats.maxVal) << " dev=" << fullStats.contrast;
+    }
+
+    if (outUsedGain) {
+        *outUsedGain = gain;
+    }
+    return CaptureStatus::Ok;
+}
+
+void SileadSensor::setLastGoodGain(const SileadGain& gain) {
+    std::lock_guard<std::mutex> lock(mGainMutex);
+    mLastGoodGain = gain;
+}
+
+void SileadSensor::resetLastGoodGain() {
+    std::lock_guard<std::mutex> lock(mGainMutex);
+    mLastGoodGain = SileadGain{};
+}
+
+SileadGain SileadSensor::lastGoodGain() const {
+    std::lock_guard<std::mutex> lock(mGainMutex);
+    return mLastGoodGain;
+}
+
+}  // namespace aidl::android::hardware::biometrics::fingerprint::ppa

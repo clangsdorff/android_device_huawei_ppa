@@ -29,11 +29,13 @@ Fingerprint::Fingerprint() {
 }
 
 Fingerprint::~Fingerprint() {
-    std::lock_guard<std::mutex> lock(mSessionMutex);
-    if (mSession && !mSession->isClosed()) {
-        mSession->close();
+    {
+        std::lock_guard<std::mutex> lock(mSessionMutex);
+        if (mSession) {
+            mSession->closeAndWait();
+            mSession.reset();
+        }
     }
-    mSession.reset();
     if (mAlgo) {
         mAlgo->deinit();
     }
@@ -62,9 +64,10 @@ ndk::ScopedAStatus Fingerprint::getSensorProps(std::vector<SensorProps>* out) {
     swComp.softwareVersion = "libsl_fp_nosec";
 
     common::CommonProps commonProps;
-    commonProps.sensorId = 0;
+    commonProps.sensorId = kSensorId;
+    // REE algo emits zeroed HAT MACs; advertise WEAK per CDD/framework expectations.
     commonProps.sensorStrength = common::SensorStrength::WEAK;
-    commonProps.maxEnrollmentsPerUser = 5;
+    commonProps.maxEnrollmentsPerUser = ppa::OperationRunner::kMaxEnrollments;
     commonProps.componentInfo = {hwComp, swComp};
 
     SensorLocation loc;
@@ -92,7 +95,7 @@ ndk::ScopedAStatus Fingerprint::getSensorProps(std::vector<SensorProps>* out) {
 ndk::ScopedAStatus Fingerprint::createSession(int32_t sensorId, int32_t userId,
                                               const std::shared_ptr<ISessionCallback>& cb,
                                               std::shared_ptr<ISession>* out) {
-    if (!cb || !out) {
+    if (!cb || !out || sensorId != kSensorId) {
         return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
     }
     if (!mHardwareReady) {
@@ -101,9 +104,13 @@ ndk::ScopedAStatus Fingerprint::createSession(int32_t sensorId, int32_t userId,
     }
 
     std::lock_guard<std::mutex> lock(mSessionMutex);
-    if (mSession && !mSession->isClosed()) {
-        LOG(WARNING) << "createSession called while prior session still open; closing prior";
-        mSession->close();
+    if (mSession) {
+        if (!mSession->isClosed()) {
+            LOG(WARNING) << "createSession called while prior session still open; closing prior";
+        }
+        // Drain prior session worker before handing shared sensor/algo to the new session.
+        mSession->closeAndWait();
+        mSession.reset();
     }
 
     mSession = ndk::SharedRefBase::make<Session>(sensorId, userId, cb, mSensor.get(), mAlgo.get());

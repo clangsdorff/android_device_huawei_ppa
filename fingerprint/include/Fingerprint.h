@@ -1,9 +1,9 @@
 #pragma once
 
-#include "SileadAlgo.h"
-#include "SileadDevice.h"
-#include "SileadSensor.h"
-#include "Session.h"
+#include "algo/SileadAlgo.h"
+#include "hw/SileadDevice.h"
+#include "hw/SileadSensor.h"
+#include "session/Session.h"
 
 #include <aidl/android/hardware/biometrics/fingerprint/BnFingerprint.h>
 #include <memory>
@@ -14,6 +14,8 @@ namespace aidl::android::hardware::biometrics::fingerprint {
 
 class Fingerprint : public BnFingerprint {
   public:
+    static constexpr int32_t kSensorId = 0;
+
     Fingerprint();
     ~Fingerprint() override;
 
