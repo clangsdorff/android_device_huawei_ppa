@@ -75,11 +75,14 @@
                 "826000000",
                 "749000000",
                 "682000000",
-                "567000000",
+                "644000000",
+                "596000000",
+                "528000000",
+                "490000000",
                 "413000000",
                 "0"
             ],
-            "DefaultIndex": 7,
+            "DefaultIndex": 10,
             "ResetOnInit": true
         },
         {
@@ -89,12 +92,13 @@
             ],
             "Values": [
                 "413000000",
-                "567000000",
+                "528000000",
+                "596000000",
                 "682000000",
                 "826000000",
                 "999000000"
             ],
-            "DefaultIndex": 4,
+            "DefaultIndex": 5,
             "ResetOnInit": true
         },
         {
@@ -107,7 +111,7 @@
                 "1245000000",
                 "902000000",
                 "451000000",
-                "202000000",
+                "203000000",
                 "0"
             ],
             "DefaultIndex": 5,
@@ -123,6 +127,33 @@
                 "0"
             ],
             "DefaultIndex": 1,
+            "ResetOnInit": true
+        },
+        {
+            "Name": "SchedtuneTopAppBoost",
+            "Paths": [
+                "/dev/stune/top-app/schedtune.boost"
+            ],
+            "Values": [
+                "40",
+                "15",
+                "10",
+                "1"
+            ],
+            "DefaultIndex": 3,
+            "ResetOnInit": true
+        },
+        {
+            "Name": "SchedtuneTopAppFreqBoost",
+            "Paths": [
+                "/dev/stune/top-app/schedtune.freq_boost"
+            ],
+            "Values": [
+                "35",
+                "15",
+                "0"
+            ],
+            "DefaultIndex": 2,
             "ResetOnInit": true
         },
         {
@@ -166,60 +197,84 @@
             "PowerHint": "SUSTAINED_PERFORMANCE",
             "Node": "GPUMaxFreq",
             "Duration": 0,
-            "Value": "567000000"
+            "Value": "596000000"
+        },
+        {
+            "PowerHint": "INTERACTION",
+            "Node": "SchedtuneTopAppBoost",
+            "Duration": 600,
+            "Value": "15"
+        },
+        {
+            "PowerHint": "INTERACTION",
+            "Node": "SchedtuneTopAppFreqBoost",
+            "Duration": 600,
+            "Value": "15"
         },
         {
             "PowerHint": "INTERACTION",
             "Node": "CPULittleClusterMinFreq",
-            "Duration": 1000,
-            "Value": "1440000"
+            "Duration": 500,
+            "Value": "1152000"
         },
         {
             "PowerHint": "INTERACTION",
             "Node": "CPUBigClusterMinFreq",
-            "Duration": 1000,
-            "Value": "1536000"
+            "Duration": 500,
+            "Value": "1172000"
         },
         {
             "PowerHint": "INTERACTION",
             "Node": "DDRMinFreq",
-            "Duration": 1000,
-            "Value": "1245000000"
+            "Duration": 500,
+            "Value": "902000000"
         },
         {
             "PowerHint": "INTERACTION",
             "Node": "GPUMinFreq",
-            "Duration": 1500,
-            "Value": "567000000"
+            "Duration": 600,
+            "Value": "528000000"
+        },
+        {
+            "PowerHint": "LAUNCH",
+            "Node": "SchedtuneTopAppBoost",
+            "Duration": 2000,
+            "Value": "40"
+        },
+        {
+            "PowerHint": "LAUNCH",
+            "Node": "SchedtuneTopAppFreqBoost",
+            "Duration": 2000,
+            "Value": "35"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "CPULittleClusterMinFreq",
-            "Duration": 3000,
-            "Value": "1697000"
+            "Duration": 2000,
+            "Value": "1536000"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "CPUBigClusterMinFreq",
-            "Duration": 3000,
-            "Value": "1997000"
+            "Duration": 2000,
+            "Value": "1844000"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "DDRMinFreq",
-            "Duration": 3000,
+            "Duration": 2000,
             "Value": "1622000000"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "GPUMinFreq",
-            "Duration": 1500,
-            "Value": "826000000"
+            "Duration": 1200,
+            "Value": "682000000"
         },
         {
             "PowerHint": "LAUNCH",
             "Node": "EASBoost",
-            "Duration": 3000,
+            "Duration": 2000,
             "Value": "1"
         },
         {
@@ -227,6 +282,12 @@
             "Node": "PMQoSCpuDmaLatency",
             "Duration": 1000,
             "Value": "0x0000002c"
+        },
+        {
+            "PowerHint": "CAMERA_LAUNCH",
+            "Node": "SchedtuneTopAppBoost",
+            "Duration": 1000,
+            "Value": "40"
         },
         {
             "PowerHint": "CAMERA_LAUNCH",
@@ -284,6 +345,12 @@
         },
         {
             "PowerHint": "CAMERA_SHOT",
+            "Node": "SchedtuneTopAppBoost",
+            "Duration": 500,
+            "Value": "40"
+        },
+        {
+            "PowerHint": "CAMERA_SHOT",
             "Node": "CPUBigClusterMinFreq",
             "Duration": 500,
             "Value": "1997000"
@@ -319,6 +386,12 @@
             "Value": "682000000"
         },
         {
+            "PowerHint": "EXPENSIVE_RENDERING",
+            "Node": "DDRMinFreq",
+            "Duration": 0,
+            "Value": "902000000"
+        },
+        {
             "PowerHint": "LOW_POWER",
             "Node": "CPULittleClusterMaxFreq",
             "Duration": 0,
@@ -334,7 +407,7 @@
             "PowerHint": "LOW_POWER",
             "Node": "GPUMaxFreq",
             "Duration": 0,
-            "Value": "567000000"
+            "Value": "596000000"
         },
         {
             "PowerHint": "ML_ACC",
@@ -394,21 +467,21 @@
     "AdpfConfig": [
         {
             "Name": "SF_CPU",
-            "PID_On": true,
-            "PID_Po": 5.0,
-            "PID_Pu": 3.0,
-            "PID_I": 0.001,
-            "PID_I_Init": 200,
-            "PID_I_High": 512,
-            "PID_I_Low": -120,
-            "PID_Do": 500.0,
+            "PID_On": false,
+            "PID_Po": 0.0,
+            "PID_Pu": 0.0,
+            "PID_I": 0.0,
+            "PID_I_Init": 0,
+            "PID_I_High": 0,
+            "PID_I_Low": 0,
+            "PID_Do": 0.0,
             "PID_Du": 0.0,
             "SamplingWindow_P": 1,
             "SamplingWindow_I": 0,
             "SamplingWindow_D": 1,
-            "UclampMin_On": true,
-            "UclampMin_Init": 200,
-            "UclampMin_High": 512,
+            "UclampMin_On": false,
+            "UclampMin_Init": 0,
+            "UclampMin_High": 0,
             "UclampMin_Low": 0,
             "ReportingRateLimitNs": 83333330,
             "TargetTimeFactor": 1.0,
@@ -416,21 +489,21 @@
         },
         {
             "Name": "HWUI_CPU",
-            "PID_On": true,
-            "PID_Po": 5.0,
-            "PID_Pu": 3.0,
-            "PID_I": 0.001,
-            "PID_I_Init": 200,
-            "PID_I_High": 512,
-            "PID_I_Low": -120,
-            "PID_Do": 500.0,
-            "PID_Du": 300.0,
+            "PID_On": false,
+            "PID_Po": 0.0,
+            "PID_Pu": 0.0,
+            "PID_I": 0.0,
+            "PID_I_Init": 0,
+            "PID_I_High": 0,
+            "PID_I_Low": 0,
+            "PID_Do": 0.0,
+            "PID_Du": 0.0,
             "SamplingWindow_P": 1,
             "SamplingWindow_I": 0,
             "SamplingWindow_D": 1,
-            "UclampMin_On": true,
-            "UclampMin_Init": 200,
-            "UclampMin_High": 512,
+            "UclampMin_On": false,
+            "UclampMin_Init": 0,
+            "UclampMin_High": 0,
             "UclampMin_Low": 0,
             "ReportingRateLimitNs": 83333330,
             "TargetTimeFactor": 1.0,
@@ -438,21 +511,21 @@
         },
         {
             "Name": "APP_CPU",
-            "PID_On": true,
-            "PID_Po": 5.0,
-            "PID_Pu": 3.0,
-            "PID_I": 0.001,
-            "PID_I_Init": 200,
-            "PID_I_High": 1024,
-            "PID_I_Low": -120,
-            "PID_Do": 500.0,
-            "PID_Du": 300.0,
+            "PID_On": false,
+            "PID_Po": 0.0,
+            "PID_Pu": 0.0,
+            "PID_I": 0.0,
+            "PID_I_Init": 0,
+            "PID_I_High": 0,
+            "PID_I_Low": 0,
+            "PID_Do": 0.0,
+            "PID_Du": 0.0,
             "SamplingWindow_P": 1,
             "SamplingWindow_I": 0,
             "SamplingWindow_D": 1,
-            "UclampMin_On": true,
-            "UclampMin_Init": 200,
-            "UclampMin_High": 1024,
+            "UclampMin_On": false,
+            "UclampMin_Init": 0,
+            "UclampMin_High": 0,
             "UclampMin_Low": 0,
             "ReportingRateLimitNs": 166666660,
             "TargetTimeFactor": 1.0,
@@ -460,21 +533,21 @@
         },
         {
             "Name": "DEFAULT",
-            "PID_On": true,
-            "PID_Po": 5.0,
-            "PID_Pu": 3.0,
-            "PID_I": 0.001,
-            "PID_I_Init": 200,
-            "PID_I_High": 512,
-            "PID_I_Low": -120,
-            "PID_Do": 500.0,
-            "PID_Du": 300.0,
+            "PID_On": false,
+            "PID_Po": 0.0,
+            "PID_Pu": 0.0,
+            "PID_I": 0.0,
+            "PID_I_Init": 0,
+            "PID_I_High": 0,
+            "PID_I_Low": 0,
+            "PID_Do": 0.0,
+            "PID_Du": 0.0,
             "SamplingWindow_P": 1,
             "SamplingWindow_I": 0,
             "SamplingWindow_D": 1,
-            "UclampMin_On": true,
-            "UclampMin_Init": 200,
-            "UclampMin_High": 512,
+            "UclampMin_On": false,
+            "UclampMin_Init": 0,
+            "UclampMin_High": 0,
             "UclampMin_Low": 0,
             "ReportingRateLimitNs": 166666660,
             "TargetTimeFactor": 1.0,
