@@ -18,6 +18,7 @@ allow oeminfo_nvm nve_block_device:blk_file rw_file_perms;
 allow oeminfo_nvm nve_device:chr_file rw_file_perms;
 allow oeminfo_nvm block_device:dir search;
 allow oeminfo_nvm hisi_log_device:chr_file rw_file_perms;
+get_prop(oeminfo_nvm, vendor_huawei_prop)
 
 dontaudit oeminfo_nvm self:capability dac_override;
 dontaudit oeminfo_nvm default_prop:file r_file_perms;

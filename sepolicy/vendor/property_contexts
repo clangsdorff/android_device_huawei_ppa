@@ -11,6 +11,8 @@ persist.vendor.hisecd.                                              u:object_r:v
 ro.vendor.user_hota_update                                          u:object_r:vendor_huawei_prop:s0
 ro.vendor.config.                                                   u:object_r:vendor_huawei_prop:s0
 persist.vendor.irqbalance.                                          u:object_r:vendor_huawei_prop:s0
+hwlog.                                                              u:object_r:vendor_huawei_prop:s0
+ro.userlock                                                         u:object_r:vendor_huawei_prop:s0
 persist.kirin.                                                      u:object_r:vendor_media_prop:s0
 persist.odm.radio.                                                  u:object_r:rild_vendor_prop:s0
 persist.odm.cur_                                                    u:object_r:rild_vendor_prop:s0
@@ -28,4 +30,5 @@ persist.odm.diffcell_                                               u:object_r:r
 persist.odm.config.                                                 u:object_r:rild_vendor_prop:s0
 odm.ril.                                                            u:object_r:rild_vendor_prop:s0
 odm.rild.                                                           u:object_r:rild_vendor_prop:s0
+odm.hw_mc.                                                          u:object_r:rild_vendor_prop:s0
 vendor.rild.                                                        u:object_r:rild_vendor_prop:s0
