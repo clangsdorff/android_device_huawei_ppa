@@ -80,6 +80,7 @@ class OperationRunner {
 
     std::unordered_set<int64_t> mActiveChallenges;
     uint64_t mAuthenticatorId = 0;
+    int64_t mSecureUserId = 0;
     std::vector<int32_t> mEnrolledFids;
 };
 

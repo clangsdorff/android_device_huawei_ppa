@@ -19,11 +19,12 @@ namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 namespace {
 
 constexpr uint32_t kMetaMagic = 0x534c4d31u;  // "SLM1"
-constexpr uint32_t kMetaVersion = 1;
+constexpr uint32_t kMetaVersionV1 = 1;
+constexpr uint32_t kMetaVersionV2 = 2;
 constexpr off_t kMaxFileBytes = 2 * 1024 * 1024;
 
-// Binary layout kept compatible with existing /data/vendor/silead/fp/u<id>/meta.dat files.
-struct PersistedMeta {
+// V1 binary layout kept for backward-compatible reads of existing meta.dat files.
+struct PersistedMetaV1 {
     uint32_t magic;
     uint32_t version;
     uint64_t authenticatorId;
@@ -33,8 +34,21 @@ struct PersistedMeta {
     uint32_t checksum;
 };
 
-static_assert(sizeof(PersistedMeta) == 40, "PersistedMeta size mismatch");
-static_assert(offsetof(PersistedMeta, checksum) == 32, "PersistedMeta checksum offset mismatch");
+struct PersistedMetaV2 {
+    uint32_t magic;
+    uint32_t version;
+    uint64_t authenticatorId;
+    int64_t secureUserId;
+    int32_t failedAttempts;
+    int32_t permanentLockout;
+    int64_t lockoutUntilBootMs;
+    uint32_t checksum;
+};
+
+static_assert(sizeof(PersistedMetaV1) == 40, "PersistedMetaV1 size mismatch");
+static_assert(offsetof(PersistedMetaV1, checksum) == 32, "PersistedMetaV1 checksum offset mismatch");
+static_assert(sizeof(PersistedMetaV2) == 48, "PersistedMetaV2 size mismatch");
+static_assert(offsetof(PersistedMetaV2, checksum) == 40, "PersistedMetaV2 checksum offset mismatch");
 
 std::atomic<uint64_t> gTmpSeq{0};
 
@@ -255,37 +269,57 @@ bool UserStore::loadMeta(UserMeta* outMeta) const {
     *outMeta = UserMeta{};
 
     std::vector<uint8_t> raw;
-    if (!readFileBytes(metaPath(), &raw) || raw.size() != sizeof(PersistedMeta)) {
+    if (!readFileBytes(metaPath(), &raw)) {
         return false;
     }
 
-    PersistedMeta disk{};
-    std::memcpy(&disk, raw.data(), sizeof(disk));
-    const uint32_t expect = fnv1a(&disk, offsetof(PersistedMeta, checksum));
-    if (disk.magic != kMetaMagic || disk.version != kMetaVersion || disk.checksum != expect) {
-        LOG(WARNING) << "Corrupt meta.dat for user " << mUserId << ", resetting";
-        return false;
+    if (raw.size() == sizeof(PersistedMetaV2)) {
+        PersistedMetaV2 disk{};
+        std::memcpy(&disk, raw.data(), sizeof(disk));
+        const uint32_t expect = fnv1a(&disk, offsetof(PersistedMetaV2, checksum));
+        if (disk.magic != kMetaMagic || disk.version != kMetaVersionV2 || disk.checksum != expect) {
+            LOG(WARNING) << "Corrupt meta.dat for user " << mUserId << ", resetting";
+            return false;
+        }
+        outMeta->authenticatorId = disk.authenticatorId;
+        outMeta->secureUserId = disk.secureUserId;
+        outMeta->failedAttempts = std::max(0, disk.failedAttempts);
+        outMeta->permanentLockout = (disk.permanentLockout != 0);
+        return true;
     }
 
-    outMeta->authenticatorId = disk.authenticatorId;
-    outMeta->failedAttempts = std::max(0, disk.failedAttempts);
-    outMeta->permanentLockout = (disk.permanentLockout != 0);
-    return true;
+    if (raw.size() == sizeof(PersistedMetaV1)) {
+        PersistedMetaV1 disk{};
+        std::memcpy(&disk, raw.data(), sizeof(disk));
+        const uint32_t expect = fnv1a(&disk, offsetof(PersistedMetaV1, checksum));
+        if (disk.magic != kMetaMagic || disk.version != kMetaVersionV1 || disk.checksum != expect) {
+            LOG(WARNING) << "Corrupt meta.dat for user " << mUserId << ", resetting";
+            return false;
+        }
+        outMeta->authenticatorId = disk.authenticatorId;
+        outMeta->secureUserId = 0;
+        outMeta->failedAttempts = std::max(0, disk.failedAttempts);
+        outMeta->permanentLockout = (disk.permanentLockout != 0);
+        return true;
+    }
+
+    return false;
 }
 
 bool UserStore::saveMeta(const UserMeta& meta) const {
     if (!ensureDirs()) {
         return false;
     }
-    PersistedMeta disk{};
+    PersistedMetaV2 disk{};
     disk.magic = kMetaMagic;
-    disk.version = kMetaVersion;
+    disk.version = kMetaVersionV2;
     disk.authenticatorId = meta.authenticatorId;
+    disk.secureUserId = meta.secureUserId;
     disk.failedAttempts = std::max(0, meta.failedAttempts);
     disk.permanentLockout = meta.permanentLockout ? 1 : 0;
     // CLOCK_BOOTTIME resets across reboots; never persist timed lockout timestamps.
     disk.lockoutUntilBootMs = 0;
-    disk.checksum = fnv1a(&disk, offsetof(PersistedMeta, checksum));
+    disk.checksum = fnv1a(&disk, offsetof(PersistedMetaV2, checksum));
     return atomicWriteFile(metaPath(), &disk, sizeof(disk));
 }
 

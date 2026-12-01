@@ -8,6 +8,7 @@ namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 
 struct UserMeta {
     uint64_t authenticatorId = 0;
+    int64_t secureUserId = 0;
     int32_t failedAttempts = 0;
     bool permanentLockout = false;
 };

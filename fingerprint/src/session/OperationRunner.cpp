@@ -61,6 +61,7 @@ AgcEvaluator OperationRunner::makeAgcEvaluator() {
 void OperationRunner::persistMeta() {
     UserMeta meta;
     meta.authenticatorId = mAuthenticatorId;
+    meta.secureUserId = mSecureUserId;
     meta.failedAttempts = mLockout.failedAttempts();
     meta.permanentLockout = mLockout.isPermanent();
     mStore.saveMeta(meta);
@@ -89,6 +90,7 @@ void OperationRunner::reloadDatabase(bool reinitAlgo) {
     UserMeta meta;
     const bool loaded = mStore.loadMeta(&meta);
     mAuthenticatorId = loaded ? meta.authenticatorId : 0;
+    mSecureUserId = loaded ? meta.secureUserId : 0;
     mLockout.load(loaded ? meta.failedAttempts : 0, loaded && meta.permanentLockout);
 
     bool needSave = !loaded;
@@ -121,7 +123,7 @@ bool OperationRunner::checkLockoutBeforeAuth() {
 keymaster::HardwareAuthToken OperationRunner::buildAuthToken(int64_t operationId) const {
     keymaster::HardwareAuthToken hat;
     hat.challenge = operationId;
-    hat.userId = 0;
+    hat.userId = mSecureUserId;
     hat.authenticatorId = mEnrolledFids.empty() ? 0 : static_cast<int64_t>(mAuthenticatorId);
     hat.authenticatorType = keymaster::HardwareAuthenticatorType::FINGERPRINT;
     hat.timestamp.milliSeconds = LockoutTracker::bootTimeMs();
@@ -261,6 +263,9 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
                 }
 
                 mAuthenticatorId = static_cast<uint64_t>(randomNonZero64());
+                if (hat.userId != 0) {
+                    mSecureUserId = hat.userId;
+                }
                 persistMeta();
                 // libsl_fp_nosec leaves residual enroll state that breaks subsequent auth without reinit.
                 reloadDatabase(/*reinitAlgo=*/true);
@@ -578,6 +583,9 @@ void OperationRunner::resetLockout(const keymaster::HardwareAuthToken& hat) {
     if (hat.mac.empty()) {
         mCb->onError(Error::UNABLE_TO_PROCESS, 0);
         return;
+    }
+    if (hat.userId != 0) {
+        mSecureUserId = hat.userId;
     }
     mLockout.clear();
     persistMeta();
