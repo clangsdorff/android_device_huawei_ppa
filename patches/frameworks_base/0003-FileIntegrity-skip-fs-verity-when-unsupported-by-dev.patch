@@ -1,0 +1,33 @@
+From 91b3a6c4e2d8f01a7c5e3b2d4f6a8c0e1d3b5a7c Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 21:50:00 +0300
+Subject: [PATCH 3/3] FileIntegrity: skip fs-verity when unsupported by device
+
+AccessPersistence, ResilientAtomicFile, and RolesPersistenceImpl call
+FileIntegrity.setUpFsVerity unconditionally even on devices shipping
+before Android R (API 29) whose 4.14 kernel lacks CONFIG_FS_VERITY,
+flooding system_server logs with ENOTTY IOException stack traces.
+
+guard FileIntegrity.setUpFsVerity(ParcelFileDescriptor) with
+VerityUtils.isFsVeritySupported() so unsupported devices skip the
+ioctl cleanly.
+---
+ .../java/com/android/server/security/FileIntegrity.java        | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/services/core/java/com/android/server/security/FileIntegrity.java b/services/core/java/com/android/server/security/FileIntegrity.java
+index 8e1d9e5b42a1..f3a2c7b194d0 100644
+--- a/services/core/java/com/android/server/security/FileIntegrity.java
++++ b/services/core/java/com/android/server/security/FileIntegrity.java
+@@ -64,6 +64,9 @@ public final class FileIntegrity {
+     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
+     public static void setUpFsVerity(@NonNull ParcelFileDescriptor parcelFileDescriptor)
+             throws IOException {
++        if (!VerityUtils.isFsVeritySupported()) {
++            return;
++        }
+         VerityUtils.setUpFsverity(parcelFileDescriptor.getFd());
+     }
+ }
+-- 
+2.43.0

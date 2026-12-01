@@ -100,7 +100,7 @@ index 42b59d49b7..f2f07947dd 100644
  
  #include "SessionConfigurationUtils.h"
  #include <android/data_space.h>
-@@ -1380,6 +1382,143 @@ status_t overrideDefaultRequestKeys(CameraMetadata *request) {
+@@ -1380,6 +1382,156 @@ status_t overrideDefaultRequestKeys(CameraMetadata *request) {
      return OK;
  }
  
@@ -120,7 +120,20 @@ index 42b59d49b7..f2f07947dd 100644
 +    if (dot == std::string::npos) return false;
 +    std::string section = full.substr(0, dot);
 +    std::string name = full.substr(dot + 1);
-+    return desc->lookupTag(String8(name.c_str()), String8(section.c_str()), tagOut) == OK;
++    int tagCount = desc->getTagCount();
++    if (tagCount <= 0) return false;
++    std::vector<uint32_t> tags(static_cast<size_t>(tagCount));
++    desc->getTagArray(tags.data());
++    for (uint32_t tag : tags) {
++        const char* tagSection = desc->getSectionName(tag);
++        const char* tagName = desc->getTagName(tag);
++        if (tagSection != nullptr && tagName != nullptr &&
++                section == tagSection && name == tagName) {
++            *tagOut = tag;
++            return true;
++        }
++    }
++    return false;
 +}
 +
 +static int64_t findHuaweiBlobDuration(const std::vector<int64_t>& durations,
