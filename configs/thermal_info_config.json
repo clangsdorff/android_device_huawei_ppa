@@ -134,11 +134,11 @@
             "Name": "SKIN",
             "Type": "SKIN",
             "VirtualSensor": true,
-            "TriggerSensor": "cluster0",
+            "TriggerSensor": "soc_thermal",
             "Formula": "WEIGHTED_AVG",
             "Combination": [
                 "Battery",
-                "cluster0"
+                "soc_thermal"
             ],
             "Coefficient": [
                 0.875,
@@ -177,6 +177,10 @@
         {
             "Name": "thermal-cpufreq-1",
             "Type": "CPU"
+        },
+        {
+            "Name": "thermal-devfreq-0",
+            "Type": "GPU"
         }
     ]
 }
