@@ -19,13 +19,15 @@ constexpr uint32_t kMaxFids = 5;
 
 // Error codes from Silead silead_error.h (returned negated by libsl_fp_nosec.so)
 constexpr int32_t kErrEnrollDuplicate = -1017;
-constexpr int32_t kErrMoveTooFast = -1018;
-constexpr int32_t kErrDetectNoFinger = -1019;
 constexpr int32_t kErrSameArea = -1020;
-constexpr int32_t kErrQualityFailed = -1021;
 constexpr int32_t kErrCoverageFailed = -1022;
 constexpr int32_t kErrQualityCoverageFailed = -1023;
 constexpr int32_t kErrTemplateFull = -1033;
+
+constexpr size_t kCfgQualityThOff = 0x1c8;
+constexpr size_t kCfgCoverageThOff = 0x1c9;
+// Bare-plate phantom touches report coverage 0; real partial touches stay well above this.
+constexpr int32_t kNoFingerCoverage = 10;
 
 // ABI layout of silfp_algo_check_image state verified in libsl_fp_nosec.so (0x21d90 / 0x2f930)
 struct SilAlgoGainState {
@@ -81,7 +83,8 @@ struct SileadAlgo::Sym {
                                uint32_t wdpi, uint32_t hdpi, uint32_t* outQ,
                                uint32_t* outArea) = nullptr;
     int32_t (*checkImage)(SilAlgoGainState* state, const uint8_t* partialBuf) = nullptr;
-    int32_t (*auth)(const uint8_t* img, uint32_t* outFid, int32_t* outQ, int32_t* outCov) = nullptr;
+    int32_t (*auth)(const uint8_t* img, uint32_t* outFid, int32_t* outCoverage,
+                    int32_t* outQuality) = nullptr;
     int32_t (*authAddTpl)(uint32_t fid, const uint8_t* tpl, uint32_t len) = nullptr;
     int32_t (*authDelTpl)(uint32_t fid) = nullptr;
     int32_t (*authUpdateTpl)(uint32_t fid, uint32_t storeThreshold) = nullptr;
@@ -322,37 +325,40 @@ AuthResult SileadAlgo::authenticateFrame(const uint8_t* frame5760) {
         return {AlgoFrameStatus::Error, 0};
     }
 
+    // Out params are written only on failure: coverage first, quality second (fp_impl_auth_step).
     uint32_t fid = 0;
-    int32_t q = 0;
-    int32_t cov = 0;
-    const int32_t r = mSym->auth(frame5760, &fid, &q, &cov);
-    LOG(INFO) << "auth r=" << r << " fid=" << fid << " q=" << q << " cov=" << cov;
+    int32_t coverage = -1;
+    int32_t quality = -1;
+    const int32_t r = mSym->auth(frame5760, &fid, &coverage, &quality);
 
+    AuthResult res;
+    res.rc = r;
+    res.coverage = coverage;
+    res.quality = quality;
     if (r >= 0 && fid != 0) {
-        return {AlgoFrameStatus::Ok, static_cast<int32_t>(fid)};
-    }
-    if (r == -2 || r == kErrQualityFailed || r == kErrMoveTooFast || r == kErrDetectNoFinger) {
-        return {AlgoFrameStatus::QualityFailed, 0};
-    }
-    if (r == kErrCoverageFailed) {
-        return {AlgoFrameStatus::CoverageFailed, 0};
-    }
-    if (r == kErrQualityCoverageFailed) {
-        return {AlgoFrameStatus::QualityCoverageFailed, 0};
+        res.status = AlgoFrameStatus::Ok;
+        res.matchedFid = static_cast<int32_t>(fid);
+        return res;
     }
 
-    // silfp_algo_auth() returns -1031 on any non-match (including empty/lifted frames);
-    // run image quality only on non-match to separate partial/bad frames from wrong fingers.
-    std::array<uint8_t, SileadSensor::kFullLen> qaBuf{};
-    uint32_t iq = 0;
-    uint32_t area = 0;
-    const int32_t qr = mSym->getImageQuality(frame5760, qaBuf.data(), kImageH, kImageW, kDpi, kDpi,
-                                             &iq, &area);
-    if (qr < 0) {
-        LOG(INFO) << "auth quality reject: qr=" << qr << " q=" << iq << " area=" << area;
-        return {mapQualityError(qr), 0};
+    // Same split as fp_impl_auth_step with cfg_gsl6157b quality_th / coverage_th.
+    const auto* cfg = static_cast<const uint8_t*>(mCfg6157b);
+    const int32_t qualityTh = cfg[kCfgQualityThOff];
+    const int32_t coverageTh = cfg[kCfgCoverageThOff];
+    if (r == -2) {
+        res.status = AlgoFrameStatus::QualityFailed;
+    } else if (coverage >= 0 && coverage < kNoFingerCoverage) {
+        // An empty plate after AGC still looks like a mid-grey frame; only coverage tells.
+        res.status = AlgoFrameStatus::NoFinger;
+    } else if (coverage < coverageTh) {
+        res.status = quality >= qualityTh ? AlgoFrameStatus::CoverageFailed
+                                          : AlgoFrameStatus::QualityCoverageFailed;
+    } else if (quality < qualityTh) {
+        res.status = AlgoFrameStatus::QualityFailed;
+    } else {
+        res.status = AlgoFrameStatus::Mismatch;
     }
-    return {AlgoFrameStatus::Mismatch, 0};
+    return res;
 }
 
 EnrollStepResult SileadAlgo::enrollAddFrame(const uint8_t* frame5760) {

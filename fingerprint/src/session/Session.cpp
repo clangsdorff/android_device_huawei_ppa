@@ -30,9 +30,10 @@ void Session::onDeathUnlinked(void* cookie) {
 }
 
 Session::Session(int32_t sensorId, int32_t userId, std::shared_ptr<ISessionCallback> cb,
-                 ppa::SileadSensor* sensor, ppa::SileadAlgo* algo)
+                 ppa::SileadSensor* sensor, ppa::SileadAlgo* algo,
+                 const ppa::PowerKeyMonitor* powerKeys)
     : mCb(std::move(cb)),
-      mRunner(userId, mCb, sensor, algo),
+      mRunner(userId, mCb, sensor, algo, powerKeys),
       mWorker([sensor]() {
           if (sensor) {
               sensor->cancelPendingWait();

@@ -10,6 +10,7 @@ Fingerprint::Fingerprint() {
     mDevice = std::make_unique<ppa::SileadDevice>();
     mSensor = std::make_unique<ppa::SileadSensor>(mDevice.get());
     mAlgo = std::make_unique<ppa::SileadAlgo>();
+    mPowerKeys = std::make_unique<ppa::PowerKeyMonitor>();
 
     if (!mDevice->openAndInit()) {
         LOG(ERROR) << "Failed to open/init /dev/fingerprint";
@@ -24,6 +25,7 @@ Fingerprint::Fingerprint() {
         return;
     }
 
+    mPowerKeys->start();
     mHardwareReady = true;
     LOG(INFO) << "Silead GSL6157B Fingerprint HAL initialized";
 }
@@ -35,6 +37,9 @@ Fingerprint::~Fingerprint() {
             mSession->closeAndWait();
             mSession.reset();
         }
+    }
+    if (mPowerKeys) {
+        mPowerKeys->stop();
     }
     if (mAlgo) {
         mAlgo->deinit();
@@ -113,7 +118,8 @@ ndk::ScopedAStatus Fingerprint::createSession(int32_t sensorId, int32_t userId,
         mSession.reset();
     }
 
-    mSession = ndk::SharedRefBase::make<Session>(sensorId, userId, cb, mSensor.get(), mAlgo.get());
+    mSession = ndk::SharedRefBase::make<Session>(sensorId, userId, cb, mSensor.get(), mAlgo.get(),
+                                                 mPowerKeys.get());
     mSession->linkToDeath(cb->asBinder().get());
     *out = mSession;
 

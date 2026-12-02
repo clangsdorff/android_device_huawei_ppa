@@ -10,6 +10,8 @@
 #include <cstdlib>
 #include <ios>
 #include <iterator>
+#include <time.h>
+#include <unistd.h>
 
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 namespace {
@@ -33,14 +35,6 @@ constexpr sil_reg_pair kRegDownInt[] = {
         {0xff08000c, 0x00007575}, {0xff080850, 0x9e003c00}, {0xff080030, 0x011d0001},
 };
 
-constexpr sil_reg_pair kRegUpInt[] = {
-        {0x000000bf, 0x00000000}, {0xff08084c, 0x00000000}, {0xff080034, 0x12001000},
-        {0xff080038, 0x0f000020}, {0xff080124, 0x00000018}, {0xff080128, 0x80000000},
-        {0xff08012c, 0x80000000}, {0xff080160, 0xa0010801}, {0xff010004, 0x00000900},
-        {0xff000080, 0x00000701}, {0x00000090, 0x0000800b}, {0xff000020, 0x00229999},
-        {0xff08000c, 0x00007979}, {0xff080030, 0x011c0001},
-};
-
 // Restores the two kRegNormal registers altered by down/up-int without clobbering
 // the capture window registers (so kernel mode_cur caching stays warm across presses).
 constexpr sil_reg_pair kRegExitInt[] = {
@@ -52,6 +46,8 @@ constexpr sil_reg_pair kRegExitInt[] = {
 constexpr uint32_t kMaxPartialAgcSteps = 9;
 constexpr uint32_t kMaxFullAgcSteps = 5;
 constexpr uint32_t kMaxPartialNoFingerSteps = 3;
+constexpr uint32_t kFingerUpPollMs = 50;
+constexpr uint32_t kFingerUpLowSamples = 2;
 
 struct FrameStats {
     int32_t mean = 0;
@@ -125,6 +121,12 @@ int64_t steadyNowMs() {
             .count();
 }
 
+int64_t bootNowMs() {
+    struct timespec ts {};
+    clock_gettime(CLOCK_BOOTTIME, &ts);
+    return static_cast<int64_t>(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000;
+}
+
 CaptureStatus mapIoError(FrameIoStatus io) {
     return (io == FrameIoStatus::Timeout) ? CaptureStatus::Timeout : CaptureStatus::SpiError;
 }
@@ -141,8 +143,23 @@ bool SileadSensor::initSensor() {
         return false;
     }
     mInIntMode.store(false, std::memory_order_release);
-    return mDevice->execRegs(kRegNormal, static_cast<uint32_t>(std::size(kRegNormal)),
-                             SIL_EXEC_F_INVAL_PAGE);
+    if (!mDevice->execRegs(kRegNormal, static_cast<uint32_t>(std::size(kRegNormal)),
+                           SIL_EXEC_F_INVAL_PAGE)) {
+        return false;
+    }
+    mLastInitMs.store(bootNowMs(), std::memory_order_release);
+    mNeedsInit.store(false, std::memory_order_release);
+    return true;
+}
+
+bool SileadSensor::initSensorIfStale(int64_t minIntervalMs) {
+    // A reset re-baselines finger detect and the down IRQ can fire on a bare plate
+    // shortly after, so keyguard's rapid auth restarts must not reset every time.
+    if (!mNeedsInit.load(std::memory_order_acquire) &&
+        bootNowMs() - mLastInitMs.load(std::memory_order_acquire) < minIntervalMs) {
+        return true;
+    }
+    return initSensor();
 }
 
 bool SileadSensor::enterNormalMode() {
@@ -171,8 +188,11 @@ bool SileadSensor::exitIntModeIfNeeded() {
 }
 
 IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount,
-                                           uint32_t timeoutMs,
-                                           const std::atomic<bool>& cancelFlag) {
+                                           uint32_t timeoutMs, const std::atomic<bool>& cancelFlag,
+                                           bool* presentAtArm) {
+    if (presentAtArm) {
+        *presentAtArm = false;
+    }
     if (!mDevice || !mDevice->isOpen()) {
         return IrqWaitResult::Error;
     }
@@ -195,6 +215,9 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
 
     bool high = false;
     if (mDevice->getIrqStatus(&high) && high) {
+        if (presentAtArm) {
+            *presentAtArm = true;
+        }
         return cancelFlag.load(std::memory_order_acquire) ? IrqWaitResult::Canceled
                                                           : IrqWaitResult::Irq;
     }
@@ -232,15 +255,49 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
 }
 
 IrqWaitResult SileadSensor::waitForFingerDown(uint32_t timeoutMs,
-                                              const std::atomic<bool>& cancelFlag) {
+                                              const std::atomic<bool>& cancelFlag,
+                                              bool* presentAtArm) {
     return waitForIrqMode(kRegDownInt, static_cast<uint32_t>(std::size(kRegDownInt)), timeoutMs,
-                          cancelFlag);
+                          cancelFlag, presentAtArm);
 }
 
 IrqWaitResult SileadSensor::waitForFingerUp(uint32_t timeoutMs,
                                             const std::atomic<bool>& cancelFlag) {
-    return waitForIrqMode(kRegUpInt, static_cast<uint32_t>(std::size(kRegUpInt)), timeoutMs,
-                          cancelFlag);
+    if (!mDevice || !mDevice->isOpen()) {
+        return IrqWaitResult::Error;
+    }
+    // The up-int INT line stays asserted from the down event, so it returns at once while the
+    // finger still rests. Re-arming down detect and sampling the level is reliable instead.
+    const int64_t deadlineMs = bootNowMs() + timeoutMs;
+    uint32_t lowStreak = 0;
+    mInIntMode.store(true, std::memory_order_release);
+    for (;;) {
+        if (cancelFlag.load(std::memory_order_acquire)) {
+            return IrqWaitResult::Canceled;
+        }
+        if (!mDevice->execRegs(kRegDownInt, static_cast<uint32_t>(std::size(kRegDownInt)), 0)) {
+            return IrqWaitResult::Error;
+        }
+        bool high = true;
+        if (!mDevice->getIrqStatus(&high)) {
+            return IrqWaitResult::Error;
+        }
+        lowStreak = high ? 0 : lowStreak + 1;
+        if (lowStreak >= kFingerUpLowSamples) {
+            return IrqWaitResult::Irq;
+        }
+        if (timeoutMs && bootNowMs() >= deadlineMs) {
+            return IrqWaitResult::Timeout;
+        }
+        // IRQ is disabled here, so this only sleeps unless the wait gets canceled.
+        const IrqWaitResult r = mDevice->waitIrq(kFingerUpPollMs, SIL_WAIT_F_CLEAR_IRQ);
+        if (r == IrqWaitResult::Error) {
+            return r;
+        }
+        if (r != IrqWaitResult::Timeout && !cancelFlag.load(std::memory_order_acquire)) {
+            usleep(kFingerUpPollMs * 1000);
+        }
+    }
 }
 
 void SileadSensor::cancelPendingWait() {

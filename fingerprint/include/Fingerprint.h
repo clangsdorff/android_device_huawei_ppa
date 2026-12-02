@@ -1,6 +1,7 @@
 #pragma once
 
 #include "algo/SileadAlgo.h"
+#include "hw/PowerKeyMonitor.h"
 #include "hw/SileadDevice.h"
 #include "hw/SileadSensor.h"
 #include "session/Session.h"
@@ -31,6 +32,7 @@ class Fingerprint : public BnFingerprint {
     std::unique_ptr<ppa::SileadDevice> mDevice;
     std::unique_ptr<ppa::SileadSensor> mSensor;
     std::unique_ptr<ppa::SileadAlgo> mAlgo;
+    std::unique_ptr<ppa::PowerKeyMonitor> mPowerKeys;
     bool mHardwareReady = false;
 
     std::mutex mSessionMutex;

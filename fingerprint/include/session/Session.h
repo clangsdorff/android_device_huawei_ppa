@@ -23,7 +23,8 @@ namespace keymaster = aidl::android::hardware::keymaster;
 class Session : public BnSession {
   public:
     Session(int32_t sensorId, int32_t userId, std::shared_ptr<ISessionCallback> cb,
-            ppa::SileadSensor* sensor, ppa::SileadAlgo* algo);
+            ppa::SileadSensor* sensor, ppa::SileadAlgo* algo,
+            const ppa::PowerKeyMonitor* powerKeys);
     ~Session() override;
 
     void linkToDeath(AIBinder* binder);

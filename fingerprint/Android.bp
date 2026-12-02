@@ -12,6 +12,7 @@ cc_binary {
     srcs: [
         "src/main.cpp",
         "src/Fingerprint.cpp",
+        "src/hw/PowerKeyMonitor.cpp",
         "src/hw/SileadDevice.cpp",
         "src/hw/SileadSensor.cpp",
         "src/algo/SileadAlgo.cpp",

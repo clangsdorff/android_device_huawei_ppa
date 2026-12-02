@@ -1,6 +1,7 @@
 #pragma once
 
 #include "algo/SileadAlgo.h"
+#include "hw/PowerKeyMonitor.h"
 #include "hw/SileadSensor.h"
 #include "session/CancellationToken.h"
 #include "session/LockoutTracker.h"
@@ -32,7 +33,7 @@ class OperationRunner {
     static constexpr int32_t kMaxEnrollments = 5;
 
     OperationRunner(int32_t userId, std::shared_ptr<ISessionCallback> cb, SileadSensor* sensor,
-                    SileadAlgo* algo);
+                    SileadAlgo* algo, const PowerKeyMonitor* powerKeys);
 
     void reloadDatabase(bool reinitAlgo = false);
 
@@ -54,20 +55,32 @@ class OperationRunner {
         Matched,
         Mismatch,
         BadImage,
-        NoGoodCapture,
+        // No finger evidence (bare-plate IRQ or a tap gone before capture): stay silent.
+        NoFinger,
         Canceled,
     };
 
     struct PressResult {
-        PressOutcome outcome = PressOutcome::NoGoodCapture;
+        PressOutcome outcome = PressOutcome::NoFinger;
         int32_t matchedFid = 0;
         SileadGain matchedGain;
         AlgoFrameStatus lastQuality = AlgoFrameStatus::QualityFailed;
         bool fingerGone = false;
+        int32_t coverage = -1;
+        int32_t quality = -1;
+        int32_t captures = 0;
+    };
+
+    enum class TouchGate {
+        Proceed,
+        Skipped,
+        Canceled,
     };
 
     AgcEvaluator makeAgcEvaluator();
     PressResult evaluateAuthPress(uint8_t* imgBuf, const CancellationToken& token);
+    TouchGate gateScreenOffPress(bool presentAtArm, CancellationToken& token);
+    void backoffAfterPhantom(int32_t consecutive, CancellationToken& token);
     bool checkLockoutBeforeAuth();
     void persistMeta();
     keymaster::HardwareAuthToken buildAuthToken(int64_t operationId) const;
@@ -75,6 +88,7 @@ class OperationRunner {
     std::shared_ptr<ISessionCallback> mCb;
     SileadSensor* mSensor;
     SileadAlgo* mAlgo;
+    const PowerKeyMonitor* mPowerKeys;
     UserStore mStore;
     LockoutTracker mLockout;
 

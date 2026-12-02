@@ -13,6 +13,7 @@ namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 enum class AlgoFrameStatus {
     Ok,
     Mismatch,
+    NoFinger,
     QualityFailed,
     CoverageFailed,
     QualityCoverageFailed,
@@ -25,6 +26,9 @@ enum class AlgoFrameStatus {
 struct AuthResult {
     AlgoFrameStatus status = AlgoFrameStatus::Error;
     int32_t matchedFid = 0;
+    int32_t rc = 0;
+    int32_t coverage = -1;
+    int32_t quality = -1;
 };
 
 struct EnrollStepResult {
