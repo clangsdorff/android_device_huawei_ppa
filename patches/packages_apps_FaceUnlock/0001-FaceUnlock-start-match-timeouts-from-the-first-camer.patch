@@ -1,0 +1,60 @@
+From c6f5e593066af90b39bf80afc8130b7ddac724d3 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 16:39:46 +0000
+Subject: [PATCH] FaceUnlock: start match timeouts from the first camera frame
+
+the front camera takes about a second to stream on slow devices, and
+the no-face timeout was armed when the camera was opened, so most of
+the matching window was gone before the first frame was compared.
+
+arm a camera start timeout on open and restart the match timeouts
+when the first preview frame arrives.
+---
+ .../controller/FaceAuthenticationController.kt      | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/src/co/aospa/sense/controller/FaceAuthenticationController.kt b/src/co/aospa/sense/controller/FaceAuthenticationController.kt
+index 35d5266..1480910 100644
+--- a/src/co/aospa/sense/controller/FaceAuthenticationController.kt
++++ b/src/co/aospa/sense/controller/FaceAuthenticationController.kt
+@@ -52,10 +52,17 @@ open class FaceAuthenticationController(
+     private var mCameraState = CameraState.CAMERA_IDLE
+     private var mCompareSuccess = false
+     private var mComparing = false
++    @Volatile
++    private var mFirstFrameSeen = false
+     private var mFaceUnlockHandler: Handler? = null
+     private val mByteBufferListener =
+         object : CameraEventListener {
+             override fun onEventCallback(data: Int, value: Any?) {
++                if (!mFirstFrameSeen) {
++                    // Slow camera bring-up must not eat into the matching window.
++                    mFirstFrameSeen = true
++                    mHandler!!.post { if (!mStop) resetTimeout(0L) }
++                }
+                 if (!mComparing) {
+                     mComparing = true
+                     if (Util.IS_DEBUG_LOGGING) {
+@@ -85,7 +92,10 @@ open class FaceAuthenticationController(
+         initWorkHandler()
+         CameraService.openCamera(mCameraId, mErrorCallbackListener, mCameraListener)
+         mCameraState = CameraState.CAMERA_OPENED
+-        resetTimeout(0L)
++        mFirstFrameSeen = false
++        mHandler!!.removeMessages(MSG_TIME_OUT_WITH_FACE)
++        mHandler.removeMessages(MSG_TIME_OUT_NO_FACE)
++        mHandler.sendEmptyMessageDelayed(MSG_TIME_OUT_NO_FACE, CAMERA_START_TIME_OUT_MS)
+         mStop = false
+         Log.i(TAG, "start exit")
+     }
+@@ -286,6 +296,7 @@ open class FaceAuthenticationController(
+         private const val MSG_TIME_OUT_WITH_FACE = 2
+         private const val MATCH_TIME_OUT_NO_FACE_MS = 3000L
+         private const val MATCH_TIME_OUT_WITH_FACE_MS = 4800L
++        private const val CAMERA_START_TIME_OUT_MS = 3000L
+         private val TAG = FaceAuthenticationController::class.java.simpleName
+         private var mFaceUnlockThread: HandlerThread? = null
+     }
+-- 
+2.43.0
+
