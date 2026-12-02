@@ -1,0 +1,59 @@
+From 2ed9c39ae9c3c92349db616f5688ed817fd9ee4b Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 16:39:46 +0000
+Subject: [PATCH 4/4] SenseProvider: rebind when the sense service binding dies
+
+updating or killing the face unlock app while system_server rebinds
+leaves a dead connection. onBindingDied was not handled, so mIsBinding
+stayed true and every later bind attempt returned "Service is binding"
+until reboot, failing all face operations.
+
+handle onBindingDied and onNullBinding: drop the connection, clear the
+binding flag and reschedule like a disconnect.
+---
+ .../sensors/face/sense/SenseProvider.java     | 29 +++++++++++++++++++
+ 1 file changed, 29 insertions(+)
+
+diff --git a/services/core/java/com/android/server/biometrics/sensors/face/sense/SenseProvider.java b/services/core/java/com/android/server/biometrics/sensors/face/sense/SenseProvider.java
+index 77a3e75edb6d..5ac421edfbaa 100644
+--- a/services/core/java/com/android/server/biometrics/sensors/face/sense/SenseProvider.java
++++ b/services/core/java/com/android/server/biometrics/sensors/face/sense/SenseProvider.java
+@@ -1057,6 +1057,35 @@ public class SenseProvider implements ServiceProvider {
+             mContext.unbindService(this);
+         }
+ 
++        @Override
++        public void onBindingDied(ComponentName className) {
++            // A package update or kill mid-bind leaves a dead connection that never reconnects.
++            Slog.d(TAG, "Binding died : " + mUserId);
++            mServices.remove(mUserId);
++            mIsBinding = false;
++            unbindQuietly();
++            if (mUserId == mCurrentUserId) {
++                mHandler.post(() -> {
++                    updateResetSchedule();
++                });
++            }
++        }
++
++        @Override
++        public void onNullBinding(ComponentName className) {
++            Slog.w(TAG, "Null binding : " + mUserId);
++            mIsBinding = false;
++            unbindQuietly();
++        }
++
++        private void unbindQuietly() {
++            try {
++                mContext.unbindService(this);
++            } catch (IllegalArgumentException e) {
++                Slog.w(TAG, "Connection already unbound : " + mUserId);
++            }
++        }
++
+         public void updateResetSchedule() {
+             BaseClientMonitor client = mScheduler.getCurrentClient();
+             if (client != null && (client instanceof ErrorConsumer)) {
+-- 
+2.43.0
+
