@@ -33,6 +33,13 @@ on early-boot
     mkdir /mnt/media_rw 0750 media_rw media_rw
     mkdir /mnt/hisee_fs 0760 root system
 
+    # init.rc makes minfree system-writable, which drops lmkd into in-kernel lmk mode and ignores ro.lmk.*
+    chown root root /sys/module/lowmemorykiller/parameters/minfree
+    chmod 0644 /sys/module/lowmemorykiller/parameters/minfree
+    chown root root /sys/module/lowmemorykiller/parameters/adj
+    chmod 0644 /sys/module/lowmemorykiller/parameters/adj
+    restart lmkd
+
 
 on init
     # hisp kernel driver reads the isp firmware through bootdevice, first stage only links a subset
