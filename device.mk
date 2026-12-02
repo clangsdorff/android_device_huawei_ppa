@@ -269,6 +269,25 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.frp.pst=/dev/block/by-name/frp \
     drm.service.enabled=true
 
+# Stock blob info/debug log floods
+PRODUCT_VENDOR_PROPERTIES += \
+    log.tag.AT=W \
+    log.tag.EnvImpl=W \
+    log.tag.GRALLOC=W \
+    log.tag.HISPConfig=W \
+    log.tag.HispManager=W \
+    log.tag.ImageStream=W \
+    log.tag.ImagingSystem=W \
+    log.tag.IppAlgoPortIn=W \
+    log.tag.IppAlgoPortOut=W \
+    log.tag.MetaStream=W \
+    log.tag.Misc____=W \
+    log.tag.RILC=W \
+    log.tag.SensorHub=W \
+    log.tag.audio_hw_primary=W \
+    log.tag.facelmk=W \
+    log.tag.hwcomposer=W
+
 # Radio (stock odm/phone.prop section 0X38521000, loaded by huawei init on emui)
 PRODUCT_VENDOR_PROPERTIES += \
     vendor.rild.libpath=/vendor/lib64/libbalong-ril.so \
