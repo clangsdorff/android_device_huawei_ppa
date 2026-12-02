@@ -1,7 +1,7 @@
-From fb0920459a92279082bf73168c81be9c40a3a42c Mon Sep 17 00:00:00 2001
+From 25e838c722a1785f5aa4fc0549b790db1e127fd2 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:59:44 +0000
-Subject: [PATCH 2/3] instrumentation: spoof build fields for user and google
+Subject: [PATCH 2/4] instrumentation: spoof build fields for user and google
  apps
 
 google services refuse huawei devices, so checkin and play show the
@@ -14,11 +14,11 @@ android 17 art rejects reflection writes to static final build fields
 with IllegalAccessException, so fall back to sun.misc.Unsafe.putObject
 using Field.offset when direct reflection fails.
 ---
- core/java/android/app/Instrumentation.java | 97 ++++++++++++++++++++++
- 1 file changed, 97 insertions(+)
+ core/java/android/app/Instrumentation.java | 113 +++++++++++++++++++++
+ 1 file changed, 113 insertions(+)
 
 diff --git a/core/java/android/app/Instrumentation.java b/core/java/android/app/Instrumentation.java
-index 7402ca5cfa10..7e5b6a38d2a1 100644
+index 7402ca5cfa10..ee12a463f280 100644
 --- a/core/java/android/app/Instrumentation.java
 +++ b/core/java/android/app/Instrumentation.java
 @@ -1343,6 +1343,117 @@ public class Instrumentation {
@@ -139,7 +139,7 @@ index 7402ca5cfa10..7e5b6a38d2a1 100644
      /**
       * Perform instantiation of the process's {@link Application} object.  The
       * default implementation provides the normal system behavior.
-@@ -1358,6 +1453,7 @@ public class Instrumentation {
+@@ -1358,6 +1469,7 @@ public class Instrumentation {
      public Application newApplication(ClassLoader cl, String className, Context context)
              throws InstantiationException, IllegalAccessException, 
              ClassNotFoundException {
@@ -147,7 +147,7 @@ index 7402ca5cfa10..7e5b6a38d2a1 100644
          Application app = getFactory(context.getPackageName())
                  .instantiateApplication(cl, className);
          app.attach(context);
-@@ -1377,6 +1473,7 @@ public class Instrumentation {
+@@ -1377,6 +1489,7 @@ public class Instrumentation {
      static public Application newApplication(Class<?> clazz, Context context)
              throws InstantiationException, IllegalAccessException, 
              ClassNotFoundException {
@@ -157,3 +157,4 @@ index 7402ca5cfa10..7e5b6a38d2a1 100644
          return app;
 -- 
 2.43.0
+
