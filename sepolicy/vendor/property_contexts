@@ -17,6 +17,8 @@ persist.sys.huawei.debug.on                                         u:object_r:v
 ro.config.hw_                                                       u:object_r:vendor_huawei_prop:s0
 ro.enter_erecovery                                                  u:object_r:vendor_huawei_prop:s0
 ro.hw.country                                                       u:object_r:vendor_huawei_prop:s0
+ro.logsystem.usertype                                               u:object_r:vendor_huawei_prop:s0
+ro.runmode                                                          u:object_r:vendor_huawei_prop:s0
 persist.kirin.                                                      u:object_r:vendor_media_prop:s0
 persist.odm.radio.                                                  u:object_r:rild_vendor_prop:s0
 persist.odm.cur_                                                    u:object_r:rild_vendor_prop:s0
