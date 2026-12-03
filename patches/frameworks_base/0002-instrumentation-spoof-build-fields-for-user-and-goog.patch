@@ -1,7 +1,7 @@
 From f6a4f979fbb9a087daa65dbbc396563f44d6af58 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:59:44 +0000
-Subject: [PATCH 2/7] instrumentation: spoof build fields for user and google
+Subject: [PATCH 2/8] instrumentation: spoof build fields for user and google
  apps
 
 google services refuse huawei devices, so checkin and play show the
