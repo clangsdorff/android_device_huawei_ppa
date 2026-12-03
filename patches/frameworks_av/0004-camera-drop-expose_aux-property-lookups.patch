@@ -1,7 +1,7 @@
-From bcddb23b01de54c6a7868b6aa866d14758d4075c Mon Sep 17 00:00:00 2001
+From 3ba17b69d027366618c699cf3e0ad099fd72b8c6 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 16:25:39 +0000
-Subject: [PATCH 4/4] camera: drop expose_aux property lookups
+Subject: [PATCH 4/5] camera: drop expose_aux property lookups
 
 persist.vendor.camera.expose_aux is labeled vendor_default_prop, so
 cameraserver cannot read it and libc logs an access denied warning on
@@ -15,7 +15,7 @@ aux cameras unconditionally.
  2 files changed, 3 insertions(+), 10 deletions(-)
 
 diff --git a/services/camera/libcameraservice/CameraService.cpp b/services/camera/libcameraservice/CameraService.cpp
-index fdde4a4..fb08281 100644
+index fdde4a42da..fb08281211 100644
 --- a/services/camera/libcameraservice/CameraService.cpp
 +++ b/services/camera/libcameraservice/CameraService.cpp
 @@ -2366,8 +2366,7 @@ bool CameraService::shouldSkipStatusUpdates(SystemCameraKind systemCameraKind,
@@ -39,7 +39,7 @@ index fdde4a4..fb08281 100644
      }
      if (!systemClient && systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA &&
 diff --git a/services/camera/libcameraservice/common/CameraProviderManager.cpp b/services/camera/libcameraservice/common/CameraProviderManager.cpp
-index 47bd812..49c9b2e 100644
+index 47bd81202d..49c9b2e3be 100644
 --- a/services/camera/libcameraservice/common/CameraProviderManager.cpp
 +++ b/services/camera/libcameraservice/common/CameraProviderManager.cpp
 @@ -327,12 +327,7 @@ std::vector<std::string> CameraProviderManager::getAPI1CompatibleCameraDeviceIds

@@ -1,7 +1,7 @@
-From 81da4a336b093de8d88e6f7c07837652456a9bc9 Mon Sep 17 00:00:00 2001
+From c68731be4b0ce6709cf8db2d73ac8d0a8ea0442f Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 18:09:38 +0000
-Subject: [PATCH] camera: cap hidl request metadata vndk version by hal
+Subject: [PATCH 3/5] camera: cap hidl request metadata vndk version by hal
  interface
 
 ---

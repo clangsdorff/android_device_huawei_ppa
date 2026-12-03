@@ -1,0 +1,66 @@
+From a103fd6543af3813d2374c9f11f37ada0221922a Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 18:27:09 +0000
+Subject: [PATCH 5/5] codec2: keep the slot GraphicBuffer alive with its
+ bufferqueue block
+
+The kirin710 gralloc keeps the cpu mapping in the handle ints and skips
+mmap when a clone is imported in the same process, so the block shares
+the mapping of the slot GraphicBuffer. When configureProducer drops the
+slot, the mapping is unmapped while the decoder still writes into it
+and mediaswcodec segfaults in convertYUV420Planar8ToYV12. Hold the
+GraphicBuffer in the pool data for the lifetime of the block.
+---
+ media/codec2/vndk/include/C2BqBufferPriv.h | 3 +++
+ media/codec2/vndk/platform/C2BqBuffer.cpp  | 7 +++++++
+ 2 files changed, 10 insertions(+)
+
+diff --git a/media/codec2/vndk/include/C2BqBufferPriv.h b/media/codec2/vndk/include/C2BqBufferPriv.h
+index 6c089355f9..bebaae5520 100644
+--- a/media/codec2/vndk/include/C2BqBufferPriv.h
++++ b/media/codec2/vndk/include/C2BqBufferPriv.h
+@@ -262,6 +262,8 @@ public:
+                 uint32_t toGeneration, uint64_t toUsage, uint64_t toBqId,
+                 android::sp<android::GraphicBuffer>& graphicBuffer, uint32_t oldGeneration,
+                 std::shared_ptr<C2SurfaceSyncMemory> syncMem);
++
++    void holdGraphicBuffer(const android::sp<android::GraphicBuffer>& buffer);
+ private:
+     friend struct _C2BlockFactory;
+ 
+@@ -299,6 +301,7 @@ private:
+     std::weak_ptr<int> mOwner;
+     android::sp<HGraphicBufferProducer> mIgbp;
+     std::shared_ptr<C2SurfaceSyncMemory> mSyncMem;
++    android::sp<android::GraphicBuffer> mHeldBuffer;
+     mutable std::mutex mLock;
+ };
+ 
+diff --git a/media/codec2/vndk/platform/C2BqBuffer.cpp b/media/codec2/vndk/platform/C2BqBuffer.cpp
+index 17dfe9c95f..8f6a76d7c5 100644
+--- a/media/codec2/vndk/platform/C2BqBuffer.cpp
++++ b/media/codec2/vndk/platform/C2BqBuffer.cpp
+@@ -563,6 +563,8 @@ private:
+                                 slotBuffer->getGenerationNumber(),
+                                 mProducerId, slot,
+                                 mIgbpValidityToken, mProducer, mSyncMem);
++                // vendor gralloc maps only once per process, the mapping dies with this GraphicBuffer
++                poolData->holdGraphicBuffer(slotBuffer);
+                 mPoolDatas[slot] = poolData;
+                 *block = _C2BlockFactory::CreateGraphicBlock(alloc, poolData);
+                 return C2_OK;
+@@ -953,6 +955,11 @@ C2BufferQueueBlockPoolData::~C2BufferQueueBlockPoolData() {
+     }
+ }
+ 
++void C2BufferQueueBlockPoolData::holdGraphicBuffer(const sp<GraphicBuffer>& buffer) {
++    std::scoped_lock<std::mutex> l(mLock);
++    mHeldBuffer = buffer;
++}
++
+ C2BufferQueueBlockPoolData::type_t C2BufferQueueBlockPoolData::getType() const {
+     return TYPE_BUFFERQUEUE;
+ }
+-- 
+2.43.0
+
