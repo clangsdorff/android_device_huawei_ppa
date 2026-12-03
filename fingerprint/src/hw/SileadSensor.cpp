@@ -47,6 +47,8 @@ constexpr uint32_t kMaxPartialAgcSteps = 9;
 constexpr uint32_t kMaxFullAgcSteps = 5;
 constexpr uint32_t kMaxPartialNoFingerSteps = 3;
 constexpr uint32_t kFingerUpPollMs = 50;
+// Slice length for idle down-int waits; the arm stays in place between slices.
+constexpr uint32_t kIdleWaitSliceMs = 5000;
 constexpr uint32_t kFingerUpLowSamples = 2;
 
 struct FrameStats {
@@ -152,6 +154,12 @@ bool SileadSensor::initSensor() {
     return true;
 }
 
+bool SileadSensor::isSilentFor(int64_t silenceMs) const {
+    const int64_t last = std::max(mLastInitMs.load(std::memory_order_acquire),
+                                  mLastDownIrqMs.load(std::memory_order_acquire));
+    return bootNowMs() - last >= silenceMs;
+}
+
 bool SileadSensor::initSensorIfStale(int64_t minIntervalMs) {
     // A reset re-baselines finger detect and the down IRQ can fire on a bare plate
     // shortly after, so keyguard's rapid auth restarts must not reset every time.
@@ -189,7 +197,7 @@ bool SileadSensor::exitIntModeIfNeeded() {
 
 IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount,
                                            uint32_t timeoutMs, const std::atomic<bool>& cancelFlag,
-                                           bool* presentAtArm) {
+                                           bool* presentAtArm, int64_t idleSilenceMs) {
     if (presentAtArm) {
         *presentAtArm = false;
     }
@@ -215,6 +223,7 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
 
     bool high = false;
     if (mDevice->getIrqStatus(&high) && high) {
+        mLastDownIrqMs.store(bootNowMs(), std::memory_order_release);
         if (presentAtArm) {
             *presentAtArm = true;
         }
@@ -223,11 +232,12 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
     }
 
     const int64_t deadlineMs = timeoutMs ? (steadyNowMs() + timeoutMs) : 0;
+    const bool idleWatch = deadlineMs == 0 && idleSilenceMs > 0;
     for (;;) {
         if (cancelFlag.load(std::memory_order_acquire)) {
             return IrqWaitResult::Canceled;
         }
-        uint32_t sliceMs = 0;
+        uint32_t sliceMs = idleWatch ? kIdleWaitSliceMs : 0;
         if (deadlineMs > 0) {
             const int64_t rem = deadlineMs - steadyNowMs();
             if (rem <= 0) {
@@ -236,7 +246,18 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
             sliceMs = static_cast<uint32_t>(rem);
         }
 
+        // flags 0 keeps an IRQ latched between slices, so slicing cannot drop a touch.
         const IrqWaitResult res = mDevice->waitIrq(sliceMs, 0);
+        if (res == IrqWaitResult::Timeout && idleWatch) {
+            if (mDevice->getIrqStatus(&high) && high) {
+                mLastDownIrqMs.store(bootNowMs(), std::memory_order_release);
+                return IrqWaitResult::Irq;
+            }
+            if (isSilentFor(idleSilenceMs)) {
+                return IrqWaitResult::Timeout;
+            }
+            continue;
+        }
         if (res == IrqWaitResult::Canceled) {
             if (cancelFlag.load(std::memory_order_acquire)) {
                 return IrqWaitResult::Canceled;
@@ -249,6 +270,7 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
 
         // enable_irq can replay a stale edge latched while disabled; verify line is high.
         if (!mDevice->getIrqStatus(&high) || high) {
+            mLastDownIrqMs.store(bootNowMs(), std::memory_order_release);
             return IrqWaitResult::Irq;
         }
     }
@@ -256,9 +278,9 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
 
 IrqWaitResult SileadSensor::waitForFingerDown(uint32_t timeoutMs,
                                               const std::atomic<bool>& cancelFlag,
-                                              bool* presentAtArm) {
+                                              bool* presentAtArm, int64_t idleSilenceMs) {
     return waitForIrqMode(kRegDownInt, static_cast<uint32_t>(std::size(kRegDownInt)), timeoutMs,
-                          cancelFlag, presentAtArm);
+                          cancelFlag, presentAtArm, idleSilenceMs);
 }
 
 IrqWaitResult SileadSensor::waitForFingerUp(uint32_t timeoutMs,

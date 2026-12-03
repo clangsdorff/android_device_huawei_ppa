@@ -53,11 +53,15 @@ class SileadSensor {
     bool initSensor();
     // Re-runs initSensor() on the first call and then at most once per minIntervalMs.
     bool initSensorIfStale(int64_t minIntervalMs);
+    // True when neither an init nor a down IRQ happened within silenceMs.
+    bool isSilentFor(int64_t silenceMs) const;
     void markNeedsInit() { mNeedsInit.store(true, std::memory_order_release); }
     bool enterNormalMode();
 
+    // With timeoutMs == 0 and idleSilenceMs > 0 the wait returns Timeout once the sensor has
+    // been silent for idleSilenceMs, so the caller can re-initialize it.
     IrqWaitResult waitForFingerDown(uint32_t timeoutMs, const std::atomic<bool>& cancelFlag,
-                                    bool* presentAtArm = nullptr);
+                                    bool* presentAtArm = nullptr, int64_t idleSilenceMs = 0);
     IrqWaitResult waitForFingerUp(uint32_t timeoutMs, const std::atomic<bool>& cancelFlag);
     void cancelPendingWait();
     bool isFingerPresent();
@@ -76,7 +80,8 @@ class SileadSensor {
   private:
     bool exitIntModeIfNeeded();
     IrqWaitResult waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount, uint32_t timeoutMs,
-                                 const std::atomic<bool>& cancelFlag, bool* presentAtArm);
+                                 const std::atomic<bool>& cancelFlag, bool* presentAtArm,
+                                 int64_t idleSilenceMs);
     CaptureStatus runPartialAgcPhase(SileadGain* gain, const std::atomic<bool>& cancelFlag,
                                      const AgcEvaluator& evaluator);
     CaptureStatus runFullAgcPhase(uint8_t* fullOut5760, SileadGain* gain,
@@ -87,6 +92,7 @@ class SileadSensor {
     std::atomic<bool> mInIntMode{false};
     std::atomic<bool> mNeedsInit{true};
     std::atomic<int64_t> mLastInitMs{0};
+    std::atomic<int64_t> mLastDownIrqMs{0};
     mutable std::mutex mGainMutex;
     SileadGain mLastGoodGain;
 };
