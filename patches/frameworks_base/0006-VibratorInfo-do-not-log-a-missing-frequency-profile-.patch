@@ -1,0 +1,30 @@
+From 38d95a1299970e6c617d20d2846220c1d881e8c3 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 18:22:09 +0000
+Subject: [PATCH 6/6] VibratorInfo: do not log a missing frequency profile as
+ invalid
+
+HALs without frequency control return no frequencies and no output
+accelerations. That is a valid "unsupported" profile, but it was logged
+as an invalid one on every VibratorInfo build.
+---
+ core/java/android/os/VibratorInfo.java | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/core/java/android/os/VibratorInfo.java b/core/java/android/os/VibratorInfo.java
+index 8e10dd750652..9b30c3775531 100644
+--- a/core/java/android/os/VibratorInfo.java
++++ b/core/java/android/os/VibratorInfo.java
+@@ -596,7 +596,8 @@ public class VibratorInfo implements Parcelable {
+                     && (frequenciesHz.length > 0)
+                     && (Float.isNaN(resonantFrequencyHz) || (resonantFrequencyHz > 0));
+ 
+-            if (!isValid) {
++            boolean isEmpty = frequenciesHz == null && outputAccelerationsGs == null;
++            if (!isValid && !isEmpty) {
+                 Slog.e(TAG, "Invalid frequency profile received from HAL."
+                         + " resonantFrequencyHz=" + resonantFrequencyHz
+                         + ", frequenciesHz=" + Arrays.toString(frequenciesHz)
+-- 
+2.43.0
+
