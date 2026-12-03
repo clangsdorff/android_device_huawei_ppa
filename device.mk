@@ -275,6 +275,7 @@ PRODUCT_VENDOR_PROPERTIES += \
     log.tag.EnvImpl=W \
     log.tag.GRALLOC=W \
     log.tag.HISPConfig=W \
+    log.tag.HPGNSS=F \
     log.tag.HispManager=W \
     log.tag.ImageStream=W \
     log.tag.ImagingSystem=W \
@@ -282,11 +283,16 @@ PRODUCT_VENDOR_PROPERTIES += \
     log.tag.IppAlgoPortOut=W \
     log.tag.MetaStream=W \
     log.tag.Misc____=W \
-    log.tag.RILC=W \
+    log.tag.RILC=F \
+    log.tag.RILS=F \
+    log.tag.RILSM_ALL=F \
+    log.tag.RIL_GU=F \
     log.tag.SensorHub=W \
+    log.tag.WifiHAL=F \
     log.tag.audio_hw_primary=W \
     log.tag.facelmk=W \
-    log.tag.hwcomposer=W
+    log.tag.hwcomposer=W \
+    log.tag.rild=F
 
 # Radio (stock odm/phone.prop section 0X38521000, loaded by huawei init on emui)
 PRODUCT_VENDOR_PROPERTIES += \
