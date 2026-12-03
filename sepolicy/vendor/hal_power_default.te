@@ -35,3 +35,6 @@ allow hal_power_default sysfs_touchscreen:file rw_file_perms;
 allow hal_power_default sysfs_touchscreen:dir search;
 allow hal_power_default cgroup:dir search;
 allow hal_power_default cgroup:file rw_file_perms;
+
+# waitForService registration callbacks
+allow servicemanager hal_power_default:binder call;

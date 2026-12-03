@@ -52,3 +52,6 @@ allow hi1102a proc_misc:file r_file_perms;
 dontaudit hi1102a system_file:file read;
 dontaudit hi1102a wpa_data_file:dir search;
 dontaudit hi1102a shell_data_file:dir search;
+
+# gnss supl_conn binds udp sockets and resolves the supl host through netd
+net_domain(hi1102a)
