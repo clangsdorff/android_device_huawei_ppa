@@ -65,13 +65,13 @@
     <hal format="hidl">
         <name>android.hardware.radio</name>
         <transport>hwbinder</transport>
-        <fqname>@1.4::IRadio/slot1</fqname>
-        <fqname>@1.4::IRadio/slot2</fqname>
+        <fqname>@1.4::IRadio/hisi1</fqname>
+        <fqname>@1.4::IRadio/hisi2</fqname>
     </hal>
     <hal format="hidl">
         <name>android.hardware.radio.config</name>
         <transport>hwbinder</transport>
-        <fqname>@1.1::IRadioConfig/default</fqname>
+        <fqname>@1.1::IRadioConfig/hisi</fqname>
     </hal>
     <hal format="hidl">
         <name>android.hardware.sensors</name>
@@ -138,8 +138,8 @@
     <hal format="hidl">
         <name>vendor.huawei.hardware.hisiradio</name>
         <transport>hwbinder</transport>
-        <fqname>@1.3::IHisiRadio/slot1</fqname>
-        <fqname>@1.3::IHisiRadio/slot2</fqname>
+        <fqname>@1.3::IHisiRadio/hisi1</fqname>
+        <fqname>@1.3::IHisiRadio/hisi2</fqname>
     </hal>
     <hal format="hidl">
         <name>vendor.huawei.hardware.hisupl</name>
@@ -194,8 +194,8 @@
     <hal format="hidl">
         <name>vendor.huawei.hardware.radio</name>
         <transport>hwbinder</transport>
-        <fqname>@2.0::IRadio/slot1</fqname>
-        <fqname>@2.0::IRadio/slot2</fqname>
+        <fqname>@2.0::IRadio/hisi1</fqname>
+        <fqname>@2.0::IRadio/hisi2</fqname>
     </hal>
     <hal format="hidl">
         <name>vendor.huawei.hardware.radio.ims</name>
@@ -206,14 +206,14 @@
     <hal format="hidl">
         <name>vendor.huawei.hardware.radio.chr</name>
         <transport>hwbinder</transport>
-        <fqname>@1.0::IRadioChr/slot1</fqname>
-        <fqname>@1.0::IRadioChr/slot2</fqname>
+        <fqname>@1.0::IRadioChr/hisi1</fqname>
+        <fqname>@1.0::IRadioChr/hisi2</fqname>
     </hal>
     <hal format="hidl">
         <name>vendor.huawei.hardware.radio.deprecated</name>
         <transport>hwbinder</transport>
-        <fqname>@1.0::IOemHook/slot1</fqname>
-        <fqname>@1.0::IOemHook/slot2</fqname>
+        <fqname>@1.0::IOemHook/hisi1</fqname>
+        <fqname>@1.0::IOemHook/hisi2</fqname>
     </hal>
     <hal format="hidl">
         <name>vendor.huawei.hardware.sensors</name>

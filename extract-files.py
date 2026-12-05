@@ -82,6 +82,44 @@ def balong_ril_ims_pcscf(ctx, file, file_path, *args, **kwargs):
         f.write(data)
 
 
+def libril_hidl_instances(ctx, file, file_path, *args, **kwargs):
+    # libvintf drops HIDL radio slotN/default as deprecated on FCM 7+, rename them to hisiN/hisi
+    # and let android.hardware.radio-service.ppa serve the AIDL slotN/default instances.
+    patches = [
+        (0x520cc, b'slot1\0', b'hisi1\0'),
+        (0x5650c, b'slot2\0', b'hisi2\0'),
+        (0x5e903, b'slot3\0', b'hisi3\0'),
+        (0x5b2af, b'default\0', b'hisi\0\0\0\0'),
+        (0xc7008, b'slot\0\0', b'hisi\0\0'),
+        (0xc700e, b'slot1\0', b'hisi1\0'),
+    ]
+    with open(file_path, 'r+b') as f:
+        data = bytearray(f.read())
+        phoff, = struct.unpack_from('<Q', data, 0x20)
+        phnum, = struct.unpack_from('<H', data, 0x38)
+        loads = []
+        for i in range(phnum):
+            o = phoff + i * 56
+            if struct.unpack_from('<I', data, o)[0] == 1:
+                p_offset, p_vaddr = struct.unpack_from('<QQ', data, o + 8)
+                p_filesz, = struct.unpack_from('<Q', data, o + 32)
+                loads.append((p_vaddr, p_offset, p_filesz))
+
+        def off(va):
+            for vaddr, offset, filesz in loads:
+                if vaddr <= va < vaddr + filesz:
+                    return offset + va - vaddr
+            raise ValueError(f'{file_path}: {va:#x} not in a LOAD segment')
+
+        for va, old, new in patches:
+            o = off(va)
+            if data[o:o + len(old)] != old:
+                raise ValueError(f'{file_path}: unexpected bytes at {va:#x}')
+            data[o:o + len(new)] = new
+        f.seek(0)
+        f.write(data)
+
+
 blob_fixups: blob_fixups_user_type = {
     'odm/lib64/hwcam/hwcam.kirin710.m.PPA.so': blob_fixup()
         .add_needed('libshim_hwcam_looper.so')
@@ -299,11 +337,15 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/bin/iked',
         'vendor/lib64/hw/keystore.kirin710.so',
         'vendor/lib64/libcommril.so',
-        'vendor/lib64/libril.so',
     ): blob_fixup()
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so')
         .replace_needed('libcrypto.so', 'libcrypto-v29.so'),
+    'vendor/lib64/libril.so': blob_fixup()
+        .remove_needed('libhidltransport.so')
+        .remove_needed('libhwbinder.so')
+        .replace_needed('libcrypto.so', 'libcrypto-v29.so')
+        .call(libril_hidl_instances),
     (
         'vendor/bin/teecd',
         'vendor/lib64/hw/gatekeeper.kirin710.so',
