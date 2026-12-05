@@ -15,11 +15,10 @@ ro.sys.fw.dex2oat_thread_count=4
 # Face unlock
 ro.face.sense_service.camera_id=1
 
-# Radio (read by the huawei telephony patches and stock ril)
+# Radio (read by the stock ril)
 persist.radio.defdualltecap=0
 persist.radio.defdualsimltemenu=true
 persist.radio.modem.cap=09B9D52
-persist.sys.radio.huawei=true
 ro.config.cl_volte_autoswitch=true
 ro.config.del_default_link=false
 ro.config.dns.two_threads=true
