@@ -1,9 +1,14 @@
 From 47f1c5063d60c96eca1c098b977e4a9a53bbe06b Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 23 Oct 2026 21:41:25 +0300
-Subject: [PATCH 6/6] netd: make the strict mode iptables hooks non-fatal on
+Subject: [PATCH 6/7] netd: make the strict mode iptables hooks non-fatal on
  legacy kernels
 
+the strict mode cleartext detection chains fail to set up on the
+kirin 710a 4.14 kernel, and the error makes initIptablesRules report a
+failure for the whole iptables setup.
+
+log a warning and continue, cleartext detection is optional.
 ---
  server/Controllers.cpp | 5 ++++-
  1 file changed, 4 insertions(+), 1 deletion(-)

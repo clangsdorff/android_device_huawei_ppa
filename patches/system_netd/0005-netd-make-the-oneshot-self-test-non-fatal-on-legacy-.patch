@@ -1,7 +1,7 @@
 From 75ffe3e992c64f7b1fdd96e0e78e0fc783489971 Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Wed, 14 Oct 2026 09:37:19 +0100
-Subject: [PATCH 5/6] netd: make the oneshot self test non-fatal on legacy
+Subject: [PATCH 5/7] netd: make the oneshot self test non-fatal on legacy
  kernels
 
 the oneshot run exists to detect a broken mainline update, but on
