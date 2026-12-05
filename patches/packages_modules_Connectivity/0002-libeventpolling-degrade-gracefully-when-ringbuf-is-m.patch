@@ -1,7 +1,7 @@
 From d5c03304f3b3c53b0f710dedc1088da046fa74bd Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:38:00 +0300
-Subject: [PATCH 2/2] libeventpolling: degrade gracefully when ringbuf is
+Subject: [PATCH 2/3] libeventpolling: degrade gracefully when ringbuf is
  missing
 
 the local net access and loopback metrics event pollers construct

@@ -1,15 +1,22 @@
 From b139046e328fbbcc8ed867e07053a42be83d6cce Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
-Date: Tue, 1 Dec 2026 21:49:27 +0300
-Subject: [PATCH] PhoneSwitcher: stop allow-data storm and report preferred
- phone id
+Date: Sun, 29 Nov 2026 02:33:10 +0000
+Subject: [PATCH 3/4] PhoneSwitcher: stop the allow data storm on balong-ril
 
+balong-ril answers every request with RADIO_NOT_AVAILABLE while the
+modem is resetting, and with ALLOW_DATA every evaluation resends the
+command even when the phone state did not change. the requests loop at
+~750 req/s and starve phone, rild and system_server.
+
+fall back to ALLOW_DATA once and use the delayed modem retry after
+that. only resend an unchanged state when the radio turns on, and
+report the preferred data phone instead of the phone that answered.
 ---
- .../telephony/data/PhoneSwitcher.java         | 23 +++++++++++--------
- 1 file changed, 14 insertions(+), 9 deletions(-)
+ .../telephony/data/PhoneSwitcher.java         | 26 ++++++++++++-------
+ 1 file changed, 16 insertions(+), 10 deletions(-)
 
 diff --git a/src/java/com/android/internal/telephony/data/PhoneSwitcher.java b/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
-index 8f06cb7..2c0a9c3 100644
+index 6d2e77d643..2c0a9c3 100644
 --- a/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
 +++ b/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
 @@ -1214,15 +1214,16 @@ public class PhoneSwitcher extends Handler {
@@ -52,7 +59,17 @@ index 8f06cb7..2c0a9c3 100644
          state.active = active;
          logl((active ? "activate " : "deactivate ") + phoneId);
          state.lastRequested = System.currentTimeMillis();
-@@ -1927,17 +1928,21 @@ public class PhoneSwitcher extends Handler {
+@@ -1914,7 +1915,8 @@ public class PhoneSwitcher extends Handler {
+                     hold the retry until sim gets ready */
+                     logl("onDdsSwitchResponse: Wait for SIM to get READY");
+                     return;
+-                } else if (error == CommandException.Error.RADIO_NOT_AVAILABLE) {
++                } else if (error == CommandException.Error.RADIO_NOT_AVAILABLE
++                        && mHalCommandToUse != HAL_COMMAND_ALLOW_DATA) {
+                     logl("onDdsSwitchResponse: Falling back to HAL_COMMAND_ALLOW_DATA");
+                     mHalCommandToUse = HAL_COMMAND_ALLOW_DATA;
+                     sendRilCommands(phoneId);
+@@ -1926,17 +1928,21 @@ public class PhoneSwitcher extends Handler {
                          phoneId), MODEM_COMMAND_RETRY_PERIOD_MS);
              return;
          }

@@ -1,21 +1,23 @@
-From 8a4c2e1f9b7d3056c2a8e4f1b3d5a7c9e1f3a5b7 Mon Sep 17 00:00:00 2001
+From 112d363b3f6eb834f3d9df71b7929ef9ff4dc118 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 21:50:00 +0300
-Subject: [PATCH 4/4] connectivity: silence bpf-less log floods and wtf
+Subject: [PATCH 3/3] connectivity: silence bpf-less log floods and wtf
 
 on 4.14 kernels without loaded bpf stats, clat, or tether maps,
-NetworkStatsService logs Log.wtf on every uid state transition and
-full IOException stack traces on every stats poll, while
-ClatCoordinator and BpfCoordinator log wtf/error on missing maps.
+NetworkStatsService logs Log.wtf on every uid state transition and on
+every iface stats poll, and full IOException stack traces on every uid
+stats poll, while ClatCoordinator and BpfCoordinator log wtf/error on
+missing maps.
 
-return quietly in setKernelCounterSet and readNetworkStatsUidDetail
-when bpf stats maps are unavailable, and downgrade missing clat and
-tether bpf map logs to warnings.
+return quietly or an empty snapshot in setKernelCounterSet,
+readNetworkStatsUidDetail and readNetworkStatsSummaryXt when the bpf
+stats maps are unavailable, and downgrade missing clat and tether bpf
+map logs to warnings.
 ---
- .../networkstack/tethering/BpfCoordinator.java | 16 ++++++++--------
- .../android/server/net/NetworkStatsService.java |  4 +++-
- .../server/connectivity/ClatCoordinator.java   |  6 +++---
- 3 files changed, 14 insertions(+), 12 deletions(-)
+ .../networkstack/tethering/BpfCoordinator.java   | 16 ++++++++--------
+ .../android/server/net/NetworkStatsService.java  |  7 ++++++-
+ .../server/connectivity/ClatCoordinator.java     |  6 +++---
+ 3 files changed, 17 insertions(+), 12 deletions(-)
 
 diff --git a/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java b/Tethering/src/com/android/networkstack/tethering/BpfCoordinator.java
 index 1a2b3c4d5e..6f7a8b9c0d 100644
@@ -94,7 +96,7 @@ index 1a2b3c4d5e..6f7a8b9c0d 100644
              }
          }
 diff --git a/service-t/src/com/android/server/net/NetworkStatsService.java b/service-t/src/com/android/server/net/NetworkStatsService.java
-index b361ca3a0d..d9e2f4a8c1 100644
+index b361ca3a0d..09ecc87 100644
 --- a/service-t/src/com/android/server/net/NetworkStatsService.java
 +++ b/service-t/src/com/android/server/net/NetworkStatsService.java
 @@ -2055,7 +2055,6 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
@@ -105,7 +107,17 @@ index b361ca3a0d..d9e2f4a8c1 100644
              return;
          }
  
-@@ -3355,6 +3354,9 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
+@@ -3347,6 +3346,9 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
+     }
+ 
+     private NetworkStats readNetworkStatsSummaryXt() {
++        if (mStatsMapA == null && mStatsMapB == null) {
++            return new NetworkStats(SystemClock.elapsedRealtime(), 0);
++        }
+         try {
+             return mStatsFactory.readNetworkStatsSummaryXt();
+         } catch (IOException e) {
+@@ -3355,6 +3357,9 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
      }
  
      private NetworkStats readNetworkStatsUidDetail(int uid, String[] ifaces, int tag) {
@@ -148,3 +160,4 @@ index 2b3c4d5e6f..7a8b9c0d1e 100644
          }
 -- 
 2.43.0
+

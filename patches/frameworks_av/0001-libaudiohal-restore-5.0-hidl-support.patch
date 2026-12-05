@@ -1,7 +1,7 @@
 From 6fb834f64edccc65c2ca926cb09e9defb6a5ac25 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:30:00 +0300
-Subject: [PATCH 1/5] libaudiohal: restore 5.0 hidl support
+Subject: [PATCH 1/4] libaudiohal: restore 5.0 hidl support
 
 kirin 710a vendor ships android.hardware.audio@5.0 and
 android.hardware.audio.effect@5.0 hidl services. restore libaudiohal@5.0

@@ -1,9 +1,17 @@
 From c68731be4b0ce6709cf8db2d73ac8d0a8ea0442f Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 18:09:38 +0000
-Subject: [PATCH 3/5] camera: cap hidl request metadata vndk version by hal
+Subject: [PATCH 3/4] camera: cap hidl request metadata vndk version by hal
  interface
 
+the kirin 710a camera hal links a static android 10 libcamera_metadata
+and rejects any request carrying a tag it does not know, such as
+ANDROID_CONTROL_AUTOFRAMING, with -EINVAL. the request thread filters
+tags by the vendor vndk version, which is newer than what the hidl
+session understands.
+
+cap the filter version by the hidl session: 29 below 3.5, 30 for 3.5
+and 3.6, 31 for 3.7.
 ---
  .../device3/hidl/HidlCamera3Device.cpp                 | 10 +++++++++-
  .../libcameraservice/device3/hidl/HidlCamera3Device.h  |  6 ++++++

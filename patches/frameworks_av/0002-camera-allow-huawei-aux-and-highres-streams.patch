@@ -1,44 +1,49 @@
-From c33c8dc02ef60c703f6f361d3226f54497502c1f Mon Sep 17 00:00:00 2001
+From 3ba17b69d027366618c699cf3e0ad099fd72b8c6 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 07:10:02 +0000
-Subject: [PATCH 2/5] camera: allow huawei aux and highres streams
+Subject: [PATCH 2/4] camera: allow huawei aux and highres streams
 
+the kirin 710a camera hal lists its aux sensors as system only cameras
+and offers the 48 mp remosaic sizes only through huawei vendor tags, so
+apps saw one camera per facing and at most 12 mp jpegs.
+
+expose system only cameras and all physical ids to every client, add
+the remosaic jpeg sizes to the stream configurations and turn on
+remosaic mode when a configured output needs it.
 ---
- .../camera/libcameraservice/CameraService.cpp |   8 +
- .../common/CameraProviderManager.cpp          |   6 +-
+ .../camera/libcameraservice/CameraService.cpp |   6 +
+ .../common/CameraProviderManager.cpp          |   7 +-
  .../device3/Camera3Device.cpp                 |   8 +
  .../utils/SessionConfigurationUtils.cpp       | 152 ++++++++++++++++++
  .../utils/SessionConfigurationUtils.h         |   5 +
- 5 files changed, 178 insertions(+), 1 deletion(-)
+ 5 files changed, 174 insertions(+), 4 deletions(-)
 
 diff --git a/services/camera/libcameraservice/CameraService.cpp b/services/camera/libcameraservice/CameraService.cpp
-index 222aaa4172..fdde4a42da 100644
+index 222aaa4172..fb08281211 100644
 --- a/services/camera/libcameraservice/CameraService.cpp
 +++ b/services/camera/libcameraservice/CameraService.cpp
-@@ -2366,6 +2366,10 @@ bool CameraService::shouldSkipStatusUpdates(SystemCameraKind systemCameraKind,
+@@ -2366,6 +2366,9 @@ bool CameraService::shouldSkipStatusUpdates(SystemCameraKind systemCameraKind,
      //   a) the camera is a publicly hidden secure camera OR
      //   b) the camera is a system only camera and the client doesn't
      //      have android.permission.SYSTEM_CAMERA permissions.
-+    if (property_get_bool("persist.vendor.camera.expose_aux", true) &&
-+            systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA) {
++    if (systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA) {
 +        return false;
 +    }
      if (!isVendorListener && (systemCameraKind == SystemCameraKind::HIDDEN_SECURE_CAMERA ||
              (systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA &&
              !hasPermissionsForSystemCamera(std::string(), clientPid, clientUid)))) {
-@@ -2407,6 +2411,10 @@ bool CameraService::shouldRejectSystemCameraConnection(const std::string& camera
+@@ -2407,6 +2410,9 @@ bool CameraService::shouldRejectSystemCameraConnection(const std::string& camera
      //     getCameraCharacteristics() allows for calls to succeed (albeit after hiding some
      //     characteristics) even if clients don't have android.permission.CAMERA. We do not want the
      //     same behavior for system camera devices.
-+    if (property_get_bool("persist.vendor.camera.expose_aux", true) &&
-+            systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA) {
++    if (systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA) {
 +        return false;
 +    }
      if (!systemClient && systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA &&
              !hasPermissionsForSystemCamera(cameraId, cPid, cUid)) {
          ALOGW("Rejecting access to system only camera %s, inadequete permissions",
 diff --git a/services/camera/libcameraservice/common/CameraProviderManager.cpp b/services/camera/libcameraservice/common/CameraProviderManager.cpp
-index 5f8e58f851..47bd81202d 100644
+index 5f8e58f851..49c9b2e3be 100644
 --- a/services/camera/libcameraservice/common/CameraProviderManager.cpp
 +++ b/services/camera/libcameraservice/common/CameraProviderManager.cpp
 @@ -22,6 +22,7 @@
@@ -49,18 +54,19 @@ index 5f8e58f851..47bd81202d 100644
  
  #include "config/SharedSessionConfigReader.h"
  
-@@ -329,7 +330,9 @@ std::vector<std::string> CameraProviderManager::getAPI1CompatibleCameraDeviceIds
-         // API1 app doesn't handle logical and physical camera devices well. So
-         // for each camera facing, only take the first id advertised by HAL in
-         // all [logical, physical1, physical2, ...] id combos, and filter out the rest.
+@@ -326,10 +327,7 @@ std::vector<std::string> CameraProviderManager::getAPI1CompatibleCameraDeviceIds
+                 }
+                 return deviceKind == SystemCameraKind::HIDDEN_SECURE_CAMERA;}),
+                 providerDeviceIds.end());
+-        // API1 app doesn't handle logical and physical camera devices well. So
+-        // for each camera facing, only take the first id advertised by HAL in
+-        // all [logical, physical1, physical2, ...] id combos, and filter out the rest.
 -        filterLogicalCameraIdsLocked(providerDeviceIds);
-+        if (!property_get_bool("persist.vendor.camera.expose_aux", true)) {
-+            filterLogicalCameraIdsLocked(providerDeviceIds);
-+        }
++        // huawei aux sensors stay visible to api1 clients as separate ids
          collectDeviceIdsLocked(providerDeviceIds, publicDeviceIds, systemDeviceIds);
      }
      auto sortFunc =
-@@ -3312,6 +3315,7 @@ status_t CameraProviderManager::ProviderInfo::DeviceInfo3::getCameraCharacterist
+@@ -3312,6 +3310,7 @@ status_t CameraProviderManager::ProviderInfo::DeviceInfo3::getCameraCharacterist
          *characteristics = mCameraCharacteristics;
      }
  
