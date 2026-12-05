@@ -3,7 +3,6 @@ vendor.huawei.hardware.ai::IAiEngineService                            u:object_
 vendor.huawei.hardware.ai::IAIService_hidl                             u:object_r:hal_hiaiserver_hwservice:s0
 vendor.huawei.hardware.ai::IModelManagerService_hidl                   u:object_r:hal_hiaiserver_hwservice:s0
 vendor.huawei.hardware.audioremote::IAudioRemoteConnect                u:object_r:hal_audio_hwservice:s0
-vendor.huawei.hardware.bluetooth::IHwBluetoothHciExt                   u:object_r:hal_bluetooth_hwservice:s0
 vendor.huawei.hardware.camera.camResource::IHwCameraResourceService    u:object_r:hal_camera_hwservice:s0
 vendor.huawei.hardware.camera.cfgsvr::IHwCamCfgSvr                     u:object_r:hal_camera_hwservice:s0
 vendor.huawei.hardware.fusd::IFusdLbs                                  u:object_r:hal_fusd_hwservice:s0

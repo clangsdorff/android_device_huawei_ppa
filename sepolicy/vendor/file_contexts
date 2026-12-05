@@ -108,7 +108,6 @@
 /(vendor|system/vendor)/bin/hw/android\.hardware\.radio-service\.ppa                  u:object_r:hal_radio_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.thermal-service\.pixel                u:object_r:hal_thermal_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.audio@5\.0-service             u:object_r:hal_audio_default_exec:s0
-/(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.bluetooth@1\.0-service         u:object_r:hal_bluetooth_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.drm@1\.2-service\.widevine            u:object_r:hal_drm_widevine_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.gnss@1\.0-service              u:object_r:hal_gnss_default_exec:s0
 /(vendor|system/vendor)/bin/hw/vendor\.huawei\.hardware\.gnss@2\.0-service              u:object_r:hal_gnss_default_exec:s0
