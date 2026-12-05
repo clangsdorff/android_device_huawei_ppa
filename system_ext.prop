@@ -1,0 +1,39 @@
+#
+# SPDX-FileCopyrightText: 2026 Langsdorff
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# Dalvik
+dalvik.vm.background-dex2oat-cpu-set=0,1,2,3
+dalvik.vm.background-dex2oat-threads=4
+dalvik.vm.boot-dex2oat-threads=8
+dalvik.vm.dex2oat-cpu-set=0,1,2,3,4,5
+dalvik.vm.dex2oat-threads=4
+dalvik.vm.usap_pool_enabled=true
+ro.sys.fw.dex2oat_thread_count=4
+
+# Face unlock
+ro.face.sense_service.camera_id=1
+
+# Radio (read by the huawei telephony patches and stock ril)
+persist.radio.defdualltecap=0
+persist.radio.defdualsimltemenu=true
+persist.radio.modem.cap=09B9D52
+persist.sys.radio.huawei=true
+ro.config.cl_volte_autoswitch=true
+ro.config.del_default_link=false
+ro.config.dns.two_threads=true
+ro.config.dsds_mode=umts_gsm
+ro.config.fast_switch_simslot=true
+ro.config.full_network_support=false
+ro.config.hisi_cdma_supported=false
+ro.config.hw_ReduceSAR=false
+ro.config.hw_dsdspowerup=true
+ro.config.hw_volte_on=true
+ro.config.sup_lte_high_speed=false
+ro.config.support_wcdma_modem1=true
+ro.quick_broadcast_cardstatus=false
+
+# USB
+sys.usb.configfs=1
+sys.usb.controller=ff100000.dwc3

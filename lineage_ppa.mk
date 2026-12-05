@@ -8,7 +8,6 @@ TARGET_EXCLUDES_AUDIOFX := true
 TARGET_DISABLE_MATLOG := true
 TARGET_SUPPORTS_QUICK_TAP := false
 TARGET_BOOT_ANIMATION_RES := 1080
-PRODUCT_ENABLE_UFFD_GC := false
 
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
