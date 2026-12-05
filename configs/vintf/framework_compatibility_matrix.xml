@@ -145,14 +145,6 @@
         </interface>
     </hal>
     <hal format="hidl" optional="true">
-        <name>vendor.huawei.hardware.bluetooth</name>
-        <version>1.0</version>
-        <interface>
-            <name>IHwBluetoothHciExt</name>
-            <instance>default</instance>
-        </interface>
-    </hal>
-    <hal format="hidl" optional="true">
         <name>vendor.huawei.hardware.camera.camResource</name>
         <version>1.3</version>
         <interface>

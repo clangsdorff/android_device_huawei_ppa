@@ -10,11 +10,6 @@
         <fqname>@5.0::IEffectsFactory/default</fqname>
     </hal>
     <hal format="hidl">
-        <name>android.hardware.bluetooth</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::IBluetoothHci/default</fqname>
-    </hal>
-    <hal format="hidl">
         <name>android.hardware.camera.provider</name>
         <transport>hwbinder</transport>
         <fqname>@2.4::ICameraProvider/legacy/0</fqname>
@@ -99,11 +94,6 @@
         <fqname>@1.2::IAiEngineService/hiaiserver</fqname>
         <fqname>@2.1::IAIService_hidl/hiaiserver_v2</fqname>
         <fqname>@2.1::IModelManagerService_hidl/hiaiserver_modelmanager</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.bluetooth</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::IHwBluetoothHciExt/default</fqname>
     </hal>
     <hal format="hidl">
         <name>vendor.huawei.hardware.camera.camResource</name>

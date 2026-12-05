@@ -123,7 +123,6 @@ vendor/lib64/hwcam/hwcam.services.so
 vendor/bin/fusion_daemon
 vendor/bin/gnss_watchlssd_thirdparty_with_gal
 vendor/bin/hignss_1102a
-vendor/bin/hw/vendor.huawei.hardware.bluetooth@1.0-service
 vendor/bin/hw/vendor.huawei.hardware.gnss@2.0-service
 vendor/bin/hw/vendor.huawei.hardware.hisupl@1.0-service
 vendor/bin/hw/vendor.huawei.hardware.wifi@1.1-service
@@ -135,7 +134,6 @@ vendor/bin/start_connectivity_hi1102a
 vendor/lib64/hw/gps.1102a.default.so
 vendor/lib64/hw/gps.hi1102.default.so
 vendor/lib64/hw/hisupl.hi1102.default.so
-vendor/lib64/hw/vendor.huawei.hardware.bluetooth@1.0-impl.so
 vendor/lib64/hw/vendor.huawei.hardware.gnss@2.0-impl.so
 vendor/lib64/hw/vendor.huawei.hardware.hisupl@1.0-impl.so
 vendor/lib64/hw/vendor.huawei.hardware.wifi@1.1-impl.so
@@ -293,8 +291,6 @@ vendor/lib64/libaudio_custom.so
 vendor/lib64/libaudio_custom_v2.so
 vendor/lib64/libaudio_utils.so
 vendor/lib64/libaudiodump.so
-vendor/lib64/libbt-vendor-hisi.so
-vendor/lib64/libbt-vendor.so
 vendor/lib64/libc_sec.so
 vendor/lib64/libc_sec_hisi_connectivity.so
 vendor/lib64/libc_secshared.so
@@ -412,7 +408,6 @@ vendor/lib64/vendor.huawei.hardware.audioremote@1.0.so
 vendor/lib64/vendor.huawei.hardware.biometrics.hwfacerecognize@1.0.so
 vendor/lib64/vendor.huawei.hardware.biometrics.hwfacerecognize@1.1.so
 vendor/lib64/vendor.huawei.hardware.biometrics.hwsecurefacerecognize@1.0.so
-vendor/lib64/vendor.huawei.hardware.bluetooth@1.0.so
 vendor/lib64/vendor.huawei.hardware.camera.camResource.orbService@1.0.so
 vendor/lib64/vendor.huawei.hardware.camera.camResource@1.0.so
 vendor/lib64/vendor.huawei.hardware.camera.camResource@1.1.so
@@ -1892,7 +1887,6 @@ vendor/etc/init/hinetmanager.rc
 vendor/etc/init/hisecd.rc
 vendor/etc/init/modemchr_service.rc
 vendor/etc/init/vendor.huawei.hardware.audio@5.0-service.rc
-vendor/etc/init/vendor.huawei.hardware.bluetooth@1.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.gnss@2.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.graphics.mediacomm@2.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.hisupl@1.0-service.rc
