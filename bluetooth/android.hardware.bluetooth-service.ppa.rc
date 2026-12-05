@@ -1,0 +1,4 @@
+service vendor.bluetooth-ppa /vendor/bin/hw/android.hardware.bluetooth-service.ppa
+    class hal
+    user bluetooth
+    group bluetooth
