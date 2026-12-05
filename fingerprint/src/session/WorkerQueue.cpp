@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Langsdorff
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #include "session/WorkerQueue.h"
 
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {

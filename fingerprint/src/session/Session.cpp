@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Langsdorff
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #define LOG_TAG "FingerprintSession"
 
 #include "session/Session.h"
