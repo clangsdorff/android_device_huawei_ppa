@@ -38,3 +38,4 @@ odm.ril.                                                            u:object_r:r
 odm.rild.                                                           u:object_r:rild_vendor_prop:s0
 odm.hw_mc.                                                          u:object_r:rild_vendor_prop:s0
 vendor.rild.                                                        u:object_r:rild_vendor_prop:s0
+persist.vendor.radio.compat.                                        u:object_r:rild_vendor_prop:s0

@@ -1,0 +1,8 @@
+# AIDL radio HAL over the stock HIDL rild (android.hardware.radio-service.ppa)
+binder_use(hal_radio_default)
+hwbinder_use(hal_radio_default)
+binder_call(hal_radio_default, rild)
+binder_call(rild, hal_radio_default)
+allow hal_radio_default hal_telephony_hwservice:hwservice_manager find;
+allow hal_radio_default hwservicemanager:hwservice_manager list;
+get_prop(hal_radio_default, rild_vendor_prop)
