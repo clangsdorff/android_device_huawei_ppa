@@ -16,6 +16,7 @@ cc_binary {
     ],
     shared_libs: [
         "libbinder",
+        "libbinder_ndk",
         "libcutils",
         "libhidlbase",
         "liblog",

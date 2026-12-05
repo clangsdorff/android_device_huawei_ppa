@@ -3,8 +3,10 @@
 
 #define LOG_TAG "audiohalservice"
 
+#include <dlfcn.h>
 #include <signal.h>
 
+#include <android/binder_process.h>
 #include <binder/ProcessState.h>
 #include <cutils/properties.h>
 #include <hidl/HidlTransportSupport.h>
@@ -14,6 +16,21 @@
 
 using namespace android::hardware;
 using android::OK;
+
+static bool registerAidlServiceImplementation(const char* lib, const char* func) {
+    void* handle = dlopen(lib, RTLD_LAZY);
+    if (handle == nullptr) {
+        ALOGW("%s: dlopen failed: %s", lib, dlerror());
+        return false;
+    }
+    auto factory = reinterpret_cast<binder_status_t (*)()>(dlsym(handle, func));
+    if (factory == nullptr) {
+        ALOGW("%s: %s not found: %s", lib, func, dlerror());
+        dlclose(handle);
+        return false;
+    }
+    return factory() == STATUS_OK;
+}
 
 int main() {
     signal(SIGPIPE, SIG_IGN);
@@ -28,6 +45,9 @@ int main() {
         ProcessState::initWithMmapSize(static_cast<size_t>(sizeKb) * 1024);
     }
     configureRpcThreadpool(16, true /*callerWillJoin*/);
+
+    ABinderProcess_setThreadPoolMaxThreadCount(1);
+    ABinderProcess_startThreadPool();
 
     LOG_ALWAYS_FATAL_IF(
             registerPassthroughServiceImplementation(
@@ -46,9 +66,9 @@ int main() {
                  "Could not register soundtrigger API 2.0");
     }
 
-    ALOGW_IF(registerPassthroughServiceImplementation(
-                     "android.hardware.bluetooth.audio@2.0::IBluetoothAudioProvidersFactory") != OK,
-             "Could not register Bluetooth audio API 2.0");
+    ALOGW_IF(!registerAidlServiceImplementation("android.hardware.bluetooth.audio-impl.so",
+                                                "createIBluetoothAudioProviderFactory"),
+             "Could not register Bluetooth audio AIDL");
 
     ALOGE_IF(registerPassthroughServiceImplementation(
                      "vendor.huawei.hardware.audioremote@1.0::IAudioRemoteConnect") != OK,
