@@ -2,7 +2,7 @@
 
 **Status**
 - crDroid 17.0 (Android 17) on the stock EMUI 10.1.1.176 vendor and the 4.14 kernel.
-- Most HALs are the stock Kirin 710A blobs. Audio, gralloc, composer, soundtrigger, keymaster and gatekeeper use the AOSP passthrough impls, fingerprint uses the Silead HAL in `fingerprint/`, bluetooth the HCI HAL in `bluetooth/`.
+- Most HALs are the stock Kirin 710A blobs. Audio, gralloc, composer, soundtrigger, keymaster and gatekeeper use the AOSP passthrough impls, the audio service is built from `audio/`, fingerprint uses the Silead HAL in `fingerprint/`, bluetooth the HCI HAL in `bluetooth/`.
 - SELinux is enforcing.
 
 # Building

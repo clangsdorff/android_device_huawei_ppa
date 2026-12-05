@@ -34,6 +34,7 @@ PRODUCT_SOONG_NAMESPACES += \
 
 # Audio
 PRODUCT_PACKAGES += \
+    android.hardware.audio.service.ppa \
     android.hardware.audio@5.0-impl \
     android.hardware.audio.effect@5.0-impl \
     android.hardware.bluetooth.audio-impl \
@@ -45,8 +46,7 @@ PRODUCT_PACKAGES += \
     tinycap \
     tinymix \
     tinypcminfo \
-    tinyplay \
-    vendor.huawei.hardware.audio@5.0-service
+    tinyplay
 
 PRODUCT_COPY_FILES += \
     $(foreach f,a2dp_audio_policy_configuration.xml a2dp_in_audio_policy_configuration.xml audio_effects.xml audio_policy_configuration.xml audio_policy_volumes.xml bluetooth_audio_policy_configuration.xml hearing_aid_audio_policy_configuration.xml r_submix_audio_policy_configuration.xml usb_audio_policy_configuration.xml,\

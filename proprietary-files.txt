@@ -404,7 +404,6 @@ vendor/lib64/vendor.huawei.hardware.ai@2.0.so
 vendor/lib64/vendor.huawei.hardware.ai@2.1.so
 vendor/lib64/vendor.huawei.hardware.ai@3.0.so
 vendor/lib64/vendor.huawei.hardware.ai@3.1.so
-vendor/lib64/vendor.huawei.hardware.audioremote@1.0.so
 vendor/lib64/vendor.huawei.hardware.biometrics.hwfacerecognize@1.0.so
 vendor/lib64/vendor.huawei.hardware.biometrics.hwfacerecognize@1.1.so
 vendor/lib64/vendor.huawei.hardware.biometrics.hwsecurefacerecognize@1.0.so
@@ -1886,7 +1885,6 @@ vendor/etc/init/aptouch_daemon.rc
 vendor/etc/init/hinetmanager.rc
 vendor/etc/init/hisecd.rc
 vendor/etc/init/modemchr_service.rc
-vendor/etc/init/vendor.huawei.hardware.audio@5.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.gnss@2.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.graphics.mediacomm@2.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.hisupl@1.0-service.rc

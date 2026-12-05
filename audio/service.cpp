@@ -70,10 +70,6 @@ int main() {
                                                 "createIBluetoothAudioProviderFactory"),
              "Could not register Bluetooth audio AIDL");
 
-    ALOGE_IF(registerPassthroughServiceImplementation(
-                     "vendor.huawei.hardware.audioremote@1.0::IAudioRemoteConnect") != OK,
-             "Could not register audioremote API 1.0");
-
     joinRpcThreadpool();
     return 0;
 }

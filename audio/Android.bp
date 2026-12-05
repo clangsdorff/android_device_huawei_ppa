@@ -4,9 +4,10 @@
 //
 
 cc_binary {
-    name: "vendor.huawei.hardware.audio@5.0-service",
+    name: "android.hardware.audio.service.ppa",
     vendor: true,
     relative_install_path: "hw",
+    init_rc: ["android.hardware.audio.service.ppa.rc"],
     compile_multilib: "64",
     srcs: ["service.cpp"],
     cflags: [

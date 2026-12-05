@@ -221,7 +221,6 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib64/vendor.huawei.hardware.ai@2.1.so',
         'vendor/lib64/vendor.huawei.hardware.ai@3.0.so',
         'vendor/lib64/vendor.huawei.hardware.ai@3.1.so',
-        'vendor/lib64/vendor.huawei.hardware.audioremote@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.biometrics.hwfacerecognize@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.biometrics.hwfacerecognize@1.1.so',
         'vendor/lib64/vendor.huawei.hardware.biometrics.hwsecurefacerecognize@1.0.so',
