@@ -42,3 +42,4 @@ type proc_bootdevice, proc_type, fs_type;
 type proc_sensorhub, proc_type, fs_type;
 type proc_kernel_stp, proc_type, fs_type;
 type proc_ddr_info, proc_type, fs_type;
+type proc_log_usertype, proc_type, fs_type;

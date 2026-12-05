@@ -92,5 +92,6 @@ genfscon proc /bootdevice                                           u:object_r:p
 genfscon proc /sensorhub_logbuff                                    u:object_r:proc_sensorhub:s0
 genfscon proc /kernel_stp                                           u:object_r:proc_kernel_stp:s0
 genfscon proc /ddr_info                                             u:object_r:proc_ddr_info:s0
+genfscon proc /log-usertype                                         u:object_r:proc_log_usertype:s0
 
 # ZRAM

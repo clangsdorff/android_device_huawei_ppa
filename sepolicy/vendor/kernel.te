@@ -36,4 +36,4 @@ allow kernel system_data_root_file:dir search;
 allow kernel system_data_file:dir getattr;
 dontaudit kernel anr_data_file:dir search;
 # bbox_dump_init and recordTask read /proc/log-usertype
-allow kernel proc:file r_file_perms;
+allow kernel proc_log_usertype:file r_file_perms;

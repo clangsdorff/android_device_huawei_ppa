@@ -15,6 +15,8 @@ hwlog.                                                              u:object_r:v
 ro.userlock                                                         u:object_r:vendor_huawei_prop:s0
 persist.sys.huawei.debug.on                                         u:object_r:vendor_huawei_prop:s0
 ro.config.hw_                                                       u:object_r:vendor_huawei_prop:s0
+ro.config.camera.                                                   u:object_r:vendor_huawei_prop:s0
+ro.config.marketing_name                                            u:object_r:vendor_huawei_prop:s0
 ro.enter_erecovery                                                  u:object_r:vendor_huawei_prop:s0
 ro.hw.country                                                       u:object_r:vendor_huawei_prop:s0
 ro.logsystem.usertype                                               u:object_r:vendor_huawei_prop:s0
