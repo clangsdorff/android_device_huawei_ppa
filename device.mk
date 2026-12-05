@@ -209,6 +209,10 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/cgroups.json:$(TARGET_COPY_OUT_VENDOR)/etc/cgroups.json \
     $(LOCAL_PATH)/configs/task_profiles.json:$(TARGET_COPY_OUT_VENDOR)/etc/task_profiles.json
 
+# Radio
+PRODUCT_PACKAGES += \
+    android.hardware.radio-service.ppa
+
 # Soundtrigger (aosp passthrough impl, 64-bit audioserver)
 PRODUCT_PACKAGES += \
     android.hardware.soundtrigger@2.0-impl

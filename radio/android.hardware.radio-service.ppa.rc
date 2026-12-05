@@ -1,0 +1,4 @@
+service vendor.radio-ppa /vendor/bin/hw/android.hardware.radio-service.ppa
+    class hal
+    user radio
+    group radio system
