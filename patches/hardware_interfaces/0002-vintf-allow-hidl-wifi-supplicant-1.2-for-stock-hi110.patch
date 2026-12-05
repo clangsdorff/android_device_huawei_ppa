@@ -1,4 +1,4 @@
-From 26cb9bba845b5f44bee9e0c4190b8f587ec64bcb Mon Sep 17 00:00:00 2001
+From 9503c6b2be9aead9b1e0e5ad4fd059ba8ff08191 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 03:02:43 +0000
 Subject: [PATCH 2/2] vintf: allow hidl wifi supplicant 1.2 for stock hi1102a
@@ -15,7 +15,7 @@ to vendor like 1.0 and 1.1.
  2 files changed, 9 insertions(+)
 
 diff --git a/compatibility_matrices/compatibility_matrix.7.xml b/compatibility_matrices/compatibility_matrix.7.xml
-index 32cfb13fa6..73c2e9c0b4 100644
+index 27c2156e5c..636f895160 100644
 --- a/compatibility_matrices/compatibility_matrix.7.xml
 +++ b/compatibility_matrices/compatibility_matrix.7.xml
 @@ -830,6 +830,14 @@
@@ -45,5 +45,5 @@ index f0ce20cf30..42aa7ee189 100644
      ],
  }
 -- 
-2.43.0
+2.56.0
 
