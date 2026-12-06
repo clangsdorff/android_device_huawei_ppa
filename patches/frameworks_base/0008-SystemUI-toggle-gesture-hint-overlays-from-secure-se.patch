@@ -1,7 +1,7 @@
 From 55d5ce88f07a8e4c70e3862c7914e5f8d1567411 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 6 Dec 2026 10:07:04 +0000
-Subject: [PATCH 11/11] SystemUI: toggle gesture hint overlays from secure
+Subject: [PATCH 8/8] SystemUI: toggle gesture hint overlays from secure
  setting
 
 prebuilt pixel launcher draws the gesture navigation pill via its
