@@ -40,10 +40,10 @@ PRODUCT_PACKAGES += \
     android.hardware.bluetooth.audio-impl \
     audio.bluetooth.default \
     audio.primary.default \
+    audio.primary.ppa \
     audio.r_submix.default \
     audio.usb.default \
     libaudioclient \
-    libspeakerfx.ppa \
     tinycap \
     tinymix \
     tinypcminfo \

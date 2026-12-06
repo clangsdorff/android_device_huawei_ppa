@@ -1,5 +1,5 @@
 on fs
-    setprop ro.hardware.audio.primary hisi
+    setprop ro.hardware.audio.primary ppa
     setprop vendor.hifi.watchdog.come false
 
 service vendor.audio-hal /vendor/bin/hw/android.hardware.audio.service.ppa
