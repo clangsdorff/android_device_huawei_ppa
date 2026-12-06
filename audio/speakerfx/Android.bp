@@ -1,0 +1,30 @@
+//
+// SPDX-FileCopyrightText: 2026 Langsdorff
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libspeakerfx.ppa",
+    vendor: true,
+    relative_install_path: "soundfx",
+    compile_multilib: "64",
+    srcs: [
+        "EffectSpeaker.cpp",
+        "SpeakerChain.cpp",
+    ],
+    cflags: [
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fvisibility=hidden",
+    ],
+    header_libs: [
+        "libaudioeffects",
+        "libhardware_headers",
+    ],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+    ],
+}
