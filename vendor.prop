@@ -56,7 +56,7 @@ ro.lmk.thrashing_limit=100
 ro.lmk.thrashing_limit_decay=25
 ro.lmk.use_psi=true
 
-# Logging (stock blob info/debug floods)
+# Logging (stock blob info/debug floods, VibratorInfo logs an error for every default profile)
 log.tag.AT=W
 log.tag.EnvImpl=W
 log.tag.GRALLOC=W
@@ -74,6 +74,7 @@ log.tag.RILS=F
 log.tag.RILSM_ALL=F
 log.tag.RIL_GU=F
 log.tag.SensorHub=W
+log.tag.VibratorInfo=S
 log.tag.WifiHAL=F
 log.tag.audio_hw_primary=W
 log.tag.facelmk=W
