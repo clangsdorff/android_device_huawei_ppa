@@ -1,7 +1,7 @@
 From 5bf2db53650197bccae5294499f652edbe7704aa Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 18:22:09 +0000
-Subject: [PATCH 5/7] WiredAccessoryManager: skip DP audio conns without
+Subject: [PATCH 04/11] WiredAccessoryManager: skip DP audio conns without
  msm-ext-disp
 
 Non-qcom kernels have no soc:qcom,msm-ext-disp extcon device, yet every

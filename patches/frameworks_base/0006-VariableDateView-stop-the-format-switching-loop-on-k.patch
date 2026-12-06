@@ -1,7 +1,7 @@
 From abb4a2e31af35bfa10ebfcc8cec3e39f539b03ac Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 18:23:33 +0000
-Subject: [PATCH 7/7] VariableDateView: stop the format switching loop on
+Subject: [PATCH 06/11] VariableDateView: stop the format switching loop on
  keyguard
 
 on keyguard the shade counts as expanded, so every AT_MOST pass after

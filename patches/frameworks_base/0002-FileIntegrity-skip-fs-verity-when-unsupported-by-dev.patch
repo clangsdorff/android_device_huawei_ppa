@@ -1,7 +1,7 @@
 From 7e0fa63a8e02d9fe07462040366548bc5d68bb6c Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 21:50:00 +0300
-Subject: [PATCH 3/7] FileIntegrity: skip fs-verity when unsupported by device
+Subject: [PATCH 02/11] FileIntegrity: skip fs-verity when unsupported by device
 
 AccessPersistence, ResilientAtomicFile, and RolesPersistenceImpl call
 FileIntegrity.setUpFsVerity unconditionally even on devices shipping
