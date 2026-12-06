@@ -15,7 +15,6 @@ on init
     write /config/usb_gadget/g1/configs/b.1/bmAttributes 0xc0
     mkdir /config/usb_gadget/g1/configs/b.1/strings/0x409
     mkdir /config/usb_gadget/g1/functions/ffs.adb
-    mkdir /config/usb_gadget/g1/functions/ffs.hdb
     mkdir /config/usb_gadget/g1/functions/mtp.gs0
     mkdir /config/usb_gadget/g1/functions/ptp.gs1
     mkdir /config/usb_gadget/g1/functions/accessory.gs2
@@ -53,9 +52,6 @@ on init
     mkdir /dev/usb-ffs 0770 shell shell
     mkdir /dev/usb-ffs/adb 0770 shell shell
     mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
-# f_fs_hdb
-    mkdir /dev/usb-ffs/hdb 0770 shell shell
-    mount functionfs hdb /dev/usb-ffs/hdb uid=2000,gid=2000
 
 # set mtp device_type to Mobile Handset
     setprop sys.usb.mtp.device_type 3
@@ -73,7 +69,6 @@ on charger-config-usb_gadget && property:sys.usb.configfs=1
 
 on property:sys.usb.config=none && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/os_desc/use 0
-    setprop sys.usb.ffs_hdb.ready 0
     write /sys/devices/virtual/android_usb/android0/port_mode 1
 
 on property:sys.usb.config=adb && property:sys.usb.configfs=1
