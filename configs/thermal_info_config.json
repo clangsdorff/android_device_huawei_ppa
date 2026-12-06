@@ -134,7 +134,7 @@
             "Name": "SKIN",
             "Type": "SKIN",
             "VirtualSensor": true,
-            "TriggerSensor": "soc_thermal",
+            "SendCallback": true,
             "Formula": "WEIGHTED_AVG",
             "Combination": [
                 "Battery",
