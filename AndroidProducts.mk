@@ -4,8 +4,8 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/lineage_ppa.mk
+    $(LOCAL_DIR)/custom_ppa.mk
 
 COMMON_LUNCH_CHOICES := \
-    lineage_ppa-cp2a-userdebug \
-    lineage_ppa-cp2a-user
+    custom_ppa-cp2a-userdebug \
+    custom_ppa-cp2a-user

@@ -7,9 +7,6 @@
   <remote  name="gitlab-tejas101k"
            fetch="https://gitlab.com/tejas101k" />
 
-  <remote  name="gitlab-mindthegapps"
-           fetch="https://gitlab.com/MindTheGapps" />
-
   <!-- Device -->
   <project name="android_device_huawei_ppa" path="device/huawei/ppa" remote="langsdorff" revision="main" />
 
@@ -22,8 +19,5 @@
   <!-- Kernel toolchain, same clang and gcc as the kernel CI -->
   <project name="clang-r450784d" path="prebuilts/clang/kernel/linux-x86/clang-r450784d" remote="gitlab-tejas101k" revision="master" clone-depth="1" />
   <project name="platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9" path="prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9" remote="aosp" revision="refs/tags/android-10.0.0_r41" clone-depth="1" />
-
-  <!-- GApps -->
-  <project name="vendor_gapps" path="vendor/gapps" remote="gitlab-mindthegapps" revision="cinnamonbun" clone-depth="1" />
 
 </manifest>
