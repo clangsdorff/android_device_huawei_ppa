@@ -1,7 +1,7 @@
-From e966a7fb33f32fc1a111e8df9ca39018d7988db9 Mon Sep 17 00:00:00 2001
+From 7d8905b9105ef714578e19f8954359734ba1d8af Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Fri, 2 Oct 2026 18:55:41 +0100
-Subject: [PATCH 4/7] netd: don't restart zygote when netd restarts
+Subject: [PATCH] netd: don't restart zygote when netd restarts
 
 netd's onrestart hook restarts zygote so the framework rebinds after
 mainline netd module updates.  zygote's own onrestart restarts netd, so
