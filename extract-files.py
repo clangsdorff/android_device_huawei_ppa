@@ -82,6 +82,26 @@ def balong_ril_ims_pcscf(ctx, file, file_path, *args, **kwargs):
         f.write(data)
 
 
+def keystore_empty_blobs(ctx, file, file_path, *args, **kwargs):
+    # BuildFinalInput runs memcpy_s(len=0) for a blob with a non-null data pointer and fails with -41.
+    # Treat a zero length blob as absent in HisiKmFinish and in both BuildFinalInput blob copies.
+    patches = [
+        ('a80240f9880000b5', 'a80640f9880000b5'),
+        ('680240f9480100b4', '680640f9480100b4'),
+        ('f80240f9b80200b4e80640f9', 'f82240a9b80200b4880200b4'),
+        ('980240f9780300b4880640f9', '982240a9780300b4480300b4'),
+    ]
+    with open(file_path, 'r+b') as f:
+        data = f.read()
+        for old, new in patches:
+            old = bytes.fromhex(old)
+            if data.count(old) != 1:
+                raise ValueError(f'{file_path}: unexpected keystore code {old.hex()}')
+            data = data.replace(old, bytes.fromhex(new))
+        f.seek(0)
+        f.write(data)
+
+
 def libril_hidl_instances(ctx, file, file_path, *args, **kwargs):
     # libvintf drops HIDL radio slotN/default as deprecated on FCM 7+, rename them to hisiN/hisi
     # and let android.hardware.radio-service.ppa serve the AIDL slotN/default instances.
@@ -331,12 +351,16 @@ blob_fixups: blob_fixups_user_type = {
         .remove_needed('libhidltransport.so'),
     (
         'vendor/bin/iked',
-        'vendor/lib64/hw/keystore.kirin710.so',
         'vendor/lib64/libcommril.so',
     ): blob_fixup()
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so')
         .replace_needed('libcrypto.so', 'libcrypto-v29.so'),
+    'vendor/lib64/hw/keystore.kirin710.so': blob_fixup()
+        .remove_needed('libhidltransport.so')
+        .remove_needed('libhwbinder.so')
+        .replace_needed('libcrypto.so', 'libcrypto-v29.so')
+        .call(keystore_empty_blobs),
     'vendor/lib64/libril.so': blob_fixup()
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so')
