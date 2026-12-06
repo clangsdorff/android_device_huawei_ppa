@@ -82,8 +82,14 @@ ScopedAStatus RadioConfig::setNumOfLiveModems(int32_t serial, int8_t numOfLiveMo
 }
 
 ScopedAStatus RadioConfig::setPreferredDataModem(int32_t serial, int8_t modemId) {
-    LOG_CALL << serial;
-    mHal1_1->setPreferredDataModem(serial, modemId);
+    LOG_CALL << serial << ' ' << static_cast<int>(modemId);
+    // hisi rild has no dds in the config hal, RADIO_NOT_AVAILABLE makes PhoneSwitcher use
+    // setDataAllowed instead
+    respond()->setPreferredDataModemResponse({
+            .type = ::aidl::android::hardware::radio::RadioResponseType::SOLICITED,
+            .serial = serial,
+            .error = ::aidl::android::hardware::radio::RadioError::RADIO_NOT_AVAILABLE,
+    });
     return ok();
 }
 
