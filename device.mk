@@ -11,7 +11,6 @@ $(call inherit-product-if-exists, vendor/huawei/ppa/ppa-vendor.mk)
 
 # Common product configurations
 $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
-$(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 $(call inherit-product, frameworks/native/build/phone-xhdpi-4096-dalvik-heap.mk)
 
 # API levels
@@ -20,6 +19,13 @@ PRODUCT_SHIPPING_API_LEVEL := 29
 # Partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 AB_OTA_UPDATER := false
+
+# Emulated storage (emulated_storage.mk without sdcardfs.enabled=0, the kernel has no fuse bpf)
+PRODUCT_QUOTA_PROJID := 1
+PRODUCT_FS_CASEFOLD := 1
+PRODUCT_VENDOR_PROPERTIES += \
+    external_storage.casefold.enabled=1 \
+    external_storage.projid.enabled=1
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \

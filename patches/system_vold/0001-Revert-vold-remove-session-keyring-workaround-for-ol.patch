@@ -1,7 +1,7 @@
 From 8b8efc8e213273ef9d4f3a6872580c74e54fb88c Mon Sep 17 00:00:00 2001
 From: Pierre-Hugues Husson <phh@phh.me>
 Date: Sat, 28 Nov 2026 13:55:54 +0000
-Subject: [PATCH 2/2] Revert "vold: remove session keyring workaround for old
+Subject: [PATCH] Revert "vold: remove session keyring workaround for old
  kernels"
 
 This reverts commit 0e87a83cbacd7ccb47873df1b555598f94e6a287.
