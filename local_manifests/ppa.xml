@@ -13,6 +13,9 @@
   <!-- Vendor -->
   <project name="proprietary_vendor_huawei_ppa" path="vendor/huawei/ppa" remote="langsdorff" revision="main" />
 
+  <!-- IMS, not in the pixelos manifest -->
+  <project name="LineageOS/android_hardware_lineage_generic-ims" path="hardware/lineage/generic-ims" remote="lineageos" revision="lineage-24.0" />
+
   <!-- Kernel -->
   <project name="ppa-lx2-kernel" path="kernel/huawei/kirin710" remote="langsdorff" revision="main" clone-depth="1" />
 
