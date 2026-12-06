@@ -54,7 +54,7 @@ fastboot -S 256M flash super super.img
 
 # Patches
 
-`patches/<project>/` holds the patches for the synced tree, the directory name is the project path with `/` replaced by `_`. They make Android 17 run on the 4.14 kernel and the Android 10 vendor (session keyring, cgroup v1 and sdcardfs fallbacks), add the radio 1.0 compat for balong-ril, the Huawei camera streams and the Aperture camera modes.
+`patches/<project>/` holds the patches for the synced tree, the directory name is the project path with `/` replaced by `_`. They make Android 17 run on the 4.14 kernel and the Android 10 vendor (session keyring, cgroup v1 and sdcardfs fallbacks), add the radio 1.0 compat for balong-ril and the Huawei camera streams. The Aperture camera modes live in the `lineage-24.0-huawei` branch of the Aperture fork.
 
 **Credits**
 - LineageOS for `extract-utils` and the device tree layout
