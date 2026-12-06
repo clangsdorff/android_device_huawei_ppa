@@ -24,8 +24,11 @@ constexpr int32_t kAuthMaxCapturesPerPress = 3;
 constexpr std::chrono::milliseconds kDetectRearmDelay{1000};
 constexpr int64_t kSensorReinitIntervalMs = 60000;
 // The sensor can stop raising down IRQs during one long armed wait; re-init it after
-// this much silence instead of waiting forever.
+// this much silence and back off while the device stays untouched so reset baseline IRQs
+// do not wake the AP every minute.
 constexpr int64_t kIdleSilenceReinitMs = 60000;
+constexpr int64_t kIdleSilenceReinitMaxMs = 1800000;
+constexpr int64_t kPostReinitPhantomWindowMs = 2000;
 constexpr std::chrono::milliseconds kReinitRetryDelay{100};
 // A finger still resting on the key after a screen-off press is the same press.
 constexpr int64_t kScreenOffPressRestWindowMs = 3000;
@@ -384,8 +387,8 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
     return res;
 }
 
-bool OperationRunner::reinitSilentSensor(CancellationToken& token) {
-    LOG(WARNING) << "no down irq for " << kIdleSilenceReinitMs << " ms, re-initializing sensor";
+bool OperationRunner::reinitSilentSensor(int64_t silenceMs, CancellationToken& token) {
+    LOG(WARNING) << "no down irq for " << silenceMs << " ms, re-initializing sensor";
     if (mSensor->initSensor()) {
         return true;
     }
@@ -460,6 +463,8 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
     }
 
     int32_t consecutivePhantom = 0;
+    int64_t idleSilenceMs = kIdleSilenceReinitMs;
+    int64_t lastIdleReinitMs = 0;
 
     for (;;) {
         if (token.isCanceled()) {
@@ -468,17 +473,19 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
         }
 
         bool presentAtArm = false;
-        const IrqWaitResult w = mSensor->waitForFingerDown(0, token.flag(), &presentAtArm,
-                                                          kIdleSilenceReinitMs);
+        const IrqWaitResult w =
+                mSensor->waitForFingerDown(0, token.flag(), &presentAtArm, idleSilenceMs);
         if (w == IrqWaitResult::Canceled || token.isCanceled()) {
             mCb->onError(Error::CANCELED, 0);
             return std::nullopt;
         }
         if (w == IrqWaitResult::Timeout) {
-            if (!reinitSilentSensor(token)) {
+            if (!reinitSilentSensor(idleSilenceMs, token)) {
                 mCb->onError(token.isCanceled() ? Error::CANCELED : Error::HW_UNAVAILABLE, 0);
                 return std::nullopt;
             }
+            lastIdleReinitMs = LockoutTracker::bootTimeMs();
+            idleSilenceMs = std::min(idleSilenceMs * 3, kIdleSilenceReinitMaxMs);
             continue;
         }
         if (w != IrqWaitResult::Irq) {
@@ -511,12 +518,17 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
                 mCb->onError(Error::CANCELED, 0);
                 return std::nullopt;
             }
-            if (press.outcome == PressOutcome::NoFinger) {
+            const bool postReinitPhantom =
+                    lastIdleReinitMs > 0 && (t0 - lastIdleReinitMs) < kPostReinitPhantomWindowMs;
+            if (press.outcome == PressOutcome::NoFinger ||
+                (postReinitPhantom && press.outcome == PressOutcome::BadImage)) {
                 wakelock.release();
                 backoffAfterPhantom(++consecutivePhantom, token);
                 continue;
             }
             consecutivePhantom = 0;
+            idleSilenceMs = kIdleSilenceReinitMs;
+            lastIdleReinitMs = 0;
             mCb->onAcquired(AcquiredInfo::START, 0);
 
             if (press.outcome == PressOutcome::Matched) {
@@ -579,20 +591,22 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
 
     const AgcEvaluator agc = makeAgcEvaluator();
     int32_t consecutivePhantom = 0;
+    int64_t idleSilenceMs = kIdleSilenceReinitMs;
     // Verify each detect IRQ with a capture so a stuck-high IRQ line cannot wake-loop the screen.
     while (!token.isCanceled()) {
         bool presentAtArm = false;
-        const IrqWaitResult w = mSensor->waitForFingerDown(0, token.flag(), &presentAtArm,
-                                                          kIdleSilenceReinitMs);
+        const IrqWaitResult w =
+                mSensor->waitForFingerDown(0, token.flag(), &presentAtArm, idleSilenceMs);
         if (w == IrqWaitResult::Canceled || token.isCanceled()) {
             mCb->onError(Error::CANCELED, 0);
             return std::nullopt;
         }
         if (w == IrqWaitResult::Timeout) {
-            if (!reinitSilentSensor(token)) {
+            if (!reinitSilentSensor(idleSilenceMs, token)) {
                 mCb->onError(token.isCanceled() ? Error::CANCELED : Error::HW_UNAVAILABLE, 0);
                 return std::nullopt;
             }
+            idleSilenceMs = std::min(idleSilenceMs * 3, kIdleSilenceReinitMaxMs);
             continue;
         }
         if (w != IrqWaitResult::Irq) {

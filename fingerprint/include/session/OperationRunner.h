@@ -87,7 +87,7 @@ class OperationRunner {
     AgcEvaluator makeAgcEvaluator();
     PressResult evaluateAuthPress(uint8_t* imgBuf, const CancellationToken& token);
     TouchGate gateScreenOffPress(bool presentAtArm, CancellationToken& token);
-    bool reinitSilentSensor(CancellationToken& token);
+    bool reinitSilentSensor(int64_t silenceMs, CancellationToken& token);
     void backoffAfterPhantom(int32_t consecutive, CancellationToken& token);
     bool checkLockoutBeforeAuth();
     void persistMeta();
