@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Langsdorff
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <dimen name="taskbar_stashed_size">0dp</dimen>
+    <dimen name="taskbar_stashed_handle_height">0dp</dimen>
+    <dimen name="taskbar_stashed_handle_width">0dp</dimen>
+    <dimen name="taskbar_stashed_small_screen">0dp</dimen>
+</resources>

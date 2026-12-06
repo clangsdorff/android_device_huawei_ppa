@@ -162,10 +162,15 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     ApertureOverlay \
     FrameworkResOverlay \
+    NavigationBarNoHintOverlay \
+    NexusLauncherNoHintOverlay \
     SettingsOverlay \
     SystemUIOverlay \
     TelephonyOverlay \
     WifiOverlay
+
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/sysconfig/preinstalled-packages-navbar-nohint.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/preinstalled-packages-navbar-nohint.xml
 
 # Permissions
 PRODUCT_COPY_FILES += \
