@@ -1,0 +1,115 @@
+From 3c6959702d29b38c1acd3fd7be309cb1707a34ad Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 05:09:33 +0300
+Subject: [PATCH 2/7] instrumentation: spoof build fields for user and google
+ apps
+
+google services refuse huawei devices, so checkin and play show the
+device as uncertified. when ro.spoof.enabled is set, show user apps
+and the google services, gsf and play store the ro.spoof.<field>
+values when their application is created. aosp system apps and apps
+on vendor or odm keep the real values, native getprop is untouched.
+
+the pixelos spoofing keeps priority: this runs before
+PixelPropsUtils.setProps so the pixel profile overwrites it for its
+targets, the play integrity processes are skipped when the pif spoof
+is active, and arcore and settings intelligence are left alone. the
+fields are written with PixelPropsUtils.setPropValue.
+---
+ core/java/android/app/Instrumentation.java | 59 ++++++++++++++++++++++
+ 1 file changed, 59 insertions(+)
+
+diff --git a/core/java/android/app/Instrumentation.java b/core/java/android/app/Instrumentation.java
+index e6fa3b82..2e943104 100644
+--- a/core/java/android/app/Instrumentation.java
++++ b/core/java/android/app/Instrumentation.java
+@@ -57,6 +57,7 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+ import android.ravenwood.annotation.RavenwoodRedirect;
+ import android.ravenwood.annotation.RavenwoodRedirectionClass;
+ import android.ravenwood.annotation.RavenwoodReplace;
++import android.security.pif.PlayIntegritySpoofService;
+ import android.util.AndroidRuntimeException;
+ import android.util.Log;
+ import android.view.Display;
+@@ -1345,6 +1346,62 @@ public class Instrumentation {
+                 InputManager.INJECT_INPUT_EVENT_MODE_WAIT_FOR_FINISH);
+     }
+ 
++    private static boolean shouldSpoofBuild(Context context) {
++        if (!SystemProperties.getBoolean("ro.spoof.enabled", false)) {
++            return false;
++        }
++        final android.content.pm.ApplicationInfo ai = context.getApplicationInfo();
++        if (ai == null) {
++            return false;
++        }
++        final String dir = ai.sourceDir != null ? ai.sourceDir : "";
++        if (dir.startsWith("/vendor/") || dir.startsWith("/odm/")) {
++            return false;
++        }
++        final String pkg = ai.packageName != null ? ai.packageName : "";
++        // pixelos sets the fingerprint of these itself
++        if (pkg.equals("com.google.ar.core")
++                || pkg.equals("com.google.android.settings.intelligence")) {
++            return false;
++        }
++        // the play integrity spoof already ran in handleBindApplication, keep it intact
++        final String proc = Application.getProcessName();
++        if (proc != null && PlayIntegritySpoofService.isTargetProcess(proc)
++                && PlayIntegritySpoofService.getInstance().shouldSpoof(proc)) {
++            return false;
++        }
++        if ((ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0) {
++            return true;
++        }
++        // google services and play store do the device checkin, they must see the spoofed values
++        return pkg.startsWith("com.google.android.") || pkg.equals("com.android.vending");
++    }
++
++    /**
++     * Shows the ro.spoof.* identity to user apps and the google services. Runs before
++     * PixelPropsUtils.setProps, so the pixel profile still wins for its own targets.
++     */
++    private static void maybeSpoofBuild(Context context) {
++        if (!shouldSpoofBuild(context)) {
++            return;
++        }
++        spoofBuildField("MANUFACTURER", "manufacturer");
++        spoofBuildField("BRAND", "brand");
++        spoofBuildField("MODEL", "model");
++        spoofBuildField("DEVICE", "device");
++        spoofBuildField("PRODUCT", "product");
++        spoofBuildField("FINGERPRINT", "fingerprint");
++        // SDK_INT stays real, apps pick api code paths from it
++        spoofBuildField("RELEASE", "release");
++    }
++
++    private static void spoofBuildField(String field, String name) {
++        final String value = SystemProperties.get("ro.spoof." + name);
++        if (!value.isEmpty()) {
++            PixelPropsUtils.setPropValue(field, value);
++        }
++    }
++
+     /**
+      * Perform instantiation of the process's {@link Application} object.  The
+      * default implementation provides the normal system behavior.
+@@ -1360,6 +1417,7 @@ public class Instrumentation {
+     public Application newApplication(ClassLoader cl, String className, Context context)
+             throws InstantiationException, IllegalAccessException, 
+             ClassNotFoundException {
++        maybeSpoofBuild(context);
+         Application app = getFactory(context.getPackageName())
+                 .instantiateApplication(cl, className);
+         app.attach(context);
+@@ -1380,6 +1438,7 @@ public class Instrumentation {
+     static public Application newApplication(Class<?> clazz, Context context)
+             throws InstantiationException, IllegalAccessException, 
+             ClassNotFoundException {
++        maybeSpoofBuild(context);
+         Application app = (Application)clazz.newInstance();
+         app.attach(context);
+         PixelPropsUtils.setProps(context);
+-- 
+2.56.0
+
