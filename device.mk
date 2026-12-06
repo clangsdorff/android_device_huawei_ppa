@@ -162,8 +162,6 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     ApertureOverlay \
     FrameworkResOverlay \
-    LineageSDKOverlay \
-    NavbarHintHiddenOverlay \
     SettingsOverlay \
     SystemUIOverlay \
     TelephonyOverlay \
