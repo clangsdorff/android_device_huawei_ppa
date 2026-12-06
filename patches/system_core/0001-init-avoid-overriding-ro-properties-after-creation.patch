@@ -1,0 +1,161 @@
+From 6b290d930473153dc6d1e7a2ab0e8e11a7ca132d Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 01:14:03 +0300
+Subject: [PATCH] init: avoid overriding ro properties after creation
+
+SetSafetyNetProps, LoadReleaseBuildProperties and LoadDebugProperties
+call OverrideProperty after kernel cmdline and build.prop values are
+already added to the property area. __system_property_update then bumps
+the low 24 bits of each property serial from 0 to 2, which flags
+ro.boot.verifiedbootstate, ro.boot.veritymode, ro.build.type and
+ro.build.tags as tampered.
+
+substitute safetynet values before InitPropertySet in ProcessKernelDt,
+ProcessBootconfig and ProcessKernelCmdline, apply safetynet and release
+build substitutions to the properties map before PropertySetNoSocket in
+PropertyLoadBootDefaults, and skip PropertySetNoSocket in
+OverrideProperty when the property already holds the target value.
+---
+ init/property_service.cpp | 76 +++++++++++++++++++++++++++++++++++----
+ 1 file changed, 69 insertions(+), 7 deletions(-)
+
+diff --git a/init/property_service.cpp b/init/property_service.cpp
+index 44f1a38..9a85c3c 100644
+--- a/init/property_service.cpp
++++ b/init/property_service.cpp
+@@ -1156,6 +1156,9 @@ static void property_initialize_ro_vendor_api_level() {
+ }
+ 
+ static void OverrideProperty(const std::string& name, const std::string& value) {
++    if (__system_property_find(name.c_str()) != nullptr && GetProperty(name, "") == value) {
++        return;
++    }
+     std::string error;
+     uint32_t res = PropertySetNoSocket(name, value, &error);
+     if (res != PROP_SUCCESS) {
+@@ -1164,8 +1167,7 @@ static void OverrideProperty(const std::string& name, const std::string& value)
+     }
+ }
+ 
+-static void SetSafetyNetProps() {
+-    static const std::pair<const char*, const char*> props[] = {
++static const std::pair<const char*, const char*> kSafetyNetProps[] = {
+         {"ro.boot.flash.locked", "1"},
+         {"ro.boot.vbmeta.device_state", "locked"},
+         {"ro.boot.vbmeta.hash_alg", "sha256"},
+@@ -1204,9 +1206,32 @@ static void SetSafetyNetProps() {
+ #ifdef SPOOF_FIRST_API_LEVEL_32
+         {"ro.product.first_api_level", "32"},
+ #endif
+-    };
++};
++
++static std::string MaybeSubstituteSafetyNetProp(const std::string& name,
++                                                const std::string& value) {
++    if (SPOOF_SAFETYNET && !IsRecoveryMode()) {
++        for (const auto& [prop_name, prop_value] : kSafetyNetProps) {
++            if (name == prop_name) {
++                return prop_value;
++            }
++        }
++    }
++    return value;
++}
+ 
+-    for (const auto& [name, value] : props) {
++static void ApplySafetyNetProps(std::map<std::string, std::string>* properties) {
++    for (const auto& [name, value] : kSafetyNetProps) {
++        if (__system_property_find(name) != nullptr) {
++            properties->erase(name);
++        } else {
++            (*properties)[name] = value;
++        }
++    }
++}
++
++static void SetSafetyNetProps() {
++    for (const auto& [name, value] : kSafetyNetProps) {
+         OverrideProperty(name, value);
+     }
+ }
+@@ -1222,6 +1247,36 @@ static void LoadDebugProperties() {
+     OverrideProperty("ro.force.debuggable", debug_enabled ? "1" : "0");
+ }
+ 
++static void ApplyReleaseBuildProperties(std::map<std::string, std::string>* properties) {
++    if (auto it = properties->find("ro.build.flavor");
++        it != properties->end() && !it->second.empty()) {
++        std::string& flavor = it->second;
++        for (const char* prefix : {"lineage_", "pixelos_"}) {
++            if (StartsWith(flavor, prefix)) {
++                flavor.erase(0, strlen(prefix));
++                break;
++            }
++        }
++        size_t pos = flavor.find("userdebug");
++        if (pos != std::string::npos) {
++            flavor.replace(pos, std::string("userdebug").length(), "user");
++        }
++    }
++
++    if (auto it = properties->find("ro.build.display.id");
++        it != properties->end() && !it->second.empty()) {
++        std::istringstream display_id(it->second);
++        std::string token;
++        while (display_id >> token) {
++            if (token.find('.') != std::string::npos &&
++                std::any_of(token.begin(), token.end(), ::isdigit)) {
++                it->second = token;
++                break;
++            }
++        }
++    }
++}
++
+ static void LoadReleaseBuildProperties() {
+     std::string flavor = android::base::GetProperty("ro.build.flavor", "");
+     if (!flavor.empty()) {
+@@ -1335,6 +1390,10 @@ void PropertyLoadBootDefaults() {
+     }
+ 
+     initialize_microdroid_properties(&properties);
++    if (SPOOF_SAFETYNET && !IsRecoveryMode()) {
++        ApplySafetyNetProps(&properties);
++    }
++    ApplyReleaseBuildProperties(&properties);
+     for (const auto& [name, value] : properties) {
+         std::string error;
+         if (PropertySetNoSocket(name, value, &error) != PROP_SUCCESS) {
+@@ -1500,7 +1559,8 @@ static void ProcessKernelDt() {
+         android::base::ReadFileToString(file_name, &dt_file);
+         std::replace(dt_file.begin(), dt_file.end(), ',', '.');
+ 
+-        InitPropertySet("ro.boot."s + dp->d_name, dt_file);
++        std::string prop_name = "ro.boot."s + dp->d_name;
++        InitPropertySet(prop_name, MaybeSubstituteSafetyNetProp(prop_name, dt_file));
+     }
+ }
+ 
+@@ -1509,7 +1569,8 @@ constexpr auto ANDROIDBOOT_PREFIX = "androidboot."sv;
+ static void ProcessKernelCmdline() {
+     android::fs_mgr::ImportKernelCmdline([&](const std::string& key, const std::string& value) {
+         if (StartsWith(key, ANDROIDBOOT_PREFIX)) {
+-            InitPropertySet("ro.boot." + key.substr(ANDROIDBOOT_PREFIX.size()), value);
++            std::string prop_name = "ro.boot." + key.substr(ANDROIDBOOT_PREFIX.size());
++            InitPropertySet(prop_name, MaybeSubstituteSafetyNetProp(prop_name, value));
+         }
+     });
+ }
+@@ -1518,7 +1579,8 @@ static void ProcessKernelCmdline() {
+ static void ProcessBootconfig() {
+     android::fs_mgr::ImportBootconfig([&](const std::string& key, const std::string& value) {
+         if (StartsWith(key, ANDROIDBOOT_PREFIX)) {
+-            InitPropertySet("ro.boot." + key.substr(ANDROIDBOOT_PREFIX.size()), value);
++            std::string prop_name = "ro.boot." + key.substr(ANDROIDBOOT_PREFIX.size());
++            InitPropertySet(prop_name, MaybeSubstituteSafetyNetProp(prop_name, value));
+         }
+     });
+ }
+-- 
+2.56.0
+
