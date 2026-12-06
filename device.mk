@@ -80,14 +80,14 @@ PRODUCT_PACKAGES += \
     android.hardware.keymaster@3.0-service \
     android.hardware.keymaster@3.0-service.ppa.rc
 
-# Graphics (aosp gralloc0 passthrough and composer 2.2)
+# Graphics (aosp gralloc1 passthrough and composer 2.2)
 PRODUCT_PACKAGES += \
     android.hardware.graphics.allocator@2.0-impl \
     android.hardware.graphics.allocator@2.0-service \
     android.hardware.graphics.allocator@2.0-service.ppa.rc \
     android.hardware.graphics.composer@2.2-service \
     android.hardware.graphics.composer@2.2-service.ppa.rc \
-    android.hardware.graphics.mapper@2.0-impl-2.1
+    android.hardware.graphics.mapper@2.0-impl.ppa
 
 # Health
 PRODUCT_PACKAGES += \
