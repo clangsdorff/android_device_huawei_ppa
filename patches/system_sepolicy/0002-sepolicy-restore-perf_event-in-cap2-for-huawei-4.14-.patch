@@ -1,7 +1,7 @@
 From e9b27ea0bc16926c070e000e493000f5a1b2cd90 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Thu, 19 Nov 2026 21:28:22 +0300
-Subject: [PATCH 2/3] sepolicy: restore perf_event in cap2 for huawei 4.14
+Subject: [PATCH 2/2] sepolicy: restore perf_event in cap2 for huawei 4.14
  kernels
 
 huawei kirin 4.14 kernels backport CAP_PERF_EVENT (38) and list it as
