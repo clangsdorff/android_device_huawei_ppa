@@ -22,8 +22,21 @@ PRODUCT_BRAND := HUAWEI
 PRODUCT_MODEL := PPA-LX2
 PRODUCT_MANUFACTURER := HUAWEI
 
+PRODUCT_GMS_CLIENTID_BASE := android-samsung-ss
+
 PRODUCT_BUILD_PROP_OVERRIDES += \
     BuildDesc="PPAH-L22-user 10.1.1 HUAWEIPPAH-L22 176-CHN-L22 release-keys" \
     BuildFingerprint=HUAWEI/PPAH-L22/HWPPA-H:10/HUAWEIPPAH-L22/10.1.1.176C432:user/release-keys \
     DeviceName=HWPPA-H \
     DeviceProduct=PPAH-L22
+
+# google services are blocked for huawei, user and google apps see a galaxy a16 5g (sm-a166b)
+PRODUCT_SYSTEM_EXT_PROPERTIES += \
+    ro.spoof.enabled=true \
+    ro.spoof.manufacturer=samsung \
+    ro.spoof.brand=samsung \
+    ro.spoof.model=SM-A166B \
+    ro.spoof.device=a16x \
+    ro.spoof.product=a16xxx \
+    ro.spoof.fingerprint=samsung/a16xxx/a16x:17/CP2A.260605.016/A166BXXUAEZJ5:user/release-keys \
+    ro.spoof.release=17
