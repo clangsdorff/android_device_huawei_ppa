@@ -76,7 +76,7 @@ class SileadSensor {
     CaptureStatus captureWithFastAgc(uint8_t* fullOut5760, SileadGain* outUsedGain,
                                      const std::atomic<bool>& cancelFlag,
                                      const AgcEvaluator& evaluator = {},
-                                     bool tryDirectFull = false);
+                                     bool tryDirectFull = false, bool* outUsedAgc = nullptr);
 
     void setLastGoodGain(const SileadGain& gain);
     void resetLastGoodGain();
@@ -84,6 +84,8 @@ class SileadSensor {
 
   private:
     bool exitIntModeIfNeeded();
+    FrameIoStatus captureSensorFrame(uint32_t mode, const SileadGain& gain, uint8_t* buf,
+                                     uint32_t len);
     IrqWaitResult waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount, uint32_t timeoutMs,
                                  const std::atomic<bool>& cancelFlag, bool* presentAtArm,
                                  int64_t idleSilenceMs);
@@ -96,6 +98,7 @@ class SileadSensor {
     SileadDevice* mDevice;
     std::atomic<bool> mInIntMode{false};
     std::atomic<bool> mNeedsInit{true};
+    std::atomic<uint32_t> mLastWrittenV20{0};
     std::atomic<int64_t> mLastInitMs{0};
     std::atomic<int64_t> mLastDownIrqMs{0};
     mutable std::mutex mGainMutex;

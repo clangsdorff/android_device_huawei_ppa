@@ -74,6 +74,8 @@ class OperationRunner {
         int32_t coverage = -1;
         int32_t quality = -1;
         int32_t captures = 0;
+        bool usedAgc = false;
+        uint32_t lastV0c = 0;
     };
 
     enum class TouchGate {

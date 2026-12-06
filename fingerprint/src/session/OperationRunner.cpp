@@ -10,6 +10,7 @@
 #include <android-base/logging.h>
 #include <algorithm>
 #include <chrono>
+#include <ios>
 #include <random>
 
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
@@ -19,7 +20,7 @@ constexpr uint32_t kEnrollTimeoutMs = 120000;
 constexpr uint32_t kFingerUpWaitMs = 3000;
 constexpr int32_t kEnrollMaxBadFrames = 20;
 constexpr int32_t kAuthMaxAttemptsPerPress = 2;
-constexpr int32_t kAuthMaxCapturesPerPress = 2;
+constexpr int32_t kAuthMaxCapturesPerPress = 3;
 constexpr std::chrono::milliseconds kDetectRearmDelay{1000};
 constexpr int64_t kSensorReinitIntervalMs = 60000;
 // The sensor can stop raising down IRQs during one long armed wait; re-init it after
@@ -29,6 +30,7 @@ constexpr std::chrono::milliseconds kReinitRetryDelay{100};
 // A finger still resting on the key after a screen-off press is the same press.
 constexpr int64_t kScreenOffPressRestWindowMs = 3000;
 constexpr uint32_t kScreenOffPressUpWaitMs = 5000;
+constexpr int32_t kQualityTh = 20;
 constexpr int32_t kCoverageTh = 60;
 
 int64_t randomNonZero64() {
@@ -219,6 +221,7 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
             auto wakelock = mSensor->acquireWakelock();
             mCb->onAcquired(AcquiredInfo::START, 0);
 
+            mAlgo->resetAgcState();
             SileadGain usedGain;
             const CaptureStatus cap =
                     mSensor->captureWithFastAgc(imgBuf.data(), &usedGain, token.flag(), agc);
@@ -317,12 +320,17 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
             return res;
         }
 
-        // Start with a full frame at the last converged gain so short taps finish exposure
-        // before the finger lifts; AGC only runs when that frame is unusable.
+        // First capture tries a direct full frame at the last converged gain so short taps
+        // finish before finger lift; retries always run FineTune AGC for current skin/pressure.
+        const bool tryDirect = (attempt == 0);
+        mAlgo->resetAgcState();
         SileadGain usedGain;
-        const CaptureStatus cap = mSensor->captureWithFastAgc(imgBuf, &usedGain, token.flag(),
-                                                              agc, /*tryDirectFull=*/true);
+        bool usedAgc = false;
+        const CaptureStatus cap = mSensor->captureWithFastAgc(imgBuf, &usedGain, token.flag(), agc,
+                                                              tryDirect, &usedAgc);
         ++res.captures;
+        res.usedAgc = res.usedAgc || usedAgc;
+        res.lastV0c = usedGain.v0c;
         if (cap == CaptureStatus::Canceled || token.isCanceled()) {
             mAlgo->resetAgcState();
             res.outcome = PressOutcome::Canceled;
@@ -351,8 +359,8 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
             res.fingerGone = true;
             break;
         }
-        // The plate was covered, so this gain is a good start for the next capture.
-        if (ar.coverage >= kCoverageTh) {
+        // Only cache gain from a well-covered, sharp frame so partial/blurry taps do not drift it.
+        if (ar.coverage >= kCoverageTh && ar.quality >= kQualityTh) {
             mSensor->setLastGoodGain(usedGain);
         }
         if (isQualityIssue(ar.status)) {
@@ -496,7 +504,8 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
             LOG(INFO) << "press outcome=" << static_cast<int>(press.outcome)
                       << " fid=" << press.matchedFid << " cov=" << press.coverage
                       << " q=" << press.quality << " captures=" << press.captures
-                      << " present=" << presentAtArm
+                      << " agc=" << press.usedAgc << " v0c=0x" << std::hex << press.lastV0c
+                      << std::dec << " present=" << presentAtArm
                       << " ms=" << (LockoutTracker::bootTimeMs() - t0);
             if (press.outcome == PressOutcome::Canceled) {
                 mCb->onError(Error::CANCELED, 0);
@@ -603,6 +612,7 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
 
         {
             auto wakelock = mSensor->acquireWakelock();
+            mAlgo->resetAgcState();
             SileadGain usedGain;
             const CaptureStatus cap = mSensor->captureWithFastAgc(imgBuf.data(), &usedGain,
                                                                   token.flag(), agc, true);
@@ -611,11 +621,12 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
                 return std::nullopt;
             }
             if (cap == CaptureStatus::Ok) {
-                // Only coverage separates a real touch from an AGC-flattened empty plate.
-                const AuthResult ar = mAlgo->authenticateFrame(imgBuf.data());
-                LOG(INFO) << "detect cov=" << ar.coverage << " q=" << ar.quality
-                          << " status=" << static_cast<int>(ar.status);
-                if (ar.status != AlgoFrameStatus::NoFinger) {
+                int32_t cov = -1;
+                int32_t q = -1;
+                const AlgoFrameStatus status = mAlgo->probeFingerCoverage(imgBuf.data(), &cov, &q);
+                LOG(INFO) << "detect cov=" << cov << " q=" << q
+                          << " status=" << static_cast<int>(status);
+                if (status != AlgoFrameStatus::NoFinger && status != AlgoFrameStatus::Error) {
                     mCb->onAcquired(AcquiredInfo::START, 0);
                     mCb->onAcquired(AcquiredInfo::GOOD, 0);
                     mCb->onInteractionDetected();

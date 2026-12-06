@@ -51,22 +51,33 @@ constexpr sil_reg_pair kRegExitInt[] = {
 constexpr uint32_t kMaxPartialAgcSteps = 9;
 constexpr uint32_t kMaxFullAgcSteps = 5;
 constexpr uint32_t kMaxPartialNoFingerSteps = 3;
-constexpr uint32_t kFingerUpPollMs = 50;
+constexpr uint32_t kFingerUpPollMs = 25;
 // Slice length for idle down-int waits; the arm stays in place between slices.
 constexpr uint32_t kIdleWaitSliceMs = 5000;
 constexpr uint32_t kFingerUpLowSamples = 2;
+
+constexpr int32_t kDirectMinMean = 72;
+constexpr int32_t kDirectMaxMean = 184;
+constexpr int32_t kDirectMinContrast = 14;
+constexpr int32_t kDirectMinSpan = 60;
+constexpr int32_t kDirectMaxClipPct = 20;
+constexpr int32_t kFullRecaptureClipPct = 25;
 
 struct FrameStats {
     int32_t mean = 0;
     int32_t contrast = 0;
     uint8_t minVal = 255;
     uint8_t maxVal = 0;
+    int32_t darkPct = 0;
+    int32_t brightPct = 0;
 
     int32_t span() const { return static_cast<int32_t>(maxVal) - static_cast<int32_t>(minVal); }
 };
 
 bool isDirectFrameUsable(const FrameStats& s) {
-    return s.mean >= 50 && s.mean <= 205 && s.contrast >= 10 && s.span() >= 40;
+    return s.mean >= kDirectMinMean && s.mean <= kDirectMaxMean &&
+           s.contrast >= kDirectMinContrast && s.span() >= kDirectMinSpan &&
+           s.darkPct < kDirectMaxClipPct && s.brightPct < kDirectMaxClipPct;
 }
 
 bool isBlankAirFrame(const FrameStats& s) {
@@ -91,11 +102,18 @@ class ScopedIrqDisable {
 
 FrameStats computeFrameStats(const uint8_t* buf, uint32_t len) {
     uint64_t sum = 0;
+    uint32_t darkCount = 0;
+    uint32_t brightCount = 0;
     uint8_t minV = 255;
     uint8_t maxV = 0;
     for (uint32_t i = 0; i < len; ++i) {
         const uint8_t px = buf[i];
         sum += px;
+        if (px <= 8) {
+            ++darkCount;
+        } else if (px >= 247) {
+            ++brightCount;
+        }
         minV = std::min(minV, px);
         maxV = std::max(maxV, px);
     }
@@ -104,18 +122,23 @@ FrameStats computeFrameStats(const uint8_t* buf, uint32_t len) {
     for (uint32_t i = 0; i < len; ++i) {
         devSum += static_cast<uint64_t>(std::abs(static_cast<int32_t>(buf[i]) - mean));
     }
-    return FrameStats{mean, static_cast<int32_t>(devSum / len), minV, maxV};
+    return FrameStats{mean,
+                      static_cast<int32_t>(devSum / len),
+                      minV,
+                      maxV,
+                      static_cast<int32_t>((darkCount * 100u) / len),
+                      static_cast<int32_t>((brightCount * 100u) / len)};
 }
 
 uint32_t adjustV0cProportional(uint32_t v0c, int32_t mean) {
-    // Reg 0xff08000c packs hi=0x66 and lo=DC offset; higher lo lowers brightness.
+    // Reg 0xff08000c packs hi=0x66 and lo=DC offset (~14.6 gray levels per step at gain 0x44).
     constexpr int32_t kTargetMean = 128;
     const int32_t err = mean - kTargetMean;
-    int32_t delta = err / 10;
+    int32_t delta = err / 15;
     if (delta == 0 && std::abs(err) > 16) {
         delta = (err > 0) ? 1 : -1;
     }
-    delta = std::clamp(delta, -12, 12);
+    delta = std::clamp(delta, -6, 6);
 
     const int32_t hi = static_cast<int32_t>((v0c >> 8) & 0xffu);
     const int32_t lo = std::clamp(static_cast<int32_t>(v0c & 0xffu) + delta, 0x10, 0xe8);
@@ -150,6 +173,7 @@ bool SileadSensor::initSensor() {
         return false;
     }
     mInIntMode.store(false, std::memory_order_release);
+    mLastWrittenV20.store(0, std::memory_order_release);
     if (!mDevice->execRegs(kRegNormal, static_cast<uint32_t>(std::size(kRegNormal)),
                            SIL_EXEC_F_INVAL_PAGE)) {
         return false;
@@ -179,6 +203,7 @@ bool SileadSensor::enterNormalMode() {
     if (!mDevice || !mDevice->isOpen()) {
         return false;
     }
+    mLastWrittenV20.store(0, std::memory_order_release);
     if (!mDevice->execRegs(kRegNormal, static_cast<uint32_t>(std::size(kRegNormal)), 0)) {
         return false;
     }
@@ -200,6 +225,18 @@ bool SileadSensor::exitIntModeIfNeeded() {
     return true;
 }
 
+FrameIoStatus SileadSensor::captureSensorFrame(uint32_t mode, const SileadGain& gain, uint8_t* buf,
+                                               uint32_t len) {
+    // Skipping unchanged 0xff000020 avoids a page switch + register write per AGC step.
+    const bool needV20 =
+            (mLastWrittenV20.load(std::memory_order_acquire) != gain.v20) || (gain.v0c == 0);
+    const uint32_t flags = needV20 ? SIL_CAP_F_SET_GAIN : 0u;
+    const uint32_t v20 = needV20 ? gain.v20 : 0u;
+    const FrameIoStatus io = mDevice->captureFrame(mode, gain.v0c, v20, flags, buf, len);
+    mLastWrittenV20.store(io == FrameIoStatus::Ok ? gain.v20 : 0u, std::memory_order_release);
+    return io;
+}
+
 IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount,
                                            uint32_t timeoutMs, const std::atomic<bool>& cancelFlag,
                                            bool* presentAtArm, int64_t idleSilenceMs) {
@@ -213,6 +250,7 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
         return IrqWaitResult::Canceled;
     }
     mInIntMode.store(true, std::memory_order_release);
+    mLastWrittenV20.store(0, std::memory_order_release);
     if (!mDevice->execRegs(regs, regCount, 0)) {
         return IrqWaitResult::Error;
     }
@@ -298,6 +336,7 @@ IrqWaitResult SileadSensor::waitForFingerUp(uint32_t timeoutMs,
     const int64_t deadlineMs = bootNowMs() + timeoutMs;
     uint32_t lowStreak = 0;
     mInIntMode.store(true, std::memory_order_release);
+    mLastWrittenV20.store(0, std::memory_order_release);
     for (;;) {
         if (cancelFlag.load(std::memory_order_acquire)) {
             return IrqWaitResult::Canceled;
@@ -352,9 +391,9 @@ CaptureStatus SileadSensor::runPartialAgcPhase(SileadGain* gain,
         if (cancelFlag.load(std::memory_order_acquire)) {
             return CaptureStatus::Canceled;
         }
-        const FrameIoStatus io = mDevice->captureFrame(
-                SIL_CAP_MODE_PARTIAL, gain->v0c, gain->v20, SIL_CAP_F_SET_GAIN, partialBuf.data(),
-                static_cast<uint32_t>(partialBuf.size()));
+        const FrameIoStatus io =
+                captureSensorFrame(SIL_CAP_MODE_PARTIAL, *gain, partialBuf.data(),
+                                   static_cast<uint32_t>(partialBuf.size()));
         if (io != FrameIoStatus::Ok) {
             return mapIoError(io);
         }
@@ -410,8 +449,7 @@ CaptureStatus SileadSensor::runFullAgcPhase(uint8_t* fullOut5760, SileadGain* ga
         if (cancelFlag.load(std::memory_order_acquire)) {
             return CaptureStatus::Canceled;
         }
-        const FrameIoStatus io = mDevice->captureFrame(SIL_CAP_MODE_FULL, gain->v0c, gain->v20,
-                                                       SIL_CAP_F_SET_GAIN, fullOut5760, kFullLen);
+        const FrameIoStatus io = captureSensorFrame(SIL_CAP_MODE_FULL, *gain, fullOut5760, kFullLen);
         if (io != FrameIoStatus::Ok) {
             return mapIoError(io);
         }
@@ -432,6 +470,27 @@ CaptureStatus SileadSensor::runFullAgcPhase(uint8_t* fullOut5760, SileadGain* ga
             return CaptureStatus::NoFinger;
         }
         if (!outcome.needMore) {
+            // FineTune enforces output at large_count=1 even if it just shifted DC sharply
+            // on a clipped frame; take one clean shot at the converged gain.
+            const int32_t oldLo = static_cast<int32_t>(prev.v0c & 0xffu);
+            const int32_t newLo = static_cast<int32_t>(gain->v0c & 0xffu);
+            const bool gainShifted = (gain->v20 != prev.v20) || (std::abs(newLo - oldLo) >= 2);
+            const bool poorlyExposed =
+                    lastStats.mean < kDirectMinMean || lastStats.mean > kDirectMaxMean ||
+                    lastStats.darkPct >= kFullRecaptureClipPct ||
+                    lastStats.brightPct >= kFullRecaptureClipPct;
+            if (step == 0 && gainShifted && poorlyExposed &&
+                !cancelFlag.load(std::memory_order_acquire)) {
+                const FrameIoStatus retryIo =
+                        captureSensorFrame(SIL_CAP_MODE_FULL, *gain, fullOut5760, kFullLen);
+                if (retryIo != FrameIoStatus::Ok) {
+                    return mapIoError(retryIo);
+                }
+                lastStats = computeFrameStats(fullOut5760, kFullLen);
+                if (isBlankAirFrame(lastStats)) {
+                    return CaptureStatus::NoFinger;
+                }
+            }
             return CaptureStatus::Ok;
         }
         if (*gain == prev) {
@@ -448,7 +507,11 @@ CaptureStatus SileadSensor::runFullAgcPhase(uint8_t* fullOut5760, SileadGain* ga
 
 CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain* outUsedGain,
                                                const std::atomic<bool>& cancelFlag,
-                                               const AgcEvaluator& evaluator, bool tryDirectFull) {
+                                               const AgcEvaluator& evaluator, bool tryDirectFull,
+                                               bool* outUsedAgc) {
+    if (outUsedAgc) {
+        *outUsedAgc = false;
+    }
     if (!mDevice || !mDevice->isOpen() || !fullOut5760) {
         return CaptureStatus::SpiError;
     }
@@ -461,8 +524,7 @@ CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain*
 
     SileadGain gain = lastGoodGain();
     if (tryDirectFull) {
-        const FrameIoStatus io = mDevice->captureFrame(SIL_CAP_MODE_FULL, gain.v0c, gain.v20,
-                                                       SIL_CAP_F_SET_GAIN, fullOut5760, kFullLen);
+        const FrameIoStatus io = captureSensorFrame(SIL_CAP_MODE_FULL, gain, fullOut5760, kFullLen);
         if (io != FrameIoStatus::Ok) {
             return mapIoError(io);
         }
@@ -473,9 +535,14 @@ CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain*
             }
             return CaptureStatus::Ok;
         }
-        if (directStats.mean < 50) {
+        if (directStats.mean < kDirectMinMean ||
+            (directStats.mean > kDirectMaxMean && !isBlankAirFrame(directStats))) {
             gain.v0c = adjustV0cProportional(gain.v0c, directStats.mean);
         }
+    }
+
+    if (outUsedAgc) {
+        *outUsedAgc = true;
     }
 
     CaptureStatus st = runPartialAgcPhase(&gain, cancelFlag, evaluator);
