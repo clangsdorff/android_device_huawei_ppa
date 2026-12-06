@@ -8,6 +8,7 @@
 #include "hw/SileadSensor.h"
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -85,7 +86,8 @@ class AlgoImageBuffer {
 
 class SileadAlgo {
   public:
-    static constexpr uint32_t kTplStoreThreshold = 4;
+    static constexpr uint32_t kTplStoreThreshold = 1;
+    static constexpr size_t kCfg6157bSize = 0x51a;
 
     SileadAlgo();
     ~SileadAlgo();
@@ -108,6 +110,8 @@ class SileadAlgo {
     std::vector<int32_t> enrolledFids();
 
     AuthResult authenticateFrame(const uint8_t* frame5760);
+    AlgoFrameStatus probeFingerCoverage(const uint8_t* frame5760, int32_t* outCoverage,
+                                        int32_t* outQuality);
     EnrollStepResult enrollAddFrame(const uint8_t* frame5760);
     bool enrollFinish(int32_t fid, bool commit, std::vector<uint8_t>* outTemplate);
 
@@ -130,6 +134,7 @@ class SileadAlgo {
     std::unique_ptr<void, DlHandleDeleter> mLibHandle;
     std::unique_ptr<Sym> mSym;
     const void* mCfg6157b = nullptr;
+    std::vector<uint8_t> mCfgBuf;
     std::atomic<bool> mReady{false};
     bool mAlgoActive = false;
     bool mEnrollActive = false;
