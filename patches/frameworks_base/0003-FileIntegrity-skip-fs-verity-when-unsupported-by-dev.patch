@@ -1,7 +1,7 @@
-From 8cd69efd679358ec91ae2c22b81225a1a5724938 Mon Sep 17 00:00:00 2001
+From 7e0fa63a8e02d9fe07462040366548bc5d68bb6c Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 21:50:00 +0300
-Subject: [PATCH 3/8] FileIntegrity: skip fs-verity when unsupported by device
+Subject: [PATCH 3/7] FileIntegrity: skip fs-verity when unsupported by device
 
 AccessPersistence, ResilientAtomicFile, and RolesPersistenceImpl call
 FileIntegrity.setUpFsVerity unconditionally even on devices shipping
@@ -16,7 +16,7 @@ ioctl cleanly.
  1 file changed, 3 insertions(+)
 
 diff --git a/services/core/java/com/android/server/security/FileIntegrity.java b/services/core/java/com/android/server/security/FileIntegrity.java
-index b8f187e0ee3a..587a6671c3fb 100644
+index b8f187e0..587a6671 100644
 --- a/services/core/java/com/android/server/security/FileIntegrity.java
 +++ b/services/core/java/com/android/server/security/FileIntegrity.java
 @@ -63,6 +63,9 @@ public final class FileIntegrity {
@@ -30,5 +30,5 @@ index b8f187e0ee3a..587a6671c3fb 100644
      }
  }
 -- 
-2.43.0
+2.56.0
 

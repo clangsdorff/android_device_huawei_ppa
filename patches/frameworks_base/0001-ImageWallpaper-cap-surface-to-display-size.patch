@@ -1,7 +1,7 @@
-From c4fa3dbf7edae6fad091dcd8d7e9849bd0f18fd4 Mon Sep 17 00:00:00 2001
+From 9d5d253a12ad459bab7404cc66cb4bebc6d32885 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:35:00 +0300
-Subject: [PATCH 1/8] ImageWallpaper: cap surface to display size
+Subject: [PATCH 1/7] ImageWallpaper: cap surface to display size
 
 the surface was sized to the wallpaper bitmap, so a bitmap larger than
 the display reached hwcomposer as a downscaled layer. kirin 710a hwc
@@ -13,10 +13,10 @@ instead so the bitmap is scaled once in systemui and presented 1:1.
  1 file changed, 13 insertions(+), 2 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
-index 1b49a979e887..2df7ebf6cab4 100644
+index 95f08669..38b83851 100644
 --- a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
 +++ b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
-@@ -39,6 +39,7 @@ import android.service.wallpaper.WallpaperService;
+@@ -38,6 +38,7 @@ import android.service.wallpaper.WallpaperService;
  import android.util.Log;
  import android.view.Surface;
  import android.view.SurfaceHolder;
@@ -24,7 +24,7 @@ index 1b49a979e887..2df7ebf6cab4 100644
  
  import androidx.annotation.NonNull;
  
-@@ -196,8 +197,18 @@ public class ImageWallpaper extends WallpaperService {
+@@ -192,8 +193,18 @@ public class ImageWallpaper extends WallpaperService {
              mSurfaceHolder = surfaceHolder;
              Rect dimensions = mWallpaperManager.peekBitmapDimensionsAsUser(getSourceFlag(), true,
                      mUserTracker.getUserId());
@@ -46,5 +46,5 @@ index 1b49a979e887..2df7ebf6cab4 100644
  
              getDisplayContext().getSystemService(DisplayManager.class)
 -- 
-2.43.0
+2.56.0
 

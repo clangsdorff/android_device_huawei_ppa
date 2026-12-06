@@ -1,7 +1,7 @@
-From 3340207916f6512ddd22aa860844c08e88fa0ea8 Mon Sep 17 00:00:00 2001
+From 5bf2db53650197bccae5294499f652edbe7704aa Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 18:22:09 +0000
-Subject: [PATCH 5/8] WiredAccessoryManager: skip DP audio conns without
+Subject: [PATCH 5/7] WiredAccessoryManager: skip DP audio conns without
  msm-ext-disp
 
 Non-qcom kernels have no soc:qcom,msm-ext-disp extcon device, yet every
@@ -12,10 +12,10 @@ Return before the DP loop when the platform device is absent.
  1 file changed, 4 insertions(+)
 
 diff --git a/services/core/java/com/android/server/WiredAccessoryManager.java b/services/core/java/com/android/server/WiredAccessoryManager.java
-index 0bfbf2cbb63e..0bfbee3f65d7 100644
+index 6a808b81..ee625928 100644
 --- a/services/core/java/com/android/server/WiredAccessoryManager.java
 +++ b/services/core/java/com/android/server/WiredAccessoryManager.java
-@@ -538,6 +538,10 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
+@@ -532,6 +532,10 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
                  }
              }
  
@@ -27,5 +27,5 @@ index 0bfbf2cbb63e..0bfbee3f65d7 100644
                  // Monitor DisplayPort
                  if (LOG) {
 -- 
-2.43.0
+2.56.0
 

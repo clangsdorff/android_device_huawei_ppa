@@ -1,7 +1,7 @@
-From e6eaf0ed26411d14af0736fce4a830fca47090e8 Mon Sep 17 00:00:00 2001
+From 8ebf22649264cef5cb9e1340abd3555938889db8 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 16:39:46 +0000
-Subject: [PATCH 4/8] SenseProvider: rebind when the sense service binding dies
+Subject: [PATCH 4/7] SenseProvider: rebind when the sense service binding dies
 
 updating or killing the face unlock app while system_server rebinds
 leaves a dead connection. onBindingDied was not handled, so mIsBinding
@@ -15,10 +15,10 @@ binding flag and reschedule like a disconnect.
  1 file changed, 29 insertions(+)
 
 diff --git a/services/core/java/com/android/server/biometrics/sensors/face/sense/SenseProvider.java b/services/core/java/com/android/server/biometrics/sensors/face/sense/SenseProvider.java
-index 77a3e75edb6d..5ac421edfbaa 100644
+index 165b2874..16147b26 100644
 --- a/services/core/java/com/android/server/biometrics/sensors/face/sense/SenseProvider.java
 +++ b/services/core/java/com/android/server/biometrics/sensors/face/sense/SenseProvider.java
-@@ -1057,6 +1057,35 @@ public class SenseProvider implements ServiceProvider {
+@@ -1055,6 +1055,35 @@ public class SenseProvider implements ServiceProvider {
              mContext.unbindService(this);
          }
  
@@ -55,5 +55,5 @@ index 77a3e75edb6d..5ac421edfbaa 100644
              BaseClientMonitor client = mScheduler.getCurrentClient();
              if (client != null && (client instanceof ErrorConsumer)) {
 -- 
-2.43.0
+2.56.0
 
