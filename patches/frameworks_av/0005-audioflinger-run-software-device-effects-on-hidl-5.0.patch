@@ -1,0 +1,46 @@
+From c65297c6e1ea4ac9da03d06c3190b7f80c704e0b Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 21:20:42 +0300
+Subject: [PATCH 5/5] audioflinger: run software device effects on hidl 5.0
+
+device effects are refused below audio hal 6.0, but only hw accelerated
+ones need the hal api, software ones run on the mixer thread. the mixer
+also never marks the effect buffer valid for AUDIO_SESSION_DEVICE, so
+the processed audio is dropped. limit the version check to hw effects
+and account for the device chain.
+---
+ services/audioflinger/DeviceEffectManager.cpp | 3 ++-
+ services/audioflinger/Threads.cpp             | 3 ++-
+ 2 files changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/services/audioflinger/DeviceEffectManager.cpp b/services/audioflinger/DeviceEffectManager.cpp
+index 42c6401..52c3b97 100644
+--- a/services/audioflinger/DeviceEffectManager.cpp
++++ b/services/audioflinger/DeviceEffectManager.cpp
+@@ -184,7 +184,8 @@ status_t DeviceEffectManager::checkEffectCompatibility(
+     // long as the type, major and minor sequence doesn't change in the definition.
+     if (((desc->flags & EFFECT_FLAG_TYPE_MASK) != EFFECT_FLAG_TYPE_PRE_PROC
+             && (desc->flags & EFFECT_FLAG_TYPE_MASK) != EFFECT_FLAG_TYPE_POST_PROC)
+-            || halVersion < sMinDeviceEffectHalVersion) {
++            || ((desc->flags & EFFECT_FLAG_HW_ACC_TUNNEL) != 0
++                    && halVersion < sMinDeviceEffectHalVersion)) {
+         ALOGW("%s() non pre/post processing device effect %s or incompatible API version %s",
+                 __func__, desc->name, halVersion.toString().c_str());
+         return BAD_VALUE;
+diff --git a/services/audioflinger/Threads.cpp b/services/audioflinger/Threads.cpp
+index 43c634e..fff64f9 100644
+--- a/services/audioflinger/Threads.cpp
++++ b/services/audioflinger/Threads.cpp
+@@ -6458,7 +6458,8 @@ PlaybackThread::mixer_state MixerThread::prepareTracks_l(
+     removeTracks_l(*tracksToRemove);
+ 
+     if (getEffectChain_l(AUDIO_SESSION_OUTPUT_MIX) != 0 ||
+-            getEffectChain_l(AUDIO_SESSION_OUTPUT_STAGE) != 0) {
++            getEffectChain_l(AUDIO_SESSION_OUTPUT_STAGE) != 0 ||
++            getEffectChain_l(AUDIO_SESSION_DEVICE) != 0) {
+         mEffectBufferValid = true;
+     }
+ 
+-- 
+2.56.0
+

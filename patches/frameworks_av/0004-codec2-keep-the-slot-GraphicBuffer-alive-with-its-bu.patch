@@ -1,7 +1,7 @@
 From cdcb70d8ac89b71f6fde04ee8688eca254977667 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 18:27:09 +0000
-Subject: [PATCH 4/4] codec2: keep the slot GraphicBuffer alive with its
+Subject: [PATCH 4/5] codec2: keep the slot GraphicBuffer alive with its
  bufferqueue block
 
 The kirin710 gralloc keeps the cpu mapping in the handle ints and skips

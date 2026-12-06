@@ -1,7 +1,7 @@
 From 67b9d2704d13ffe6d6252fc94e6a57e4d2b09580 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 18:09:38 +0000
-Subject: [PATCH 3/4] camera: cap hidl request metadata vndk version by hal
+Subject: [PATCH 3/5] camera: cap hidl request metadata vndk version by hal
  interface
 
 the kirin 710a camera hal links a static android 10 libcamera_metadata
