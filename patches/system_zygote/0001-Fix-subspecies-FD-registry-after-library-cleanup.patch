@@ -1,0 +1,113 @@
+From 166764c54adc90f0f375da0e8a692042b28604b6 Mon Sep 17 00:00:00 2001
+From: JeongHyeon Lee <jhs2.lee@samsung.com>
+Date: Thu, 29 Oct 2026 10:39:37 +0900
+Subject: [PATCH] Fix subspecies FD registry after library cleanup
+
+Library-owned descriptors can be closed by sync_fd_state() while their
+ignored entries remain in the registry. When logd is stopped, logging
+can also leave an unconnected socket or reuse a descriptor for pmsg.
+Subspecies initialization can then fail during registration or audit,
+leaving app launches waiting for a native zygote connection.
+
+Invalidate ignored entries that were open before library cleanup and
+are EBADF afterward. Synchronize retained registries after subspecies
+actions, and retry registration or audit once after cleanup on failure.
+Roll back entries appended by a failed registration before retrying.
+Keep the existing cleanup path for application children and teardown.
+
+Test: Build passed in the Samsung Android 17 build system.
+Test: Stop-logd launch hang resolved on a Samsung Android 17 device
+      with this patch and original liblog.
+Test: git diff --check; Rust syntax parse.
+Test: AOSP zygote_next module build passed
+      (aosp_cf_x86_64_only_phone-userdebug).
+Test: atest --host -t zygote_next_unit_tests
+      zygote_next_integration_test_fd_no_panic
+      (7 unit tests and 1 integration test passed).
+
+Change-Id: I3d5c1a038a6aa6285a44e0afb463b6727a56e137
+Signed-off-by: JeongHyeon Lee <jhs2.lee@samsung.com>
+---
+ zygote/src/file_descriptors.rs | 50 ++++++++++++++++++++++++++++++++--
+ 1 file changed, 48 insertions(+), 2 deletions(-)
+
+diff --git a/zygote/src/file_descriptors.rs b/zygote/src/file_descriptors.rs
+index a638c20..1334637 100644
+--- a/zygote/src/file_descriptors.rs
++++ b/zygote/src/file_descriptors.rs
+@@ -834,9 +834,15 @@ impl FileDescriptorRegistry {
+     ///   * There are files descriptors in the registry that are no longer open
+     ///   * A file descriptor's saved state is not equal to the current state
+     #[tracing::instrument(level = "trace", skip_all)]
+-    pub fn audit(&self) -> AuditResult<()> {
++    pub fn audit(&mut self) -> AuditResult<()> {
+         debug_assert_single_threaded();
++        self.audit_once().or_else(|_| {
++            self.sync_fd_state_and_registry();
++            self.audit_once()
++        })
++    }
+ 
++    fn audit_once(&self) -> AuditResult<()> {
+         for item in
+             self.data.iter().filter(|entry| !entry.closed()).zip_longest(ProcFdIterator::new()?)
+         {
+@@ -909,10 +915,36 @@ impl FileDescriptorRegistry {
+             entry.execute(dev_null_fd, fork_type)?;
+         }
+ 
+-        self.species.sync_fd_state();
++        match fork_type {
++            ForkType::Subspecies => self.sync_fd_state_and_registry(),
++            ForkType::Application => self.species.sync_fd_state(),
++        }
+         Ok(())
+     }
+ 
++    // Close library-owned FDs before inspecting the process FD table.
++    // Do not log between cleanup and registry invalidation.
++    fn sync_fd_state_and_registry(&mut self) {
++        let open_ignored_fds: ArrayVec<RawFd, REGISTRY_SIZE> = self
++            .data
++            .iter()
++            .filter(|entry| {
++                entry.action == Action::Ignore && sys::fcntl_getfd(entry.fd).is_ok()
++            })
++            .map(|entry| entry.fd)
++            .collect();
++
++        self.species.sync_fd_state();
++
++        self.data.retain(|entry| {
++            !open_ignored_fds.contains(&entry.fd)
++                || !matches!(
++                    sys::fcntl_getfd(entry.fd),
++                    Err(sys::Error::Libc(errno)) if errno.is(libc::EBADF)
++                )
++        });
++    }
++
+     /// Queries the Zygote and species allowed files lists.
+     fn file_is_allowed(&self, path: &CStr) -> FdRegistryResult<bool> {
+         let path_str = path.to_str().map_err(FdRegistryError::Utf8)?;
+@@ -1001,6 +1033,20 @@ impl FileDescriptorRegistry {
+     #[tracing::instrument(level = "trace", skip_all)]
+     pub fn register_new(&mut self) -> FdRegistryResult<()> {
+         debug_assert_single_threaded();
++        let initial_len = self.data.len();
++        match self.register_new_once() {
++            Ok(()) => Ok(()),
++            Err(_) => {
++                // A failed scan may have appended entries without sorting them.
++                // Restore the original sorted prefix before cleanup and retry.
++                self.data.truncate(initial_len);
++                self.sync_fd_state_and_registry();
++                self.register_new_once()
++            }
++        }
++    }
++
++    fn register_new_once(&mut self) -> FdRegistryResult<()> {
+         assert!(self.data.is_sorted_by_key(|entry| entry.fd));
+ 
+         let mut registry_index: usize = 0;
