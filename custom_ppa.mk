@@ -24,19 +24,40 @@ PRODUCT_MANUFACTURER := HUAWEI
 
 PRODUCT_GMS_CLIENTID_BASE := android-samsung-ss
 
+PRODUCT_SYSTEM_BRAND := samsung
+PRODUCT_SYSTEM_DEVICE := a16
+PRODUCT_SYSTEM_MANUFACTURER := samsung
+PRODUCT_SYSTEM_MODEL := SM-A165F
+PRODUCT_SYSTEM_NAME := a16nsxx
+
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    BuildDesc="PPAH-L22-user 10.1.1 HUAWEIPPAH-L22 176-CHN-L22 release-keys" \
-    BuildFingerprint=HUAWEI/PPAH-L22/HWPPA-H:10/HUAWEIPPAH-L22/10.1.1.176C432:user/release-keys \
+    BuildDesc="a16nsxx-user 17 CP2A.260605.016 A165FXXUBEZJ7 release-keys" \
+    BuildFingerprint=samsung/a16nsxx/a16:17/CP2A.260605.016/A165FXXUBEZJ7:user/release-keys \
+    BuildSystemFingerprint=samsung/a16nsxx/a16:17/CP2A.260605.016/A165FXXUBEZJ7:user/release-keys \
     DeviceName=HWPPA-H \
     DeviceProduct=PPAH-L22
 
-# google services are blocked for huawei, user and google apps see a galaxy a16 5g (sm-a166b)
-PRODUCT_SYSTEM_EXT_PROPERTIES += \
-    ro.spoof.enabled=true \
-    ro.spoof.manufacturer=samsung \
-    ro.spoof.brand=samsung \
-    ro.spoof.model=SM-A166B \
-    ro.spoof.device=a16x \
-    ro.spoof.product=a16xxx \
-    ro.spoof.fingerprint=samsung/a16xxx/a16x:17/CP2A.260605.016/A166BXXUAEZJ5:user/release-keys \
-    ro.spoof.release=17
+# PRODUCT_SHIPPING_API_LEVEL < 30 without BOARD_USES_PRODUCTIMAGE skips common
+# product props in gen_build_prop.py, so setting them here overrides system/system_ext
+# at early init while keeping vendor and odm as huawei
+PRODUCT_PRODUCT_PROPERTIES += \
+    ro.product.property_source_order=product,system,system_ext,odm,vendor \
+    ro.product.product.brand=samsung \
+    ro.product.product.device=a16 \
+    ro.product.product.manufacturer=samsung \
+    ro.product.product.model=SM-A165F \
+    ro.product.product.name=a16nsxx \
+    ro.product.build.fingerprint=samsung/a16nsxx/a16:17/CP2A.260605.016/A165FXXUBEZJ7:user/release-keys \
+    ro.product.system.device=a16 \
+    ro.product.system.name=a16nsxx \
+    ro.product.system_ext.brand=samsung \
+    ro.product.system_ext.device=a16 \
+    ro.product.system_ext.manufacturer=samsung \
+    ro.product.system_ext.model=SM-A165F \
+    ro.product.system_ext.name=a16nsxx
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.build.fingerprint=HUAWEI/PPAH-L22/HWPPA-H:10/HUAWEIPPAH-L22/10.1.1.176C432:user/release-keys
+
+PRODUCT_ODM_PROPERTIES += \
+    ro.odm.build.fingerprint=HUAWEI/PPAH-L22/HWPPA-H:10/HUAWEIPPAH-L22/10.1.1.176C432:user/release-keys
