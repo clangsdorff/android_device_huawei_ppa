@@ -1,0 +1,2 @@
+# libcore asks for SO_LINGER when the usap session socket is finalized
+dontaudit appdomain zygote:unix_stream_socket getopt;
