@@ -1,7 +1,8 @@
-From c6f5e593066af90b39bf80afc8130b7ddac724d3 Mon Sep 17 00:00:00 2001
+From 2fcf11d7fd1e680fac6ebdd6b00286d202d2c698 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 16:39:46 +0000
-Subject: [PATCH] FaceUnlock: start match timeouts from the first camera frame
+Subject: [PATCH] ParanoidSense: start match timeouts from the first camera
+ frame
 
 the front camera takes about a second to stream on slow devices, and
 the no-face timeout was armed when the camera was opened, so most of
@@ -56,5 +57,5 @@ index 35d5266..1480910 100644
          private var mFaceUnlockThread: HandlerThread? = null
      }
 -- 
-2.43.0
+2.56.0
 
