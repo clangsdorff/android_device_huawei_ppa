@@ -1,7 +1,7 @@
-From 81924ec92403dec83372c0242ea0309864d584f0 Mon Sep 17 00:00:00 2001
+From c2fbf117f97dc8f68946bb79f75ac6f046b9c1e4 Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Sat, 28 Nov 2026 13:56:38 +0000
-Subject: [PATCH 6/6] Stall GpuWork on kernels without gpu_work_period
+Subject: [PATCH 5/5] Stall GpuWork on kernels without gpu_work_period
  tracepoint
 
 On devices like the TCL 40SE (MT6765), the kernel does not expose the

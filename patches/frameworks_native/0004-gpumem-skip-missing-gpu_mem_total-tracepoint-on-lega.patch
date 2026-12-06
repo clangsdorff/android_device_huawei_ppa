@@ -1,7 +1,7 @@
-From 62259f4c673e2e58a40b8807d9992401a9fd8b8f Mon Sep 17 00:00:00 2001
+From 2314e6de0678efdc3f798b0fa91dda79c72c303c Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Mon, 23 Nov 2026 19:54:43 +0300
-Subject: [PATCH 5/6] gpumem: skip missing gpu_mem_total tracepoint on legacy
+Subject: [PATCH 4/5] gpumem: skip missing gpu_mem_total tracepoint on legacy
  kernels
 
 kernels with ebpf support that lack the gpu_mem/gpu_mem_total

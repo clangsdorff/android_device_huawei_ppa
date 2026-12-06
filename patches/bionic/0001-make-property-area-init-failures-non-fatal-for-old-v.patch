@@ -1,8 +1,7 @@
-From 0d757e2e8ae40b4339a49e6d0fbfff9dddab3873 Mon Sep 17 00:00:00 2001
+From 10d6e7d9d62941b207cf9e9b086c97363394298d Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Wed, 25 Mar 2026 21:50:04 +0000
-Subject: [PATCH 2/2] make property area init failures non-fatal for old
- vendors
+Subject: [PATCH] make property area init failures non-fatal for old vendors
 
 on old vendor kernels (e.g. 4.14 with VNDK 30) fsetxattr on tmpfs
 fails with ENOTSUP for property area files because the SELinux
