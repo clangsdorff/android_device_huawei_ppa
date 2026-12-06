@@ -16,7 +16,9 @@
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 namespace {
 
-constexpr uint32_t kEnrollTimeoutMs = 120000;
+constexpr int64_t kEnrollTimeoutMs = 120000;
+// The user is actively touching during enroll, so a short silence already means a stuck sensor.
+constexpr uint32_t kEnrollSilenceReinitMs = 4000;
 constexpr uint32_t kFingerUpWaitMs = 3000;
 constexpr int32_t kEnrollMaxBadFrames = 20;
 constexpr int32_t kAuthMaxAttemptsPerPress = 2;
@@ -161,6 +163,19 @@ void OperationRunner::revokeChallenge(int64_t challenge) {
     mCb->onChallengeRevoked(challenge);
 }
 
+IrqWaitResult OperationRunner::waitForEnrollTouch(CancellationToken& token) {
+    const int64_t deadlineMs = LockoutTracker::bootTimeMs() + kEnrollTimeoutMs;
+    for (;;) {
+        const IrqWaitResult w = mSensor->waitForFingerDown(kEnrollSilenceReinitMs, token.flag());
+        if (w != IrqWaitResult::Timeout || LockoutTracker::bootTimeMs() >= deadlineMs) {
+            return w;
+        }
+        if (!reinitSilentSensor(kEnrollSilenceReinitMs, token)) {
+            return token.isCanceled() ? IrqWaitResult::Canceled : IrqWaitResult::Error;
+        }
+    }
+}
+
 void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, CancellationToken& token) {
     if (token.isCanceled()) {
         mCb->onError(Error::CANCELED, 0);
@@ -197,6 +212,7 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
 
     const AgcEvaluator agc = makeAgcEvaluator();
     int32_t badCount = 0;
+    int32_t consecutivePhantom = 0;
     Error failError = Error::UNABLE_TO_PROCESS;
     bool completed = false;
 
@@ -206,7 +222,7 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
             break;
         }
 
-        const IrqWaitResult w = mSensor->waitForFingerDown(kEnrollTimeoutMs, token.flag());
+        const IrqWaitResult w = waitForEnrollTouch(token);
         if (w == IrqWaitResult::Canceled || token.isCanceled()) {
             failError = Error::CANCELED;
             break;
@@ -237,6 +253,12 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
                 if (cap == CaptureStatus::Timeout || cap == CaptureStatus::SpiError) {
                     LOG(WARNING) << "enroll capture failed: status=" << static_cast<int>(cap);
                     mSensor->initSensor();
+                }
+                if (cap == CaptureStatus::NoFinger &&
+                    mSensor->initializedWithin(kPostReinitPhantomWindowMs)) {
+                    wakelock.release();
+                    backoffAfterPhantom(++consecutivePhantom, token);
+                    continue;
                 }
                 mCb->onAcquired(cap == CaptureStatus::NoFinger ? AcquiredInfo::LIFT_TOO_SOON
                                                                : AcquiredInfo::INSUFFICIENT,
@@ -273,6 +295,7 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
             }
 
             badCount = 0;
+            consecutivePhantom = 0;
             mSensor->setLastGoodGain(usedGain);
             mCb->onAcquired(AcquiredInfo::GOOD, 0);
 
