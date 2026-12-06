@@ -141,6 +141,28 @@ def libril_hidl_instances(ctx, file, file_path, *args, **kwargs):
         f.write(data)
 
 
+def omx_vdec_buffer_usage(ctx, file, file_path, *args, **kwargs):
+    # OMX.hisi.video.decoder lacks Dynamic ANW Buffer mode so ACodec stays in
+    # kPortModePresetANWBuffer and rejects setOutputSurface() from TextureView
+    # to SurfaceView unless initial buffers already carry HW_COMPOSER | HW_TEXTURE (0x900).
+    patches = (
+        ('4ff00050e86041f60c30215c4ff01050002908bf4ff00050e860',
+         '41f60c30215c4ff01050002908bf4ff0005040f4106000bfe860'),
+        ('a80e00b9e96a69383f0100710980a4520801891aa80e00b9',
+         'e96a69383f0100710980a4520801891a08012411a80e00b9'),
+    )
+    with open(file_path, 'r+b') as f:
+        data = f.read()
+        for old_hex, new_hex in patches:
+            old = bytes.fromhex(old_hex)
+            if data.count(old) == 1:
+                data = data.replace(old, bytes.fromhex(new_hex), 1)
+                f.seek(0)
+                f.write(data)
+                return
+        raise ValueError(f'{file_path}: unexpected getAndroidNativeBufferUsage code')
+
+
 blob_fixups: blob_fixups_user_type = {
     'odm/lib64/hwcam/hwcam.kirin710.m.PPA.so': blob_fixup()
         .add_needed('libshim_hwcam_looper.so')
@@ -407,7 +429,8 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib/libOMX.hisi.video.decoder.so',
         'vendor/lib64/libOMX.hisi.video.decoder.so',
     ): blob_fixup()
-        .replace_needed('libui.so', 'libui-v29.so'),
+        .replace_needed('libui.so', 'libui-v29.so')
+        .call(omx_vdec_buffer_usage),
     (
         'vendor/lib/libbinder-v29.so',
         'vendor/lib64/libbinder-v29.so',
