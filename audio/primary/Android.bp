@@ -18,7 +18,9 @@ cc_library_shared {
         "-Wextra",
         "-Werror",
         "-fvisibility=hidden",
+        "-DSKIP_SPEAKER_LAYOUT_CHANNEL_MASK_FIELD",
     ],
     header_libs: ["libhardware_headers"],
     shared_libs: ["liblog"],
+    required: ["audio.primary.hisi"],
 }

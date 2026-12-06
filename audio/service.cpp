@@ -51,12 +51,12 @@ int main() {
 
     LOG_ALWAYS_FATAL_IF(
             registerPassthroughServiceImplementation(
-                    "android.hardware.audio@5.0::IDevicesFactory") != OK,
-            "Could not register audio core API 5.0");
+                    "android.hardware.audio@6.0::IDevicesFactory") != OK,
+            "Could not register audio core API 6.0");
     LOG_ALWAYS_FATAL_IF(
             registerPassthroughServiceImplementation(
-                    "android.hardware.audio.effect@5.0::IEffectsFactory") != OK,
-            "Could not register audio effect API 5.0");
+                    "android.hardware.audio.effect@6.0::IEffectsFactory") != OK,
+            "Could not register audio effect API 6.0");
 
     if (property_get_bool("ro.odm.soundtrigger.disable", false)) {
         ALOGW("The project does not support soundtrigger and regists none");

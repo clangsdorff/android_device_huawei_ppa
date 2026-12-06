@@ -28,6 +28,9 @@ TARGET_NO_RADIOIMAGE := true
 # Bluetooth
 BOARD_HAVE_BLUETOOTH := true
 
+# Audio (stock hal uses the android 10 audio_port_config layout)
+$(call soong_config_set_bool,android_hardware_audio,skip_speaker_layout_channel_mask_field,true)
+
 # Display / Graphics
 TARGET_SCREEN_DENSITY := 420
 TARGET_USES_VULKAN := false
