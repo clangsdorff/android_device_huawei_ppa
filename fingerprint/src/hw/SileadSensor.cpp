@@ -61,7 +61,6 @@ constexpr int32_t kDirectMaxMean = 184;
 constexpr int32_t kDirectMinContrast = 14;
 constexpr int32_t kDirectMinSpan = 60;
 constexpr int32_t kDirectMaxClipPct = 20;
-constexpr int32_t kFullRecaptureClipPct = 25;
 
 struct FrameStats {
     int32_t mean = 0;
@@ -173,7 +172,6 @@ bool SileadSensor::initSensor() {
         return false;
     }
     mInIntMode.store(false, std::memory_order_release);
-    mLastWrittenV20.store(0, std::memory_order_release);
     if (!mDevice->execRegs(kRegNormal, static_cast<uint32_t>(std::size(kRegNormal)),
                            SIL_EXEC_F_INVAL_PAGE)) {
         return false;
@@ -203,7 +201,6 @@ bool SileadSensor::enterNormalMode() {
     if (!mDevice || !mDevice->isOpen()) {
         return false;
     }
-    mLastWrittenV20.store(0, std::memory_order_release);
     if (!mDevice->execRegs(kRegNormal, static_cast<uint32_t>(std::size(kRegNormal)), 0)) {
         return false;
     }
@@ -227,13 +224,17 @@ bool SileadSensor::exitIntModeIfNeeded() {
 
 FrameIoStatus SileadSensor::captureSensorFrame(uint32_t mode, const SileadGain& gain, uint8_t* buf,
                                                uint32_t len) {
-    // Skipping unchanged 0xff000020 avoids a page switch + register write per AGC step.
-    const bool needV20 =
-            (mLastWrittenV20.load(std::memory_order_acquire) != gain.v20) || (gain.v0c == 0);
-    const uint32_t flags = needV20 ? SIL_CAP_F_SET_GAIN : 0u;
-    const uint32_t v20 = needV20 ? gain.v20 : 0u;
-    const FrameIoStatus io = mDevice->captureFrame(mode, gain.v0c, v20, flags, buf, len);
-    mLastWrittenV20.store(io == FrameIoStatus::Ok ? gain.v20 : 0u, std::memory_order_release);
+    // Always write 0xff000020 + 0xff08000c before trigger; skipping v20 stalls 0xbf ready.
+    FrameIoStatus io = mDevice->captureFrame(mode, gain.v0c, gain.v20, SIL_CAP_F_SET_GAIN, buf, len);
+    if (io == FrameIoStatus::Timeout) {
+        LOG(WARNING) << "capture timeout (mode=" << mode << " v0c=0x" << std::hex << gain.v0c
+                     << std::dec << "), retrying with forced mode";
+        io = mDevice->captureFrame(mode, gain.v0c, gain.v20,
+                                   SIL_CAP_F_SET_GAIN | SIL_CAP_F_FORCE_MODE, buf, len);
+        if (io == FrameIoStatus::Timeout) {
+            markNeedsInit();
+        }
+    }
     return io;
 }
 
@@ -250,7 +251,6 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
         return IrqWaitResult::Canceled;
     }
     mInIntMode.store(true, std::memory_order_release);
-    mLastWrittenV20.store(0, std::memory_order_release);
     if (!mDevice->execRegs(regs, regCount, 0)) {
         return IrqWaitResult::Error;
     }
@@ -336,7 +336,6 @@ IrqWaitResult SileadSensor::waitForFingerUp(uint32_t timeoutMs,
     const int64_t deadlineMs = bootNowMs() + timeoutMs;
     uint32_t lowStreak = 0;
     mInIntMode.store(true, std::memory_order_release);
-    mLastWrittenV20.store(0, std::memory_order_release);
     for (;;) {
         if (cancelFlag.load(std::memory_order_acquire)) {
             return IrqWaitResult::Canceled;
@@ -470,27 +469,6 @@ CaptureStatus SileadSensor::runFullAgcPhase(uint8_t* fullOut5760, SileadGain* ga
             return CaptureStatus::NoFinger;
         }
         if (!outcome.needMore) {
-            // FineTune enforces output at large_count=1 even if it just shifted DC sharply
-            // on a clipped frame; take one clean shot at the converged gain.
-            const int32_t oldLo = static_cast<int32_t>(prev.v0c & 0xffu);
-            const int32_t newLo = static_cast<int32_t>(gain->v0c & 0xffu);
-            const bool gainShifted = (gain->v20 != prev.v20) || (std::abs(newLo - oldLo) >= 2);
-            const bool poorlyExposed =
-                    lastStats.mean < kDirectMinMean || lastStats.mean > kDirectMaxMean ||
-                    lastStats.darkPct >= kFullRecaptureClipPct ||
-                    lastStats.brightPct >= kFullRecaptureClipPct;
-            if (step == 0 && gainShifted && poorlyExposed &&
-                !cancelFlag.load(std::memory_order_acquire)) {
-                const FrameIoStatus retryIo =
-                        captureSensorFrame(SIL_CAP_MODE_FULL, *gain, fullOut5760, kFullLen);
-                if (retryIo != FrameIoStatus::Ok) {
-                    return mapIoError(retryIo);
-                }
-                lastStats = computeFrameStats(fullOut5760, kFullLen);
-                if (isBlankAirFrame(lastStats)) {
-                    return CaptureStatus::NoFinger;
-                }
-            }
             return CaptureStatus::Ok;
         }
         if (*gain == prev) {

@@ -33,11 +33,8 @@ constexpr int32_t kErrTemplateFull = -1033;
 
 constexpr size_t kCfgIdentifyFarOff = 0x1bc;
 constexpr size_t kCfgUpdateFarOff = 0x1c0;
-constexpr size_t kCfgEnrollQualityThOff = 0x1c4;
-constexpr size_t kCfgEnrollCoverageThOff = 0x1c6;
 constexpr size_t kCfgQualityThOff = 0x1c8;
 constexpr size_t kCfgCoverageThOff = 0x1c9;
-constexpr size_t kCfgAreaThOff = 0x1cc;
 // cfg_gsl6157b in libsl_fp_nosec.so ships non-PB threshold values (23070/24596);
 // once enroll or adaptive celue reloads them into g_far_high, pb_match_result_get_decision_at
 // compares enum 0..25 against 23070 and rejects every match. Use PB_FAR enum values matching
@@ -46,7 +43,6 @@ constexpr uint32_t kBadIdentifyFar = 23070u;
 constexpr uint32_t kBadUpdateFar = 24596u;
 constexpr uint32_t kPbIdentifyFar = 17u;
 constexpr uint32_t kPbUpdateFar = 21u;
-constexpr uint16_t kDefaultAreaTh = 2525u;
 // Bare-plate phantom touches report coverage 0; real partial touches stay well above this.
 constexpr int32_t kNoFingerCoverage = 10;
 
@@ -173,17 +169,6 @@ bool SileadAlgo::init() {
         }
         if (readLe<uint32_t>(mCfgBuf.data(), kCfgUpdateFarOff) == kBadUpdateFar) {
             writeLe<uint32_t>(mCfgBuf.data(), kCfgUpdateFarOff, kPbUpdateFar);
-        }
-        const uint16_t qTh = mCfgBuf[kCfgQualityThOff];
-        const uint16_t covTh = mCfgBuf[kCfgCoverageThOff];
-        if (readLe<uint16_t>(mCfgBuf.data(), kCfgEnrollQualityThOff) > 100u) {
-            writeLe<uint16_t>(mCfgBuf.data(), kCfgEnrollQualityThOff, qTh);
-        }
-        if (readLe<uint16_t>(mCfgBuf.data(), kCfgEnrollCoverageThOff) > 100u) {
-            writeLe<uint16_t>(mCfgBuf.data(), kCfgEnrollCoverageThOff, covTh);
-        }
-        if (readLe<uint16_t>(mCfgBuf.data(), kCfgAreaThOff) > 5000u) {
-            writeLe<uint16_t>(mCfgBuf.data(), kCfgAreaThOff, kDefaultAreaTh);
         }
         mCfg6157b = mCfgBuf.data();
     }

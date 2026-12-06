@@ -98,7 +98,6 @@ class SileadSensor {
     SileadDevice* mDevice;
     std::atomic<bool> mInIntMode{false};
     std::atomic<bool> mNeedsInit{true};
-    std::atomic<uint32_t> mLastWrittenV20{0};
     std::atomic<int64_t> mLastInitMs{0};
     std::atomic<int64_t> mLastDownIrqMs{0};
     mutable std::mutex mGainMutex;

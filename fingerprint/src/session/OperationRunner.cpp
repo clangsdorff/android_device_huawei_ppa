@@ -234,6 +234,10 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
             }
             if (cap != CaptureStatus::Ok) {
                 mAlgo->resetAgcState();
+                if (cap == CaptureStatus::Timeout || cap == CaptureStatus::SpiError) {
+                    LOG(WARNING) << "enroll capture failed: status=" << static_cast<int>(cap);
+                    mSensor->initSensor();
+                }
                 mCb->onAcquired(cap == CaptureStatus::NoFinger ? AcquiredInfo::LIFT_TOO_SOON
                                                                : AcquiredInfo::INSUFFICIENT,
                                 0);
@@ -344,6 +348,10 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
             if (cap == CaptureStatus::NoFinger) {
                 res.fingerGone = true;
                 break;
+            }
+            if (cap == CaptureStatus::Timeout || cap == CaptureStatus::SpiError) {
+                LOG(WARNING) << "auth capture failed: status=" << static_cast<int>(cap);
+                mSensor->initSensor();
             }
             continue;
         }
