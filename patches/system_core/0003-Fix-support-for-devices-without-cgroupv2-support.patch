@@ -1,4 +1,4 @@
-From 791dce8e34a3dd4648da40eda3ca817e9393fcbb Mon Sep 17 00:00:00 2001
+From 67fb0c624c3b910d9767f678d0ad890ec5a071d4 Mon Sep 17 00:00:00 2001
 From: Pierre-Hugues Husson <phh@phh.me>
 Date: Wed, 26 Oct 2022 17:59:11 -0400
 Subject: [PATCH 3/7] Fix support for devices without cgroupv2 support
@@ -12,7 +12,7 @@ devices without cgroupv2 simply won't freeze processes at all
  1 file changed, 3 insertions(+)
 
 diff --git a/init/service.cpp b/init/service.cpp
-index e76128564..f7053618a 100644
+index e761285..f705361 100644
 --- a/init/service.cpp
 +++ b/init/service.cpp
 @@ -758,12 +758,15 @@ Result<void> Service::Start() {
@@ -32,5 +32,5 @@ index e76128564..f7053618a 100644
  
          // When the blkio controller is mounted in the v1 hierarchy, NormalIoPriority is
 -- 
-2.43.0
+2.56.0
 

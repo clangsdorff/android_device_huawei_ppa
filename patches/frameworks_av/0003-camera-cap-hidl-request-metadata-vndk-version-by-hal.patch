@@ -1,4 +1,4 @@
-From c68731be4b0ce6709cf8db2d73ac8d0a8ea0442f Mon Sep 17 00:00:00 2001
+From 67b9d2704d13ffe6d6252fc94e6a57e4d2b09580 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 18:09:38 +0000
 Subject: [PATCH 3/4] camera: cap hidl request metadata vndk version by hal
@@ -18,7 +18,7 @@ and 3.6, 31 for 3.7.
  2 files changed, 15 insertions(+), 1 deletion(-)
 
 diff --git a/services/camera/libcameraservice/device3/hidl/HidlCamera3Device.cpp b/services/camera/libcameraservice/device3/hidl/HidlCamera3Device.cpp
-index 1df9feaf6b..af42b48bf6 100644
+index 1df9fea..af42b48 100644
 --- a/services/camera/libcameraservice/device3/hidl/HidlCamera3Device.cpp
 +++ b/services/camera/libcameraservice/device3/hidl/HidlCamera3Device.cpp
 @@ -1748,7 +1748,15 @@ HidlCamera3Device::HidlRequestThread::HidlRequestThread(wp<Camera3Device> parent
@@ -39,7 +39,7 @@ index 1df9feaf6b..af42b48bf6 100644
  status_t HidlCamera3Device::HidlRequestThread::switchToOffline(
          const std::vector<int32_t>& streamsToKeep,
 diff --git a/services/camera/libcameraservice/device3/hidl/HidlCamera3Device.h b/services/camera/libcameraservice/device3/hidl/HidlCamera3Device.h
-index c75fa1c493..fe16e61e19 100644
+index c75fa1c..fe16e61 100644
 --- a/services/camera/libcameraservice/device3/hidl/HidlCamera3Device.h
 +++ b/services/camera/libcameraservice/device3/hidl/HidlCamera3Device.h
 @@ -151,6 +151,12 @@ class HidlCamera3Device :
@@ -56,5 +56,5 @@ index c75fa1c493..fe16e61e19 100644
  
          // Always valid
 -- 
-2.43.0
+2.56.0
 

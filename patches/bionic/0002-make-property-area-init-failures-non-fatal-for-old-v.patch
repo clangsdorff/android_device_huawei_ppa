@@ -1,4 +1,4 @@
-From e07f69595c6080223cc894f4bd8ebb3fbc9f27d1 Mon Sep 17 00:00:00 2001
+From 0d757e2e8ae40b4339a49e6d0fbfff9dddab3873 Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Wed, 25 Mar 2026 21:50:04 +0000
 Subject: [PATCH 2/2] make property area init failures non-fatal for old
@@ -32,7 +32,7 @@ affect the primary area initialisation.
  2 files changed, 34 insertions(+), 5 deletions(-)
 
 diff --git a/libc/bionic/system_property_api.cpp b/libc/bionic/system_property_api.cpp
-index e3c1b8083..a87ff3f96 100644
+index 34438e7..0b0c8e5 100644
 --- a/libc/bionic/system_property_api.cpp
 +++ b/libc/bionic/system_property_api.cpp
 @@ -29,6 +29,7 @@
@@ -43,7 +43,7 @@ index e3c1b8083..a87ff3f96 100644
  #include <system_properties/prop_area.h>
  #include <system_properties/system_properties.h>
  
-@@ -59,7 +60,22 @@ int __system_property_set_filename(const char*) {
+@@ -56,7 +57,22 @@ int __system_property_set_filename(const char*) {
  __BIONIC_WEAK_FOR_NATIVE_BRIDGE
  int __system_property_area_init() {
    bool fsetxattr_fail = false;
@@ -68,7 +68,7 @@ index e3c1b8083..a87ff3f96 100644
  
  __BIONIC_WEAK_FOR_NATIVE_BRIDGE
 diff --git a/libc/system_properties/system_properties.cpp b/libc/system_properties/system_properties.cpp
-index c67a6ab74..efbf26262 100644
+index ca286e8..521a39e 100644
 --- a/libc/system_properties/system_properties.cpp
 +++ b/libc/system_properties/system_properties.cpp
 @@ -129,10 +129,23 @@ bool SystemProperties::AreaInit(const char* filename, bool* fsetxattr_failed,
@@ -100,5 +100,5 @@ index c67a6ab74..efbf26262 100644
        appcompat_override_contexts_ = appcompat_contexts;
      }
 -- 
-2.43.0
+2.56.0
 

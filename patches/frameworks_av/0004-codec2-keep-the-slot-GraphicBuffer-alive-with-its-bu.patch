@@ -1,4 +1,4 @@
-From a103fd6543af3813d2374c9f11f37ada0221922a Mon Sep 17 00:00:00 2001
+From cdcb70d8ac89b71f6fde04ee8688eca254977667 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 18:27:09 +0000
 Subject: [PATCH 4/4] codec2: keep the slot GraphicBuffer alive with its
@@ -16,7 +16,7 @@ GraphicBuffer in the pool data for the lifetime of the block.
  2 files changed, 10 insertions(+)
 
 diff --git a/media/codec2/vndk/include/C2BqBufferPriv.h b/media/codec2/vndk/include/C2BqBufferPriv.h
-index 6c089355f9..bebaae5520 100644
+index 6c08935..bebaae5 100644
 --- a/media/codec2/vndk/include/C2BqBufferPriv.h
 +++ b/media/codec2/vndk/include/C2BqBufferPriv.h
 @@ -262,6 +262,8 @@ public:
@@ -37,7 +37,7 @@ index 6c089355f9..bebaae5520 100644
  };
  
 diff --git a/media/codec2/vndk/platform/C2BqBuffer.cpp b/media/codec2/vndk/platform/C2BqBuffer.cpp
-index 17dfe9c95f..8f6a76d7c5 100644
+index 17dfe9c..8f6a76d 100644
 --- a/media/codec2/vndk/platform/C2BqBuffer.cpp
 +++ b/media/codec2/vndk/platform/C2BqBuffer.cpp
 @@ -563,6 +563,8 @@ private:
@@ -62,5 +62,5 @@ index 17dfe9c95f..8f6a76d7c5 100644
      return TYPE_BUFFERQUEUE;
  }
 -- 
-2.43.0
+2.56.0
 

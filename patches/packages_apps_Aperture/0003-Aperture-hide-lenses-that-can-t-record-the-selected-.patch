@@ -1,4 +1,4 @@
-From 0824ccdc8ff8300c9af756c137712fd7e770438b Mon Sep 17 00:00:00 2001
+From 8e53a7e65f1b0930accc87401105a25098da350e Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 3 Oct 2026 04:33:58 +0300
 Subject: [PATCH 03/22] Aperture: hide lenses that can't record the selected

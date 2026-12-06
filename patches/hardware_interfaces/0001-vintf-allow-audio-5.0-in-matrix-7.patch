@@ -1,4 +1,4 @@
-From 27c6fcb5859d2bb8ef47a540d2f6106c4442d429 Mon Sep 17 00:00:00 2001
+From 0bb2f0dc98764c526005dc6b45cbcea5f241815f Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:34:00 +0300
 Subject: [PATCH 1/2] vintf: allow audio 5.0 in matrix 7
@@ -12,7 +12,7 @@ the vendor manifest.
  1 file changed, 2 insertions(+)
 
 diff --git a/compatibility_matrices/compatibility_matrix.7.xml b/compatibility_matrices/compatibility_matrix.7.xml
-index 2e709cdd6c..27c2156e5c 100644
+index df1df1b..233ea98 100644
 --- a/compatibility_matrices/compatibility_matrix.7.xml
 +++ b/compatibility_matrices/compatibility_matrix.7.xml
 @@ -9,6 +9,7 @@

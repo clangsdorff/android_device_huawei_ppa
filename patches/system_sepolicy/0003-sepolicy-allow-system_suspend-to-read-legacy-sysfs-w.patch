@@ -1,4 +1,4 @@
-From 03b3fa368a935c7873a076ab1eb2b32c446960cb Mon Sep 17 00:00:00 2001
+From 91b88ac79b884c8cd7ba99db2add90a3d1fc46f6 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Mon, 23 Nov 2026 19:54:40 +0300
 Subject: [PATCH 3/3] sepolicy: allow system_suspend to read legacy sysfs
@@ -20,10 +20,10 @@ domain.te) are left untouched.
  2 files changed, 3 insertions(+)
 
 diff --git a/private/coredomain.te b/private/coredomain.te
-index a225416ce..02022cb1c 100644
+index 7defa00..909614a 100644
 --- a/private/coredomain.te
 +++ b/private/coredomain.te
-@@ -156,6 +156,7 @@ full_treble_only(`
+@@ -155,6 +155,7 @@ full_treble_only(`
      coredomain
      -apexd
      -init
@@ -32,7 +32,7 @@ index a225416ce..02022cb1c 100644
      is_flag_enabled(RELEASE_AVF_ENABLE_DEVICE_ASSIGNMENT, `-vfio_handler')
      -vold
 diff --git a/private/system_suspend.te b/private/system_suspend.te
-index 2eadc5be5..d3836a3d2 100644
+index 2eadc5b..d3836a3 100644
 --- a/private/system_suspend.te
 +++ b/private/system_suspend.te
 @@ -20,6 +20,8 @@ r_dir_file(system_suspend, sysfs_wakeup)
@@ -45,5 +45,5 @@ index 2eadc5be5..d3836a3d2 100644
  # Access to suspend_hal system properties
  get_prop(system_suspend, suspend_prop)
 -- 
-2.43.0
+2.56.0
 

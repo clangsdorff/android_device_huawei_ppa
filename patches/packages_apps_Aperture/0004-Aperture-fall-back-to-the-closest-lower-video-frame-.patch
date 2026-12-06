@@ -1,4 +1,4 @@
-From 0dc0be0126ea61def5d6f52f92e5ab6276dec556 Mon Sep 17 00:00:00 2001
+From ebf24402c20b3614b31afea632f1ad0f986f4779 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 3 Oct 2026 04:34:13 +0300
 Subject: [PATCH 04/22] Aperture: fall back to the closest lower video frame

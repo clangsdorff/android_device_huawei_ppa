@@ -1,4 +1,4 @@
-From 20314efa23f7f87fbc0e2226ac34d06975a4ad2e Mon Sep 17 00:00:00 2001
+From 6d1c9f5882193e0714b12ca103498b3a2a850f48 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 14:41:55 +0300
 Subject: [PATCH 16/22] Aperture: add emui focus ring, sun ev slider, and ae/af

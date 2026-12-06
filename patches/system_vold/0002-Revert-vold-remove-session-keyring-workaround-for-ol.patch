@@ -1,4 +1,4 @@
-From c7a65a32b2934e8d7bfc1da8040cb7a7eea941be Mon Sep 17 00:00:00 2001
+From 8b8efc8e213273ef9d4f3a6872580c74e54fb88c Mon Sep 17 00:00:00 2001
 From: Pierre-Hugues Husson <phh@phh.me>
 Date: Sat, 28 Nov 2026 13:55:54 +0000
 Subject: [PATCH 2/2] Revert "vold: remove session keyring workaround for old
@@ -286,5 +286,5 @@ index 04f6c94..d5b536c 100644
  
  // Retrieves the key from the named directory, or generates it if it doesn't
 -- 
-2.43.0
+2.56.0
 

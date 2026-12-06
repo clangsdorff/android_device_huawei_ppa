@@ -1,4 +1,4 @@
-From 6f2d8a1c4e9b7035d2a8c6e4f0b2a4d6c8e0f2a4 Mon Sep 17 00:00:00 2001
+From 08cf4614abbd87e50de097f8a422cbf96815c8a0 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 21:50:00 +0300
 Subject: [PATCH 7/7] BandwidthController: skip missing xt_bpf pinned progs
@@ -12,14 +12,14 @@ when inserting rules at index 2.
 only append the four -m bpf --object-pinned rules when their pinned
 program files exist under /sys/fs/bpf.
 ---
- server/BandwidthController.cpp | 39 ++++++++++++++++++++++++----------
- 1 file changed, 28 insertions(+), 11 deletions(-)
+ server/BandwidthController.cpp | 42 ++++++++++++++++++++--------------
+ 1 file changed, 25 insertions(+), 17 deletions(-)
 
 diff --git a/server/BandwidthController.cpp b/server/BandwidthController.cpp
-index c1a9e3d2..f7b4c8a1 100644
+index 8a96738..0dcc8c1 100644
 --- a/server/BandwidthController.cpp
 +++ b/server/BandwidthController.cpp
-@@ -26,6 +26,7 @@
+@@ -29,6 +29,7 @@
  #include <stdio.h>
  #include <stdlib.h>
  #include <string.h>
@@ -27,12 +27,7 @@ index c1a9e3d2..f7b4c8a1 100644
  #include <string>
  #include <vector>
  
-@@ -208,49 +209,56 @@ std::vector<std::string> getBasicAccountingCommands() {
-             "-A bw_INPUT -j bw_global_alert",
-             // Prevents IPSec double counting (ESP and UDP-encap-ESP respectively)
-             "-A bw_INPUT -p esp -j RETURN",
-             StringPrintf("-A bw_INPUT -m mark --mark 0x%x/0x%x -j RETURN", uidBillingMask,
-                          uidBillingMask),
+@@ -213,11 +214,21 @@ std::vector<std::string> getBasicAccountingCommands() {
              StringPrintf("-A bw_INPUT -j MARK --or-mark 0x%x", uidBillingMask),
              "-A bw_OUTPUT -j bw_global_alert",
              "-A bw_costly_shared -j bw_penalty_box",
@@ -56,9 +51,7 @@ index c1a9e3d2..f7b4c8a1 100644
              "COMMIT",
  
              "*raw",
-             // Drop duplicate ingress clat packets
-             StringPrintf("-A bw_raw_PREROUTING -m mark --mark 0x%x -j DROP", CLAT_MARK),
-             // Prevents IPSec double counting (Tunnel mode and Transport mode,
+@@ -227,16 +238,12 @@ std::vector<std::string> getBasicAccountingCommands() {
              // respectively)
              ("-A bw_raw_PREROUTING -i " IPSEC_IFACE_PREFIX "+ -j RETURN"),
              "-A bw_raw_PREROUTING -m policy --pol ipsec --dir in -j RETURN",
@@ -81,9 +74,7 @@ index c1a9e3d2..f7b4c8a1 100644
              "COMMIT",
  
              "*mangle",
-             // Prevents IPSec double counting (Tunnel mode and Transport mode,
-             // respectively)
-             ("-A bw_mangle_POSTROUTING -o " IPSEC_IFACE_PREFIX "+ -j RETURN"),
+@@ -246,11 +253,12 @@ std::vector<std::string> getBasicAccountingCommands() {
              "-A bw_mangle_POSTROUTING -m policy --pol ipsec --dir out -j RETURN",
              // Clear the uid billing done (egress) mark before sending this packet
              StringPrintf("-A bw_mangle_POSTROUTING -j MARK --set-mark 0x0/0x%x", uidBillingMask),
@@ -102,4 +93,5 @@ index c1a9e3d2..f7b4c8a1 100644
      return ipt_basic_accounting_commands;
  }
 -- 
-2.43.0
+2.56.0
+

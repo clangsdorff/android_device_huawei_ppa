@@ -1,4 +1,4 @@
-From 51a59fe96ed8834725eb9574f7d04b34a26ac94f Mon Sep 17 00:00:00 2001
+From 21d280e5236ea748dc2e616ce7b23a2053a2f76d Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Fri, 24 Apr 2026 20:49:33 +0100
 Subject: [PATCH 1/2] vold: use sdcardfs as fallback when FUSE BPF is
@@ -58,5 +58,5 @@ index 2df35cb..5ea7e57 100644
  }
  
 -- 
-2.43.0
+2.56.0
 

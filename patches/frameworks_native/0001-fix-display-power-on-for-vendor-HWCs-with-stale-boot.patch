@@ -1,4 +1,4 @@
-From c03a5af9be88bac23d53c3b9c21ee412b008d46a Mon Sep 17 00:00:00 2001
+From 8635e011a3f09dbc74ce5d366b4069db0e1b88d3 Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Fri, 3 Apr 2026 19:40:09 +0100
 Subject: [PATCH 1/6] fix display power-on for vendor HWCs with stale
@@ -27,10 +27,10 @@ creating a vsync gap that stalls the scheduler.
  1 file changed, 31 insertions(+), 1 deletion(-)
 
 diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
-index aff8ab6269..91712f64cb 100644
+index 6b36a85..05cd931 100644
 --- a/services/surfaceflinger/SurfaceFlinger.cpp
 +++ b/services/surfaceflinger/SurfaceFlinger.cpp
-@@ -6468,6 +6468,27 @@ void SurfaceFlinger::initializeDisplays() {
+@@ -6371,6 +6371,27 @@ void SurfaceFlinger::initializeDisplays() {
      {
          const auto& displays = FTL_FAKE_GUARD(mStateLock, mDisplays);
  
@@ -58,7 +58,7 @@ index aff8ab6269..91712f64cb 100644
          // In case of a restart, ensure all displays are off.
          for (const auto& [_, display] : displays) {
              if (display->isPhysical()) {
-@@ -6504,6 +6525,11 @@ ftl::FinalizerStd SurfaceFlinger::makePowerModeAsyncFinalizer(PhysicalDisplayId
+@@ -6407,6 +6428,11 @@ ftl::FinalizerStd SurfaceFlinger::makePowerModeAsyncFinalizer(PhysicalDisplayId
              mScheduler->setActiveDisplayPowerModeForRefreshRateStats(mode);
          }
  
@@ -70,7 +70,7 @@ index aff8ab6269..91712f64cb 100644
          ALOGD("Finished setting power mode %d on physical display %s", mode,
                to_string(displayId).c_str());
      });
-@@ -6552,7 +6578,11 @@ SurfaceFlinger::setPhysicalDisplayPowerModeAsync(const sp<DisplayDevice>& displa
+@@ -6455,7 +6481,11 @@ SurfaceFlinger::setPhysicalDisplayPowerModeAsync(const sp<DisplayDevice>& displa
          incRefreshableDisplays();
      }
  
@@ -84,5 +84,5 @@ index aff8ab6269..91712f64cb 100644
      if (mScheduler->setDisplayPowerMode(displayId, mode)) {
          MODE_TRANSITION_LOCK();
 -- 
-2.43.0
+2.56.0
 

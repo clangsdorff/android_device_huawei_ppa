@@ -1,4 +1,4 @@
-From 3ba17b69d027366618c699cf3e0ad099fd72b8c6 Mon Sep 17 00:00:00 2001
+From f95c9ee6f00e1a5c3310ffaca64688ccb2cffa7c Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 07:10:02 +0000
 Subject: [PATCH 2/4] camera: allow huawei aux and highres streams
@@ -19,10 +19,10 @@ remosaic mode when a configured output needs it.
  5 files changed, 174 insertions(+), 4 deletions(-)
 
 diff --git a/services/camera/libcameraservice/CameraService.cpp b/services/camera/libcameraservice/CameraService.cpp
-index 222aaa4172..fb08281211 100644
+index a1eb497..ff85770 100644
 --- a/services/camera/libcameraservice/CameraService.cpp
 +++ b/services/camera/libcameraservice/CameraService.cpp
-@@ -2366,6 +2366,9 @@ bool CameraService::shouldSkipStatusUpdates(SystemCameraKind systemCameraKind,
+@@ -2329,6 +2329,9 @@ bool CameraService::shouldSkipStatusUpdates(SystemCameraKind systemCameraKind,
      //   a) the camera is a publicly hidden secure camera OR
      //   b) the camera is a system only camera and the client doesn't
      //      have android.permission.SYSTEM_CAMERA permissions.
@@ -32,7 +32,7 @@ index 222aaa4172..fb08281211 100644
      if (!isVendorListener && (systemCameraKind == SystemCameraKind::HIDDEN_SECURE_CAMERA ||
              (systemCameraKind == SystemCameraKind::SYSTEM_ONLY_CAMERA &&
              !hasPermissionsForSystemCamera(std::string(), clientPid, clientUid)))) {
-@@ -2407,6 +2410,9 @@ bool CameraService::shouldRejectSystemCameraConnection(const std::string& camera
+@@ -2370,6 +2373,9 @@ bool CameraService::shouldRejectSystemCameraConnection(const std::string& camera
      //     getCameraCharacteristics() allows for calls to succeed (albeit after hiding some
      //     characteristics) even if clients don't have android.permission.CAMERA. We do not want the
      //     same behavior for system camera devices.
@@ -43,7 +43,7 @@ index 222aaa4172..fb08281211 100644
              !hasPermissionsForSystemCamera(cameraId, cPid, cUid)) {
          ALOGW("Rejecting access to system only camera %s, inadequete permissions",
 diff --git a/services/camera/libcameraservice/common/CameraProviderManager.cpp b/services/camera/libcameraservice/common/CameraProviderManager.cpp
-index 5f8e58f851..49c9b2e3be 100644
+index fcd1843..f80cefd 100644
 --- a/services/camera/libcameraservice/common/CameraProviderManager.cpp
 +++ b/services/camera/libcameraservice/common/CameraProviderManager.cpp
 @@ -22,6 +22,7 @@
@@ -66,7 +66,7 @@ index 5f8e58f851..49c9b2e3be 100644
          collectDeviceIdsLocked(providerDeviceIds, publicDeviceIds, systemDeviceIds);
      }
      auto sortFunc =
-@@ -3312,6 +3310,7 @@ status_t CameraProviderManager::ProviderInfo::DeviceInfo3::getCameraCharacterist
+@@ -3302,6 +3300,7 @@ status_t CameraProviderManager::ProviderInfo::DeviceInfo3::getCameraCharacterist
          *characteristics = mCameraCharacteristics;
      }
  
@@ -75,7 +75,7 @@ index 5f8e58f851..49c9b2e3be 100644
          const auto &lensFacingEntry = characteristics->find(ANDROID_LENS_FACING);
          const auto &sensorOrientationEntry = characteristics->find(ANDROID_SENSOR_ORIENTATION);
 diff --git a/services/camera/libcameraservice/device3/Camera3Device.cpp b/services/camera/libcameraservice/device3/Camera3Device.cpp
-index c6839e09e5..2cf54d9634 100644
+index cb1dd22..72d1606 100644
 --- a/services/camera/libcameraservice/device3/Camera3Device.cpp
 +++ b/services/camera/libcameraservice/device3/Camera3Device.cpp
 @@ -1503,6 +1503,14 @@ status_t Camera3Device::filterParamsAndConfigureLocked(const CameraMetadata& par
@@ -94,7 +94,7 @@ index c6839e09e5..2cf54d9634 100644
  }
  
 diff --git a/services/camera/libcameraservice/utils/SessionConfigurationUtils.cpp b/services/camera/libcameraservice/utils/SessionConfigurationUtils.cpp
-index 42b59d49b7..a53a354217 100644
+index 69b8531..d4301ea 100644
 --- a/services/camera/libcameraservice/utils/SessionConfigurationUtils.cpp
 +++ b/services/camera/libcameraservice/utils/SessionConfigurationUtils.cpp
 @@ -15,6 +15,8 @@
@@ -106,7 +106,7 @@ index 42b59d49b7..a53a354217 100644
  
  #include "SessionConfigurationUtils.h"
  #include <android/data_space.h>
-@@ -1380,6 +1382,156 @@ status_t overrideDefaultRequestKeys(CameraMetadata *request) {
+@@ -1379,6 +1381,156 @@ status_t overrideDefaultRequestKeys(CameraMetadata *request) {
      return OK;
  }
  
@@ -264,10 +264,10 @@ index 42b59d49b7..a53a354217 100644
  } // namespace camera3
  } // namespace android
 diff --git a/services/camera/libcameraservice/utils/SessionConfigurationUtils.h b/services/camera/libcameraservice/utils/SessionConfigurationUtils.h
-index a398ffad33..86cc4e37a6 100644
+index b60b1e7..cf0034e 100644
 --- a/services/camera/libcameraservice/utils/SessionConfigurationUtils.h
 +++ b/services/camera/libcameraservice/utils/SessionConfigurationUtils.h
-@@ -190,6 +190,11 @@ void filterParameters(const CameraMetadata& src, const CameraMetadata& deviceInf
+@@ -189,6 +189,11 @@ void filterParameters(const CameraMetadata& src, const CameraMetadata& deviceInf
  
  status_t overrideDefaultRequestKeys(CameraMetadata *request);
  
@@ -280,5 +280,5 @@ index a398ffad33..86cc4e37a6 100644
      return container.find(value) != container.end();
  }
 -- 
-2.43.0
+2.56.0
 

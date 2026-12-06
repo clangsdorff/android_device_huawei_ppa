@@ -1,4 +1,4 @@
-From fcae6b371f05ddaaffa3ae8c0ba9e150ecf3f7d8 Mon Sep 17 00:00:00 2001
+From 3e4c25b6b3dea04e44606ebba5c689274b8a13b5 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 13:55:11 +0300
 Subject: [PATCH 12/22] Aperture: redesign pro panel with emui tabs and scale

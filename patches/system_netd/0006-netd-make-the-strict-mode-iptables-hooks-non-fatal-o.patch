@@ -1,4 +1,4 @@
-From 47f1c5063d60c96eca1c098b977e4a9a53bbe06b Mon Sep 17 00:00:00 2001
+From 906db9730219b3a18562460a376ab719bb1547a2 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 23 Oct 2026 21:41:25 +0300
 Subject: [PATCH 6/7] netd: make the strict mode iptables hooks non-fatal on
@@ -14,7 +14,7 @@ log a warning and continue, cleartext detection is optional.
  1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/server/Controllers.cpp b/server/Controllers.cpp
-index 5c1d594b..df49a899 100644
+index 5c1d594..df49a89 100644
 --- a/server/Controllers.cpp
 +++ b/server/Controllers.cpp
 @@ -309,7 +309,10 @@ int Controllers::initIptablesRules() {
@@ -30,5 +30,5 @@ index 5c1d594b..df49a899 100644
  
      /*
 -- 
-2.43.0
+2.56.0
 

@@ -1,4 +1,4 @@
-From 6fb834f64edccc65c2ca926cb09e9defb6a5ac25 Mon Sep 17 00:00:00 2001
+From d1d2fb334592901df986f29103e70979fc8f2d73 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:30:00 +0300
 Subject: [PATCH 1/4] libaudiohal: restore 5.0 hidl support
@@ -14,7 +14,7 @@ audio hal.
  3 files changed, 29 insertions(+), 1 deletion(-)
 
 diff --git a/media/libaudiohal/Android.bp b/media/libaudiohal/Android.bp
-index 09f4282c05..9f37e6c742 100644
+index 09f4282..9f37e6c 100644
 --- a/media/libaudiohal/Android.bp
 +++ b/media/libaudiohal/Android.bp
 @@ -23,6 +23,7 @@ cc_library_shared {
@@ -26,7 +26,7 @@ index 09f4282c05..9f37e6c742 100644
          "libaudiohal@7.0",
          "libaudiohal@7.1",
 diff --git a/media/libaudiohal/FactoryHal.cpp b/media/libaudiohal/FactoryHal.cpp
-index 2c30693a61..15cb297b5c 100644
+index 2c30693..15cb297 100644
 --- a/media/libaudiohal/FactoryHal.cpp
 +++ b/media/libaudiohal/FactoryHal.cpp
 @@ -50,11 +50,12 @@ using InterfaceName = std::pair<std::string, std::string>;
@@ -44,7 +44,7 @@ index 2c30693a61..15cb297b5c 100644
  
  static const std::map<AudioHalVersionInfo::Type, InterfaceName> sDevicesHALInterfaces = {
 diff --git a/media/libaudiohal/impl/Android.bp b/media/libaudiohal/impl/Android.bp
-index 00f3929bff..3585402202 100644
+index 00f3929..3585402 100644
 --- a/media/libaudiohal/impl/Android.bp
 +++ b/media/libaudiohal/impl/Android.bp
 @@ -82,6 +82,32 @@ cc_defaults {
@@ -81,5 +81,5 @@ index 00f3929bff..3585402202 100644
      name: "libaudiohal@6.0",
      defaults: [
 -- 
-2.43.0
+2.56.0
 

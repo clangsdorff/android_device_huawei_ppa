@@ -1,8 +1,8 @@
-From f427ad947412159757593bcbe032bc9cffdaba7e Mon Sep 17 00:00:00 2001
+From d11a2860c545a1f562d307969ab17c74b84cba22 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 23:46:47 +0300
-Subject: [PATCH 22/22] Aperture: drive huawei super night through the light painting
- tags
+Subject: [PATCH 22/22] Aperture: drive huawei super night through the light
+ painting tags
 
 night sent darkRaiderMode and the night scene mode, the hal ignores
 both and opens the session with cameraSceneMode -1. do what hwcamera2

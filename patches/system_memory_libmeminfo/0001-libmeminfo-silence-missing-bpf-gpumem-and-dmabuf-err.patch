@@ -1,4 +1,4 @@
-From 5e1d9a3b7c2f4086a1e3c5d7f9b1a3c5d7e9f103 Mon Sep 17 00:00:00 2001
+From 527bedc7b4df5ba7e88349ab7a34a075b38db3f3 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 21:50:00 +0300
 Subject: [PATCH] libmeminfo: silence missing bpf gpumem and dmabuf errors
@@ -15,7 +15,7 @@ ERROR on every call.
  2 files changed, 10 insertions(+), 2 deletions(-)
 
 diff --git a/libdmabufinfo/dmabuf_bpf_stats.cpp b/libdmabufinfo/dmabuf_bpf_stats.cpp
-index 3a4b5c6d..7e8f9a0b 100644
+index 9773b91..148b2b3 100644
 --- a/libdmabufinfo/dmabuf_bpf_stats.cpp
 +++ b/libdmabufinfo/dmabuf_bpf_stats.cpp
 @@ -38,7 +38,11 @@ bool GetDmabufBPFStats(DmabufPerBufferStats& stats) {
@@ -32,7 +32,7 @@ index 3a4b5c6d..7e8f9a0b 100644
      }
  
 diff --git a/sysmeminfo.cpp b/sysmeminfo.cpp
-index 1c2d3e4f..5a6b7c8d 100644
+index b00eacb..229afce 100644
 --- a/sysmeminfo.cpp
 +++ b/sysmeminfo.cpp
 @@ -470,7 +470,11 @@ bool ReadProcessGpuUsageKb([[maybe_unused]] uint32_t pid, [[maybe_unused]] uint3
@@ -49,4 +49,5 @@ index 1c2d3e4f..5a6b7c8d 100644
      }
  
 -- 
-2.43.0
+2.56.0
+

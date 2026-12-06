@@ -1,4 +1,4 @@
-From 453d9926e9fb3ecb07568e32a81d9b7ad44a1abd Mon Sep 17 00:00:00 2001
+From 0def922224b5ec109992751220178c659457f58a Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 13:56:33 +0300
 Subject: [PATCH 13/22] Aperture: refine swipe mode switching and back

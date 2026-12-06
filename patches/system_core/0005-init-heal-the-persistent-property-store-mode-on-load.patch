@@ -1,4 +1,4 @@
-From 250ccebe8a9d84a6d7a72f50d3139dddca862886 Mon Sep 17 00:00:00 2001
+From 821cd76540a4f993ea703f2d0b80e5ffb6fb4ae5 Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Tue, 13 Oct 2026 22:31:02 +0100
 Subject: [PATCH 5/7] init: heal the persistent property store mode on load
@@ -12,7 +12,7 @@ by hand. chmod the store to 0600 and retry once instead.
  1 file changed, 11 insertions(+), 1 deletion(-)
 
 diff --git a/init/persistent_properties.cpp b/init/persistent_properties.cpp
-index 3c3d1be3e..aede10398 100644
+index 3c3d1be..aede103 100644
 --- a/init/persistent_properties.cpp
 +++ b/init/persistent_properties.cpp
 @@ -134,7 +134,17 @@ Result<std::string> ReadPersistentPropertyFile() {
@@ -35,5 +35,5 @@ index 3c3d1be3e..aede10398 100644
      return *file_contents;
  }
 -- 
-2.43.0
+2.56.0
 

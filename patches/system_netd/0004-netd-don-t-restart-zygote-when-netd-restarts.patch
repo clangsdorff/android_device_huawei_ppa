@@ -1,4 +1,4 @@
-From 90fdfd25baee84450c38edfbf51e89e10c9b8e46 Mon Sep 17 00:00:00 2001
+From e966a7fb33f32fc1a111e8df9ca39018d7988db9 Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Fri, 2 Oct 2026 18:55:41 +0100
 Subject: [PATCH 4/7] netd: don't restart zygote when netd restarts
@@ -21,7 +21,7 @@ sequences.
  1 file changed, 7 insertions(+), 3 deletions(-)
 
 diff --git a/server/netd.rc b/server/netd.rc
-index 38f7cd4c..fac1db23 100644
+index 38f7cd4..fac1db2 100644
 --- a/server/netd.rc
 +++ b/server/netd.rc
 @@ -28,9 +28,13 @@ service netd /system/bin/netd
@@ -42,5 +42,5 @@ index 38f7cd4c..fac1db23 100644
  # Moved from external/android-clat/vendor-464xlat.rc. Since
  # clatd is modularized and shipped in apex, migrate the
 -- 
-2.43.0
+2.56.0
 

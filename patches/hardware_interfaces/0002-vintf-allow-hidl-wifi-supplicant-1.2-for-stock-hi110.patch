@@ -1,4 +1,4 @@
-From 9503c6b2be9aead9b1e0e5ad4fd059ba8ff08191 Mon Sep 17 00:00:00 2001
+From f1b6d219798fb3b0108d23a0553e76bf657dea87 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 03:02:43 +0000
 Subject: [PATCH 2/2] vintf: allow hidl wifi supplicant 1.2 for stock hi1102a
@@ -15,10 +15,10 @@ to vendor like 1.0 and 1.1.
  2 files changed, 9 insertions(+)
 
 diff --git a/compatibility_matrices/compatibility_matrix.7.xml b/compatibility_matrices/compatibility_matrix.7.xml
-index 27c2156e5c..636f895160 100644
+index 233ea98..cfe05fb 100644
 --- a/compatibility_matrices/compatibility_matrix.7.xml
 +++ b/compatibility_matrices/compatibility_matrix.7.xml
-@@ -830,6 +830,14 @@
+@@ -868,6 +868,14 @@
              <instance>default</instance>
          </interface>
      </hal>
@@ -34,7 +34,7 @@ index 27c2156e5c..636f895160 100644
          <name>android.hardware.wifi.supplicant</name>
          <interface>
 diff --git a/wifi/supplicant/1.2/Android.bp b/wifi/supplicant/1.2/Android.bp
-index f0ce20cf30..42aa7ee189 100644
+index f0ce20c..42aa7ee 100644
 --- a/wifi/supplicant/1.2/Android.bp
 +++ b/wifi/supplicant/1.2/Android.bp
 @@ -36,5 +36,6 @@ hidl_interface {

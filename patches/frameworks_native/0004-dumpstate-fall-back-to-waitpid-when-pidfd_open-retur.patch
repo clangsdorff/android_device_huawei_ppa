@@ -1,4 +1,4 @@
-From 942c9d01d4ffef52eb7167bf02bd7d997c6f5459 Mon Sep 17 00:00:00 2001
+From 8b575cc59b591aa5832f6ea1d995c1c1ac633505 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Mon, 23 Nov 2026 19:54:43 +0300
 Subject: [PATCH 4/6] dumpstate: fall back to waitpid when pidfd_open returns
@@ -16,7 +16,7 @@ kernels.
  1 file changed, 41 insertions(+)
 
 diff --git a/cmds/dumpstate/DumpstateUtil.cpp b/cmds/dumpstate/DumpstateUtil.cpp
-index 9f5a69a873..8a8e7f05d1 100644
+index 9f5a69a..8a8e7f0 100644
 --- a/cmds/dumpstate/DumpstateUtil.cpp
 +++ b/cmds/dumpstate/DumpstateUtil.cpp
 @@ -46,6 +46,7 @@ static int pidfd_open(pid_t pid, unsigned int flags) {
@@ -82,5 +82,5 @@ index 9f5a69a873..8a8e7f05d1 100644
              // There is no such PID, presumably this should be OK if the process
              // is already done. This will not happen when we actually wait
 -- 
-2.43.0
+2.56.0
 

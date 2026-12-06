@@ -1,4 +1,4 @@
-From fbe827534899845792e95c18b148e25ee3ec5492 Mon Sep 17 00:00:00 2001
+From dc347d0a72f2b213d4063b0755b2b89086882867 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 18:15:43 +0000
 Subject: [PATCH] lmkd: track processes without pidfd_open on pre-5.3 kernels
@@ -47,5 +47,5 @@ index 69b6a5e..10d8d37 100644
      }
  
 -- 
-2.43.0
+2.56.0
 

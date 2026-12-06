@@ -1,4 +1,4 @@
-From 31ede1939a4764d345fbc179e219c74035dff86b Mon Sep 17 00:00:00 2001
+From 940d81e356ae63356bf5d40e10ee22e3503cd029 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 16:03:08 +0300
 Subject: [PATCH] keymaster: pass null data for empty blobs in passthrough

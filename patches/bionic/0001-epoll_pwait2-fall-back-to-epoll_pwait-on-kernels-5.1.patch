@@ -1,4 +1,4 @@
-From 9df5390d512e28fc6ef03e10d486c0fb44d99899 Mon Sep 17 00:00:00 2001
+From 74bd7e470654a189edddf6065808294c57663c20 Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Thu, 12 Mar 2026 00:27:03 +0000
 Subject: [PATCH 1/2] epoll_pwait2: fall back to epoll_pwait on kernels < 5.11
@@ -25,7 +25,7 @@ negligible for all known use cases.
  1 file changed, 11 insertions(+), 1 deletion(-)
 
 diff --git a/libc/bionic/sys_epoll.cpp b/libc/bionic/sys_epoll.cpp
-index be97818da..d3d841e89 100644
+index be97818..d3d841e 100644
 --- a/libc/bionic/sys_epoll.cpp
 +++ b/libc/bionic/sys_epoll.cpp
 @@ -80,7 +80,17 @@ int epoll_pwait2_64(int fd, epoll_event* events, int max_events, const timespec*
@@ -48,5 +48,5 @@ index be97818da..d3d841e89 100644
  
  int epoll_wait(int fd, struct epoll_event* events, int max_events, int timeout) {
 -- 
-2.43.0
+2.56.0
 

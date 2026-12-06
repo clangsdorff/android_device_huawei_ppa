@@ -1,4 +1,4 @@
-From 42751e4fcbcac84fc3f22c4b689203edc2ef7470 Mon Sep 17 00:00:00 2001
+From 5a527aa79f0b05c81e4b3dfc31493645f81351b9 Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Fri, 2 Oct 2026 09:44:29 +0100
 Subject: [PATCH 2/6] renderengine: don't abort on buffers without gpu usage
@@ -19,7 +19,7 @@ error fence, which is recoverable instead of fatal.
  1 file changed, 8 insertions(+), 2 deletions(-)
 
 diff --git a/libs/renderengine/RenderEngine.cpp b/libs/renderengine/RenderEngine.cpp
-index f666e99940..e09ecdc8e3 100644
+index f666e99..e09ecdc 100644
 --- a/libs/renderengine/RenderEngine.cpp
 +++ b/libs/renderengine/RenderEngine.cpp
 @@ -73,13 +73,19 @@ std::unique_ptr<RenderEngine> RenderEngine::create(const RenderEngineCreationArg
@@ -45,5 +45,5 @@ index f666e99940..e09ecdc8e3 100644
  
  ftl::Future<FenceResult> RenderEngine::drawLayers(const DisplaySettings& display,
 -- 
-2.43.0
+2.56.0
 

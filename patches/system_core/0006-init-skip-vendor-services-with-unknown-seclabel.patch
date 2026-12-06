@@ -1,4 +1,4 @@
-From e28619e114aebde38d9fc50196e4a242c594cc3f Mon Sep 17 00:00:00 2001
+From 87dbd4d398b13ab7b238538692d253402b6053d9 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Mon, 23 Nov 2026 19:53:39 +0300
 Subject: [PATCH 6/7] init: skip vendor services with unknown seclabel
@@ -15,7 +15,7 @@ or /odm/, log an error and exit cleanly instead of aborting.
  1 file changed, 6 insertions(+)
 
 diff --git a/init/service.cpp b/init/service.cpp
-index f7053618a..05d4a6d36 100644
+index f705361..05d4a6d 100644
 --- a/init/service.cpp
 +++ b/init/service.cpp
 @@ -264,6 +264,12 @@ void Service::SetProcessAttributesAndCaps(InterprocessFifo setsid_finished) {
@@ -32,5 +32,5 @@ index f7053618a..05d4a6d36 100644
          }
      }
 -- 
-2.43.0
+2.56.0
 

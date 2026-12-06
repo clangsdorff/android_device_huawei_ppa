@@ -1,4 +1,4 @@
-From 75ffe3e992c64f7b1fdd96e0e78e0fc783489971 Mon Sep 17 00:00:00 2001
+From 4cfd2853bf3cfb6a5c752f8218d612bc64b63323 Mon Sep 17 00:00:00 2001
 From: "Christopher A. Williamson" <contact@chrisaw.io>
 Date: Wed, 14 Oct 2026 09:37:19 +0100
 Subject: [PATCH 5/7] netd: make the oneshot self test non-fatal on legacy
@@ -14,7 +14,7 @@ always exit 0 from the oneshot and let the real daemon decide.
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/server/main.cpp b/server/main.cpp
-index e84899e4..9fb09f28 100644
+index e84899e..9fb09f2 100644
 --- a/server/main.cpp
 +++ b/server/main.cpp
 @@ -123,7 +123,12 @@ bool initDnsResolver() {
@@ -32,5 +32,5 @@ index e84899e4..9fb09f28 100644
  
      Stopwatch s;
 -- 
-2.43.0
+2.56.0
 

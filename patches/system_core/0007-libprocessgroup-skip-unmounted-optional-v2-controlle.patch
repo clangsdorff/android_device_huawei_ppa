@@ -1,4 +1,4 @@
-From 2322f06634b851d445a92ab4478ee487f8ce1490 Mon Sep 17 00:00:00 2001
+From b7aae54283df1c7dadd31c86fc0770486565cf66 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Mon, 23 Nov 2026 19:53:39 +0300
 Subject: [PATCH 7/7] libprocessgroup: skip unmounted optional v2 controllers
@@ -18,7 +18,7 @@ JoinCgroup v2 warning to verbose when the controller is not usable.
  2 files changed, 36 insertions(+), 1 deletion(-)
 
 diff --git a/libprocessgroup/task_profiles.cpp b/libprocessgroup/task_profiles.cpp
-index 9d9c871b1..c35db6b36 100644
+index 9d9c871..c35db6b 100644
 --- a/libprocessgroup/task_profiles.cpp
 +++ b/libprocessgroup/task_profiles.cpp
 @@ -1007,10 +1007,14 @@ bool TaskProfiles::Load(const CgroupMap& cg_map, const std::string& file_name) {
@@ -38,7 +38,7 @@ index 9d9c871b1..c35db6b36 100644
                  } else {
                      LOG(WARNING) << "JoinCgroup: controller " << controller_name << " is not found";
 diff --git a/libprocessgroup/util/util.cpp b/libprocessgroup/util/util.cpp
-index 3a25c4b5e..0e093a9c6 100644
+index 3a25c4b..0e093a9 100644
 --- a/libprocessgroup/util/util.cpp
 +++ b/libprocessgroup/util/util.cpp
 @@ -231,13 +231,44 @@ bool ReadDescriptors(CgroupDescriptorMap* descriptors) {
@@ -87,5 +87,5 @@ index 3a25c4b5e..0e093a9c6 100644
              str.append(descriptor.controller()->name());
              if (!android::base::WriteStringToFile(str, path + "/cgroup.subtree_control")) {
 -- 
-2.43.0
+2.56.0
 

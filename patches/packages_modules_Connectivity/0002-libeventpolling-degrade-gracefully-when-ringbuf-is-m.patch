@@ -1,4 +1,4 @@
-From d5c03304f3b3c53b0f710dedc1088da046fa74bd Mon Sep 17 00:00:00 2001
+From 6de79f9af138f3068b6f0d4bf09232b8312bda2b Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:38:00 +0300
 Subject: [PATCH 2/3] libeventpolling: degrade gracefully when ringbuf is
@@ -17,7 +17,7 @@ null and the local net listener skips registration when no fd exists.
  3 files changed, 18 insertions(+), 5 deletions(-)
 
 diff --git a/service/native/libs/libeventpolling/LoopbackEventHandler.cpp b/service/native/libs/libeventpolling/LoopbackEventHandler.cpp
-index 942bbf653b..484d957803 100644
+index 942bbf6..484d957 100644
 --- a/service/native/libs/libeventpolling/LoopbackEventHandler.cpp
 +++ b/service/native/libs/libeventpolling/LoopbackEventHandler.cpp
 @@ -53,8 +53,15 @@ bpf::RingbufEventPoller<LoopbackAccessEvent> *
@@ -38,7 +38,7 @@ index 942bbf653b..484d957803 100644
          auto callback = [](const std::vector<LoopbackAccessEvent> &events) {
              for (const LoopbackAccessEvent &event : events) {
 diff --git a/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h b/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h
-index ce46620ef7..af3fb87e0c 100644
+index ce46620..af3fb87 100644
 --- a/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h
 +++ b/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h
 @@ -48,8 +48,10 @@ class LocalNetEventHandler {
@@ -55,7 +55,7 @@ index ce46620ef7..af3fb87e0c 100644
          android::base::unique_fd GetDuplicateFd() {
              return android::base::unique_fd(
 diff --git a/service/src/com/android/server/connectivity/LocalNetEventListener.java b/service/src/com/android/server/connectivity/LocalNetEventListener.java
-index e8d495ca81..43c1731c22 100644
+index e8d495c..43c1731 100644
 --- a/service/src/com/android/server/connectivity/LocalNetEventListener.java
 +++ b/service/src/com/android/server/connectivity/LocalNetEventListener.java
 @@ -99,8 +99,12 @@ public class LocalNetEventListener {
@@ -74,5 +74,5 @@ index e8d495ca81..43c1731c22 100644
          mStarted = true;
      }
 -- 
-2.43.0
+2.56.0
 
