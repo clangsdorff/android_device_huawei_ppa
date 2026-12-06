@@ -126,7 +126,7 @@ vendor/bin/hignss_1102a
 vendor/bin/hw/vendor.huawei.hardware.gnss@2.0-service
 vendor/bin/hw/vendor.huawei.hardware.hisupl@1.0-service
 vendor/bin/hw/vendor.huawei.hardware.wifi@1.1-service
-vendor/bin/wpa_supplicant_hisi
+vendor/bin/wpa_supplicant_hisi;DISABLE_CHECKELF
 vendor/bin/mac_addr_normalization
 vendor/bin/oam_hisi
 vendor/bin/octty
@@ -457,7 +457,7 @@ vendor/lib64/vendor.huawei.hardware.sensors@1.0.so
 vendor/lib64/vendor.huawei.hardware.tp@1.0.so
 vendor/lib64/vendor.huawei.hardware.wifi@1.0.so
 vendor/lib64/vendor.huawei.hardware.wifi@1.1.so
-vendor/lib64/vendor.huawei.hardware.wifi.supplicant@3.0.so
+vendor/lib64/vendor.huawei.hardware.wifi.supplicant@3.0.so;DISABLE_CHECKELF
 vendor/lib64/libsl_fp_nosec.so
 
 # VNDK-29 Compat

@@ -240,6 +240,7 @@ PRODUCT_PACKAGES += \
 
 # Wi-Fi
 PRODUCT_PACKAGES += \
+    android.hardware.wifi.supplicant@1.2.vendor \
     hostapd
 
 PRODUCT_COPY_FILES += \

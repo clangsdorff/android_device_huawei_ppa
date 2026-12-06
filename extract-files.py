@@ -12,6 +12,7 @@ from extract_utils.fixups_blob import (
     blob_fixups_user_type,
 )
 from extract_utils.fixups_lib import (
+    lib_fixup_remove,
     lib_fixups,
     lib_fixups_user_type,
 )
@@ -588,6 +589,8 @@ lib_fixups: lib_fixups_user_type = {
         'libnetutils',
         'libunwindstack',
     ): lib_fixup_v29_suffix,
+    # not visible to vendor modules, installed from device.mk
+    'android.hardware.wifi.supplicant@1.2': lib_fixup_remove,
 }
 
 module = ExtractUtilsModule(
