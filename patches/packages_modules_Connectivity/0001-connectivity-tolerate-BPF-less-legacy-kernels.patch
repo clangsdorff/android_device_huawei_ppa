@@ -1,4 +1,4 @@
-From 641f51eee66b3014c489de3b60626cf257bb462a Mon Sep 17 00:00:00 2001
+From f79b0f0df9e35abcd49b2e6358f611fa77e966b4 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 00:37:00 +0300
 Subject: [PATCH 1/3] connectivity: tolerate BPF-less legacy kernels
@@ -33,7 +33,7 @@ netd and the dns resolver run without reboot loops.
  16 files changed, 270 insertions(+), 151 deletions(-)
 
 diff --git a/bpf/dns_helper/DnsBpfHelper.cpp b/bpf/dns_helper/DnsBpfHelper.cpp
-index 835efee8d2..870c5a0625 100644
+index 835efee..870c5a0 100644
 --- a/bpf/dns_helper/DnsBpfHelper.cpp
 +++ b/bpf/dns_helper/DnsBpfHelper.cpp
 @@ -72,18 +72,28 @@ base::Result<void> DnsBpfHelper::init() {
@@ -80,7 +80,7 @@ index 835efee8d2..870c5a0625 100644
      RETURN_IF_RESULT_NOT_OK(dataSaverSetting);
      return dataSaverSetting.value();
 diff --git a/bpf/headers/include/bpf/BpfMap.h b/bpf/headers/include/bpf/BpfMap.h
-index 00a6e762d4..b123ddf099 100644
+index 00a6e76..b123ddf 100644
 --- a/bpf/headers/include/bpf/BpfMap.h
 +++ b/bpf/headers/include/bpf/BpfMap.h
 @@ -48,9 +48,8 @@ using base::ResultError;
@@ -127,7 +127,7 @@ index 00a6e762d4..b123ddf099 100644
  
      Result<Key> getFirstKey() const {
 diff --git a/bpf/headers/include/bpf/BpfUtils.h b/bpf/headers/include/bpf/BpfUtils.h
-index 5ca52c6c62..85b9eab4bf 100644
+index 5ca52c6..85b9eab 100644
 --- a/bpf/headers/include/bpf/BpfUtils.h
 +++ b/bpf/headers/include/bpf/BpfUtils.h
 @@ -152,7 +152,9 @@ const bool isAtLeastS    = (api_level_full >= 3100);  // 31
@@ -142,7 +142,7 @@ index 5ca52c6c62..85b9eab4bf 100644
  const bool isAtLeast26Q2 = (api_level_full >= 3700);  // 37.0
  const bool isAtLeast26Q3 = (api_level_full >= 3702);  // 37.0+
 diff --git a/bpf/loader/NetBpfLoad.cpp b/bpf/loader/NetBpfLoad.cpp
-index da146cd393..5040d194d7 100644
+index 7ba3247..2a829bd 100644
 --- a/bpf/loader/NetBpfLoad.cpp
 +++ b/bpf/loader/NetBpfLoad.cpp
 @@ -701,16 +701,14 @@ static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
@@ -243,7 +243,7 @@ index da146cd393..5040d194d7 100644
      }
  
      // 25Q4 bumps the kernel requirement up to 5.10
-@@ -1582,25 +1591,25 @@ static int doLoad(char** argv, char * const envp[]) {
+@@ -1583,25 +1592,25 @@ static int doLoad(char** argv, char * const envp[]) {
      // 26Q4 bumps the kernel requirement up to 5.15
      if (isAtLeast26Q4 && !isAtLeastKernelVersion(5, 15)) {
          ALOGE("Android 26Q4 requires kernel 5.15.");
@@ -273,7 +273,7 @@ index da146cd393..5040d194d7 100644
      }
  
      // Various known ABI layout issues, particularly wrt. bpf and ipsec/xfrm.
-@@ -1721,7 +1730,7 @@ static int doLoad(char** argv, char * const envp[]) {
+@@ -1739,7 +1748,7 @@ static int doLoad(char** argv, char * const envp[]) {
          // (this writeFile is known to fail on at least 4.19, but always defaults to 0 on
          // pre-5.13, on 5.13+ it depends on CONFIG_BPF_UNPRIV_DEFAULT_OFF)
          if (!writeFile("/proc/sys/kernel/unprivileged_bpf_disabled", "0\n") &&
@@ -282,27 +282,26 @@ index da146cd393..5040d194d7 100644
      }
  
      if (isAtLeastU) {
-@@ -1737,13 +1746,17 @@ static int doLoad(char** argv, char * const envp[]) {
+@@ -1754,12 +1763,16 @@ static int doLoad(char** argv, char * const envp[]) {
+         //  kernel does not have CONFIG_BPF_JIT=y)
          // BPF_JIT is required by R VINTF (which means 4.14/4.19/5.4 kernels),
          // but 4.14/4.19 were released with P & Q, and only 5.4 is new in R+.
-         if (!writeFile("/proc/sys/net/core/bpf_jit_enable", "1\n") &&
--            android::bpf::isAtLeastKernelVersion(4, 14, 0)) return 24;
-+            android::bpf::isAtLeastKernelVersion(4, 14, 0)) {
+-        if (!writeFile("/proc/sys/net/core/bpf_jit_enable", "1\n")) return 24;
++        if (!writeFile("/proc/sys/net/core/bpf_jit_enable", "1\n")) {
 +            ALOGW("Failed to write bpf_jit_enable, kernel may lack CONFIG_BPF_JIT");
 +        }
  
          // Enable JIT kallsyms export for privileged users only
          // (Note: this (open) will fail with ENOENT 'No such file or directory' if
          //  kernel does not have CONFIG_HAVE_EBPF_JIT=y)
-         if (!writeFile("/proc/sys/net/core/bpf_jit_kallsyms", "1\n") &&
--            android::bpf::isAtLeastKernelVersion(4, 14, 0)) return 25;
-+            android::bpf::isAtLeastKernelVersion(4, 14, 0)) {
+-        if (!writeFile("/proc/sys/net/core/bpf_jit_kallsyms", "1\n")) return 25;
++        if (!writeFile("/proc/sys/net/core/bpf_jit_kallsyms", "1\n")) {
 +            ALOGW("Failed to write bpf_jit_kallsyms, kernel may lack CONFIG_HAVE_EBPF_JIT");
 +        }
      }
  
      // Create all the pin subdirectories
-@@ -1769,13 +1782,13 @@ static int doLoad(char** argv, char * const envp[]) {
+@@ -1785,13 +1798,13 @@ static int doLoad(char** argv, char * const envp[]) {
          uint32_t progId = bpfGetNextProgId(0);  // expect 0 with errno == ENOENT
          if (progId || errno != ENOENT) {
              ALOGE("bpfGetNextProgId(zero) returned %u (errno %d)", progId, errno);
@@ -318,7 +317,7 @@ index da146cd393..5040d194d7 100644
          }
      } else if (isAtLeastKernelVersion(4, 14)) {  // implies S through U QPR2
          // bpfGetNext{Prog,Map}Id require 4.14+
-@@ -1788,7 +1801,7 @@ static int doLoad(char** argv, char * const envp[]) {
+@@ -1804,7 +1817,7 @@ static int doLoad(char** argv, char * const envp[]) {
              if (!next && errno == ENOENT) break;
              if (next <= mapId) {
                  ALOGE("bpfGetNextMapId(%u) returned %u errno %d", mapId, next, errno);
@@ -327,7 +326,7 @@ index da146cd393..5040d194d7 100644
              }
              mapId = next;
          }
-@@ -1801,12 +1814,14 @@ static int doLoad(char** argv, char * const envp[]) {
+@@ -1817,12 +1830,14 @@ static int doLoad(char** argv, char * const envp[]) {
              // which causes bpfGetNextMapId to behave as bpfGetNextProgId,
              // and thus it should return 0 with errno == ENOENT.
              ALOGE("bpfGetNextMapId(final %u) returned %u errno %d", mapId, next, errno);
@@ -345,7 +344,7 @@ index da146cd393..5040d194d7 100644
              return 0;
          }
      } else {  // implies S/T with 4.9 kernel
-@@ -1816,13 +1831,7 @@ static int doLoad(char** argv, char * const envp[]) {
+@@ -1832,13 +1847,7 @@ static int doLoad(char** argv, char * const envp[]) {
      auto start = steady_clock::now();
      // Load all ELF objects, create programs and maps, and pin them
      if (!loadAllObjects()) {
@@ -360,7 +359,7 @@ index da146cd393..5040d194d7 100644
      }
  
      auto end = steady_clock::now();
-@@ -1833,7 +1842,7 @@ static int doLoad(char** argv, char * const envp[]) {
+@@ -1849,7 +1858,7 @@ static int doLoad(char** argv, char * const envp[]) {
          if (writeToMapEntry(bpfKernelStatsMapFd, &key, &timeTaken, BPF_ANY)) {
              ALOGE("Failed to write object load time to kernel stats map, err: [%d, %s]",
                    errno, strerror(errno));
@@ -369,7 +368,7 @@ index da146cd393..5040d194d7 100644
          }
  
          uint32_t value = 123;
-@@ -1841,12 +1850,16 @@ static int doLoad(char** argv, char * const envp[]) {
+@@ -1857,12 +1866,16 @@ static int doLoad(char** argv, char * const envp[]) {
          if (writeToMapEntry(bpfKernelStatsMapFd, &key, &value, BPF_ANY)) {
              ALOGE("Critical kernel bug - failure to write into index 1 of 2 element bpf map array."
                    "[%d, %s]", errno, strerror(errno));
@@ -389,7 +388,7 @@ index da146cd393..5040d194d7 100644
      // platform bpfloader will only succeed when run as root
      if (!runningAsRoot) {
 diff --git a/bpf/loader/netbpfload.31rc b/bpf/loader/netbpfload.31rc
-index a350ca6f11..e33bcfd1b1 100644
+index a350ca6..e33bcfd 100644
 --- a/bpf/loader/netbpfload.31rc
 +++ b/bpf/loader/netbpfload.31rc
 @@ -11,4 +11,3 @@ service mdnsd_netbpfload /apex/com.android.tethering/bin/netbpfload
@@ -398,7 +397,7 @@ index a350ca6f11..e33bcfd1b1 100644
      oneshot
 -    reboot_on_failure reboot,netbpfload-failed
 diff --git a/bpf/loader/netbpfload.33rc b/bpf/loader/netbpfload.33rc
-index d65460a737..509d00aaef 100644
+index d65460a..509d00a 100644
 --- a/bpf/loader/netbpfload.33rc
 +++ b/bpf/loader/netbpfload.33rc
 @@ -18,4 +18,3 @@ service mdnsd_netbpfload /apex/com.android.tethering/bin/netbpfload
@@ -407,7 +406,7 @@ index d65460a737..509d00aaef 100644
      oneshot
 -    reboot_on_failure reboot,netbpfload-failed
 diff --git a/bpf/loader/netbpfload.35rc b/bpf/loader/netbpfload.35rc
-index 63f43e0467..116cca5f33 100644
+index 63f43e0..116cca5 100644
 --- a/bpf/loader/netbpfload.35rc
 +++ b/bpf/loader/netbpfload.35rc
 @@ -50,21 +50,19 @@ service bpfloader /apex/com.android.tethering/bin/netbpfload
@@ -436,7 +435,7 @@ index 63f43e0467..116cca5f33 100644
 -    reboot_on_failure reboot,bpfloader-failed
      override
 diff --git a/bpf/loader/netbpfload.rc b/bpf/loader/netbpfload.rc
-index a937d7e6fe..f983276d95 100644
+index a937d7e..f983276 100644
 --- a/bpf/loader/netbpfload.rc
 +++ b/bpf/loader/netbpfload.rc
 @@ -65,5 +65,4 @@ service bpfloader /system/bin/false
@@ -446,7 +445,7 @@ index a937d7e6fe..f983276d95 100644
 -    reboot_on_failure reboot,netbpfload-missing
      updatable
 diff --git a/bpf/netd/BpfHandler.cpp b/bpf/netd/BpfHandler.cpp
-index 2fb782e37b..f49b3b151c 100644
+index 9b57548..76fe9a0 100644
 --- a/bpf/netd/BpfHandler.cpp
 +++ b/bpf/netd/BpfHandler.cpp
 @@ -84,6 +84,13 @@ static Result<void> checkProgramAccessible(const char* programPath) {
@@ -463,7 +462,7 @@ index 2fb782e37b..f49b3b151c 100644
  static void getsockoptTest() {
      // getsockopt bpf hook is not called if the device is running in compat mode.
      if (isKernel64Bit() != isUserspace64bit() && !isAtLeastKernelVersion(6, 13)) return;
-@@ -122,12 +129,12 @@ static Result<void> initPrograms(const char* cg2_path) {
+@@ -142,12 +149,12 @@ static Result<void> initPrograms(const char* cg2_path) {
      unique_fd cg_fd(open(cg2_path, O_DIRECTORY | O_RDONLY | O_CLOEXEC));
      if (!cg_fd.ok()) return Error(errno) << "Opening cgroup dir failed";
  
@@ -482,7 +481,7 @@ index 2fb782e37b..f49b3b151c 100644
  
      // For the devices that support cgroup socket filter, the socket filter
      // should be loaded successfully by bpfloader. So we attach the filter to
-@@ -135,89 +142,76 @@ static Result<void> initPrograms(const char* cg2_path) {
+@@ -155,89 +162,76 @@ static Result<void> initPrograms(const char* cg2_path) {
      // TODO: delete the if statement once all devices should support cgroup
      // socket filter (ie. the minimum kernel version required is 4.14).
      if (isAtLeastKernelVersion(4, 14)) {
@@ -600,7 +599,7 @@ index 2fb782e37b..f49b3b151c 100644
          }
      }
  
-@@ -246,10 +240,8 @@ static inline void waitForNetProgsLoaded() {
+@@ -266,10 +260,8 @@ static inline void waitForNetProgsLoaded() {
          ALOGW("Waited %ds for init.svc.mdnsd_netbpfload=stopped, still waiting...", delay);
      }
      if (!mainlineNetBpfLoadDone()) {
@@ -613,7 +612,7 @@ index 2fb782e37b..f49b3b151c 100644
      }
      return;
  }
-@@ -273,7 +265,8 @@ static inline void waitForBpf() {
+@@ -293,7 +285,8 @@ static inline void waitForBpf() {
          // so waitForProgsLoaded() implies mainlineNetBpfLoadDone().
          if (!base::SetProperty("ctl.start", "mdnsd_netbpfload")) {
              ALOGE("Failed to set property ctl.start=mdnsd_netbpfload, see dmesg for reason.");
@@ -623,7 +622,7 @@ index 2fb782e37b..f49b3b151c 100644
          }
  
          ALOGI("Waiting for Networking BPF programs");
-@@ -447,9 +440,17 @@ static void mapLockTest(void) {
+@@ -467,9 +460,17 @@ static void mapLockTest(void) {
      const char * const m1 = BPF_NETD_PATH "map_netd_lock_array_test_map";
      const char * const m2 = BPF_NETD_PATH "map_netd_lock_hash_test_map";
  
@@ -644,7 +643,7 @@ index 2fb782e37b..f49b3b151c 100644
      unique_fd fd3(bpf::mapRetrieveRO(m2));          if (!fd3.ok()) abort();  // no lock taken
      unique_fd fd4(bpf::mapRetrieveRW(m2));          if ( fd4.ok()) abort();  // busy due to fd1
 diff --git a/bpf/netd/NetdUpdatable.cpp b/bpf/netd/NetdUpdatable.cpp
-index 8b2b4dccbb..ac4e101426 100644
+index 8b2b4dc..ac4e101 100644
 --- a/bpf/netd/NetdUpdatable.cpp
 +++ b/bpf/netd/NetdUpdatable.cpp
 @@ -32,7 +32,7 @@ int libnetd_updatable_init(const char* cg2_path) {
@@ -657,7 +656,7 @@ index 8b2b4dccbb..ac4e101426 100644
      return 0;
  }
 diff --git a/framework/src/android/net/BpfNetMapsUtils.java b/framework/src/android/net/BpfNetMapsUtils.java
-index 1760fa7ec2..da08f79884 100644
+index 1760fa7..da08f79 100644
 --- a/framework/src/android/net/BpfNetMapsUtils.java
 +++ b/framework/src/android/net/BpfNetMapsUtils.java
 @@ -212,14 +212,25 @@ public class BpfNetMapsUtils {
@@ -774,7 +773,7 @@ index 1760fa7ec2..da08f79884 100644
      }
  }
 diff --git a/framework/src/android/net/NetworkStackBpfNetMaps.java b/framework/src/android/net/NetworkStackBpfNetMaps.java
-index b7c4e34fad..750490ad24 100644
+index b7c4e34..750490a 100644
 --- a/framework/src/android/net/NetworkStackBpfNetMaps.java
 +++ b/framework/src/android/net/NetworkStackBpfNetMaps.java
 @@ -97,7 +97,7 @@ public class NetworkStackBpfNetMaps {
@@ -805,7 +804,7 @@ index b7c4e34fad..750490ad24 100644
          }
      }
 diff --git a/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp b/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
-index e2b6e1e116..3e6b19939f 100644
+index e2b6e1e..3e6b199 100644
 --- a/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
 +++ b/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
 @@ -256,6 +256,7 @@ int parseBpfNetworkStatsDetail(std::vector<stats_line>* lines) {
@@ -817,7 +816,7 @@ index e2b6e1e116..3e6b19939f 100644
      if (!configuration.ok()) {
          ALOGE("Cannot read the old configuration from map: %s",
 diff --git a/service-t/src/com/android/server/net/NetworkStatsService.java b/service-t/src/com/android/server/net/NetworkStatsService.java
-index 14809fb611..b361ca3a0d 100644
+index 14809fb..b361ca3 100644
 --- a/service-t/src/com/android/server/net/NetworkStatsService.java
 +++ b/service-t/src/com/android/server/net/NetworkStatsService.java
 @@ -462,12 +462,12 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
@@ -934,7 +933,7 @@ index 14809fb611..b361ca3a0d 100644
      }
  
 diff --git a/service/jni/com_android_server_connectivity_ClatCoordinator.cpp b/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
-index 70991ebad3..e7c52113b6 100644
+index 70991eb..e7c5211 100644
 --- a/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
 +++ b/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
 @@ -84,7 +84,7 @@ static void verifyPerms(const char * const path,
@@ -963,7 +962,7 @@ index 70991ebad3..e7c52113b6 100644
  
  #undef V
 diff --git a/service/src/com/android/server/BpfNetMaps.java b/service/src/com/android/server/BpfNetMaps.java
-index c1a47997af..414d1638af 100644
+index c1a4799..414d163 100644
 --- a/service/src/com/android/server/BpfNetMaps.java
 +++ b/service/src/com/android/server/BpfNetMaps.java
 @@ -676,7 +676,7 @@ public class BpfNetMaps {
@@ -1220,5 +1219,5 @@ index c1a47997af..414d1638af 100644
              throw new IllegalStateException(
                      "Parity error in the local net cache generation ID. This should never happen.");
 -- 
-2.43.0
+2.56.0
 
