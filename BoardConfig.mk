@@ -39,9 +39,6 @@ TARGET_USES_VULKAN := false
 $(call soong_config_set_bool,libion,legacy_impl,true)
 $(call soong_config_set_bool,libui,legacy_gralloc,true)
 
-# Soundtrigger impl compile_multilib follows audioserver
-AUDIOSERVER_MULTILIB := first
-
 # Kernel 4.14 lacks userfaultfd minor-fault support required by ART UFFD GC
 OVERRIDE_ENABLE_UFFD_GC := false
 

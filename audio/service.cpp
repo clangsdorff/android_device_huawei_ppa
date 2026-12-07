@@ -58,14 +58,6 @@ int main() {
                     "android.hardware.audio.effect@6.0::IEffectsFactory") != OK,
             "Could not register audio effect API 6.0");
 
-    if (property_get_bool("ro.odm.soundtrigger.disable", false)) {
-        ALOGW("The project does not support soundtrigger and regists none");
-    } else {
-        ALOGW_IF(registerPassthroughServiceImplementation(
-                         "android.hardware.soundtrigger@2.0::ISoundTriggerHw") != OK,
-                 "Could not register soundtrigger API 2.0");
-    }
-
     ALOGW_IF(!registerAidlServiceImplementation("android.hardware.bluetooth.audio-impl.so",
                                                 "createIBluetoothAudioProviderFactory"),
              "Could not register Bluetooth audio AIDL");

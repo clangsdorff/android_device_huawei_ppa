@@ -218,10 +218,6 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.radio-service.ppa
 
-# Soundtrigger (aosp passthrough impl, 64-bit audioserver)
-PRODUCT_PACKAGES += \
-    android.hardware.soundtrigger@2.0-impl
-
 # Thermal
 PRODUCT_PACKAGES += \
     android.hardware.thermal-service.pixel \
