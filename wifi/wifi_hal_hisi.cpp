@@ -342,7 +342,8 @@ wifi_error hisi_set_scanning_mac_oui(wifi_interface_handle iface, unsigned char*
     return mapErrno(vendorCall(iface, hisi::kSubcmdRandomMacOui, &data, nullptr));
 }
 
-wifi_error hisi_get_driver_version(wifi_interface_handle iface, char* buffer, int buffer_size) {
+// Driver exposes only DEBUG_GET_VER with no separate firmware version command.
+wifi_error hisi_get_version(wifi_interface_handle iface, char* buffer, int buffer_size) {
     if (!validIface(iface) || !buffer || buffer_size <= 0) return WIFI_ERROR_INVALID_ARGS;
     std::vector<uint8_t> reply;
     const int r = vendorCall(iface, hisi::kSubcmdDebugGetVer, nullptr, &reply);
@@ -479,7 +480,8 @@ extern "C" __attribute__((visibility("default"))) wifi_error init_wifi_vendor_ha
     fn->wifi_get_valid_channels = hisi_get_valid_channels;
     fn->wifi_set_country_code = hisi_set_country_code;
     fn->wifi_set_scanning_mac_oui = hisi_set_scanning_mac_oui;
-    fn->wifi_get_driver_version = hisi_get_driver_version;
+    fn->wifi_get_firmware_version = hisi_get_version;
+    fn->wifi_get_driver_version = hisi_get_version;
     fn->wifi_get_link_stats = hisi_get_link_stats;
     fn->wifi_set_link_stats = hisi_set_link_stats;
     fn->wifi_clear_link_stats = hisi_clear_link_stats;
