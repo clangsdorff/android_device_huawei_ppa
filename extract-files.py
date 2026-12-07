@@ -219,16 +219,9 @@ blob_fixups: blob_fixups_user_type = {
             b'\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
             b'\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00'),
     (
-        'vendor/bin/activity_recognition_service',
         'vendor/bin/fusion_daemon',
-        'vendor/bin/hinetmanager',
         'vendor/bin/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-service',
-        'vendor/bin/hw/vendor.huawei.hardware.hisupl@1.0-service',
-        'vendor/bin/hw/vendor.huawei.hardware.hwsecurity-service',
-        'vendor/bin/hw/vendor.huawei.hardware.modempatch@1.0-service',
-        'vendor/bin/hw/vendor.huawei.hardware.tp@1.0-service',
         'vendor/bin/hw/vendor.huawei.hardware.wifi@1.1-service',
-        'vendor/bin/modemchr',
         'vendor/lib/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-impl.so',
         'vendor/lib/libgpucommon_vendor_client.so',
         'vendor/lib/libmediacomm@2.0-client.so',
@@ -242,21 +235,15 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.2.so',
         'vendor/lib/vendor.huawei.hardware.perfgenius@2.0.so',
         'vendor/lib64/hw/hicam.hal.service.so',
-        'vendor/lib64/hw/vendor.huawei.hardware.activity_recognition@1.1-impl.so',
         'vendor/lib64/hw/vendor.huawei.hardware.gnss@2.0-impl.so',
         'vendor/lib64/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-impl.so',
-        'vendor/lib64/hw/vendor.huawei.hardware.hisupl@1.0-impl.so',
-        'vendor/lib64/hw/vendor.huawei.hardware.libteec@3.0-impl.so',
         'vendor/lib64/hw/vendor.huawei.hardware.perfgenius@2.0-impl.so',
-        'vendor/lib64/hw/vendor.huawei.hardware.tp@1.0-impl.so',
         'vendor/lib64/hw/vendor.huawei.hardware.wifi@1.1-impl.so',
         'vendor/lib64/libai_client.so',
         'vendor/lib64/libcamerabuffer.so',
         'vendor/lib64/libgpucommon_vendor_client.so',
         'vendor/lib64/libmediacomm@2.0-client.so',
         'vendor/lib64/libperfgenius_vendor_client.so',
-        'vendor/lib64/vendor.huawei.hardware.activity_recognition@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.activity_recognition@1.1.so',
         'vendor/lib64/vendor.huawei.hardware.ai@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.ai@1.1.so',
         'vendor/lib64/vendor.huawei.hardware.ai@1.2.so',
@@ -286,26 +273,13 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib64/vendor.huawei.hardware.graphics.hwcinterface@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.graphics.mediacomm@2.0.so',
         'vendor/lib64/vendor.huawei.hardware.graphics.mediacomm@2.1.so',
-        'vendor/lib64/vendor.huawei.hardware.hinetmanager@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.hisiradio@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.hisiradio@1.1.so',
         'vendor/lib64/vendor.huawei.hardware.hisiradio@1.2.so',
         'vendor/lib64/vendor.huawei.hardware.hisiradio@1.3.so',
-        'vendor/lib64/vendor.huawei.hardware.hisupl@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.huaweiantitheft@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.huaweisigntool@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.hwdisplay.displayengine@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.hwdisplay.displayengine@1.1.so',
         'vendor/lib64/vendor.huawei.hardware.hwdisplay.displayengine@1.2.so',
-        'vendor/lib64/vendor.huawei.hardware.hwdisplay@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.hwstp@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.iked@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.libteec@3.0.so',
-        'vendor/lib64/vendor.huawei.hardware.modemchr@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.modempatch@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.nfc@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.otasimlock@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.otasimlock@1.1.so',
         'vendor/lib64/vendor.huawei.hardware.perfgenius@2.0.so',
         'vendor/lib64/vendor.huawei.hardware.radio.chr@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.radio.deprecated@1.0.so',
@@ -314,14 +288,12 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib64/vendor.huawei.hardware.radio.ims@1.2.so',
         'vendor/lib64/vendor.huawei.hardware.radio@2.0.so',
         'vendor/lib64/vendor.huawei.hardware.sensors@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.tp@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.wifi@1.0.so',
         'vendor/lib64/vendor.huawei.hardware.wifi@1.1.so',
     ): blob_fixup()
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so'),
     (
-        'vendor/bin/atcmdserver',
         'vendor/lib64/hw/android.hardware.keymaster@3.0-impl.so',
         'vendor/lib64/libkeymaster3device.so',
     ): blob_fixup()
@@ -345,15 +317,11 @@ blob_fixups: blob_fixups_user_type = {
         .replace_needed('libcrypto.so', 'libcrypto-v29.so')
         .replace_needed('libssl.so', 'libssl-v29.so'),
     (
-        'vendor/bin/hivwserver',
         'vendor/lib/libhivwservice.so',
         'vendor/lib64/libhivwservice.so',
     ): blob_fixup()
         .replace_needed('libbinder.so', 'libbinder-v29.so'),
-    (
-        'vendor/bin/hw/android.hardware.drm@1.2-service.widevine',
-        'vendor/bin/hw/vendor.huawei.hardware.otasimlock@1.1-service',
-    ): blob_fixup()
+    'vendor/bin/hw/android.hardware.drm@1.2-service.widevine': blob_fixup()
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so')
         .replace_needed('libbinder.so', 'libbinder-v29.so'),
@@ -361,21 +329,15 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/bin/hw/android.hardware.gatekeeper@1.0-service',
         'vendor/bin/hw/android.hardware.keymaster@3.0-service',
         'vendor/bin/hw/vendor.huawei.hardware.gnss@2.0-service',
-        'vendor/bin/hw/vendor.huawei.hardware.hwdisplay@1.0-service',
-        'vendor/bin/hw/vendor.huawei.hardware.libteec@3.0-service',
         'vendor/bin/hw/vendor.huawei.hardware.sensors@1.0-service',
         'vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so',
         'vendor/lib64/hw/hicam.hal.bz.so',
-        'vendor/lib64/hw/vendor.huawei.hardware.hwdisplay@1.0-impl.so',
         'vendor/lib64/hw/vendor.huawei.hardware.sensors@1.0-impl.so',
         'vendor/lib64/libai_framework.so',
         'vendor/lib64/libai_hcs.so',
     ): blob_fixup()
         .remove_needed('libhidltransport.so'),
-    (
-        'vendor/bin/iked',
-        'vendor/lib64/libcommril.so',
-    ): blob_fixup()
+    'vendor/lib64/libcommril.so': blob_fixup()
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so')
         .replace_needed('libcrypto.so', 'libcrypto-v29.so'),
@@ -392,7 +354,6 @@ blob_fixups: blob_fixups_user_type = {
     (
         'vendor/bin/teecd',
         'vendor/lib64/hw/gatekeeper.kirin710.so',
-        'vendor/lib64/hw/vendor.huawei.hardware.hwdisplay.displayengine@1.2-impl.so',
         'vendor/lib64/libai_crypto.so',
         'vendor/lib64/libbalong-ril-1.so',
         'vendor/lib64/libbalong-ril-2.so',
@@ -462,38 +423,6 @@ blob_fixups: blob_fixups_user_type = {
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so')
         .replace_needed('libui.so', 'libui-v29.so'),
-    'vendor/lib64/libafehalASOK9A1100.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalASOK9A1110.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalASOK9A1300.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalASOK9D1300.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalASOK9D1310.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalHARY691100.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalHARY861100.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalHULK911100.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalJACK691300.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalJHSN691100.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalJHSN691300.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalJHSN861300.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalPOTR691100.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalPOTR861300.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalSTAK691300.so': blob_fixup()
-        .fix_soname(),
-    'vendor/lib64/libafehalSTAK911100.so': blob_fixup()
-        .fix_soname(),
     (
         'vendor/lib64/libai_caffe.so',
         'vendor/lib64/libhiai_client.so',
@@ -501,10 +430,7 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib64/libhiai_server.so',
     ): blob_fixup()
         .replace_needed('libprotobuf-cpp-full.so', 'libprotobuf-cpp-full-v29.so'),
-    (
-        'vendor/lib64/libgnss_higeo20_1102a.so',
-        'vendor/lib64/libracoon2.so',
-    ): blob_fixup()
+    'vendor/lib64/libgnss_higeo20_1102a.so': blob_fixup()
         .replace_needed('libcrypto.so', 'libcrypto-v29.so')
         .replace_needed('libssl.so', 'libssl-v29.so'),
     'vendor/lib64/libhiai_common.so': blob_fixup()
@@ -565,7 +491,6 @@ def lib_fixup_v29_suffix(lib: str, partition: str, *args, **kwargs):
 lib_fixups: lib_fixups_user_type = {
     **lib_fixups,
     (
-        'activity_recognition.default',
         'android.hardware.drm@1.2-service.widevine',
         'android.hardware.gatekeeper@1.0-impl',
         'android.hardware.gatekeeper@1.0-service',
@@ -606,7 +531,6 @@ lib_fixups: lib_fixups_user_type = {
         'android.hardware.radio@1.2',
         'android.hardware.radio@1.3',
         'android.hardware.radio@1.4',
-        'android.hardware.soundtrigger@2.0-core',
         'libbinderthreadstate',
         'libkeymaster_messages',
         'libnetutils',

@@ -1,40 +1,9 @@
 # PPA-LX2 (.176) proprietary blobs for crDroid 13.1 (Android 17)
 
 # Audio
-vendor/bin/hivwserver
 vendor/lib/libhivwservice.so
 vendor/lib64/hw/audio.primary.hisi.so
 vendor/lib64/hw/sound_trigger.primary.default.so;MODULE_SUFFIX=_vendor
-vendor/lib64/libafehalASOK9A1100.so;FIX_SONAME
-vendor/lib64/libafehalASOK9A1110.so;FIX_SONAME
-vendor/lib64/libafehalASOK9A1300.so;FIX_SONAME
-vendor/lib64/libafehalASOK9C1200.so
-vendor/lib64/libafehalASOK9D1300.so;FIX_SONAME
-vendor/lib64/libafehalASOK9D1310.so;FIX_SONAME
-vendor/lib64/libafehalASOK9J1200.so
-vendor/lib64/libafehalD160970900.so
-vendor/lib64/libafehalD160970910.so
-vendor/lib64/libafehalD160970920.so
-vendor/lib64/libafehalHARY691100.so;FIX_SONAME
-vendor/lib64/libafehalHARY771100.so
-vendor/lib64/libafehalHARY861100.so;FIX_SONAME
-vendor/lib64/libafehalHULK772700.so
-vendor/lib64/libafehalHULK911100.so;FIX_SONAME
-vendor/lib64/libafehalJACK691300.so;FIX_SONAME
-vendor/lib64/libafehalJACK771100.so
-vendor/lib64/libafehalJACK771300.so
-vendor/lib64/libafehalJHSN591300.so
-vendor/lib64/libafehalJHSN691100.so;FIX_SONAME
-vendor/lib64/libafehalJHSN691300.so;FIX_SONAME
-vendor/lib64/libafehalJHSN771100.so
-vendor/lib64/libafehalJHSN771300.so
-vendor/lib64/libafehalJHSN861300.so;FIX_SONAME
-vendor/lib64/libafehalPOTR691100.so;FIX_SONAME
-vendor/lib64/libafehalPOTR771100.so
-vendor/lib64/libafehalPOTR861300.so;FIX_SONAME
-vendor/lib64/libafehalSTAK691300.so;FIX_SONAME
-vendor/lib64/libafehalSTAK772700.so
-vendor/lib64/libafehalSTAK911100.so;FIX_SONAME
 vendor/lib64/libhivwservice.so
 vendor/lib64/soundfx/libhuaweiprocessing.so
 vendor/lib64/soundfx/liboffloadvisualizer.so
@@ -121,27 +90,19 @@ vendor/lib64/hwcam/hwcam.services.so
 
 # Connectivity Hi1102A
 vendor/bin/fusion_daemon
-vendor/bin/gnss_watchlssd_thirdparty_with_gal
 vendor/bin/hignss_1102a
 vendor/bin/hw/vendor.huawei.hardware.gnss@2.0-service
-vendor/bin/hw/vendor.huawei.hardware.hisupl@1.0-service
 vendor/bin/hw/vendor.huawei.hardware.wifi@1.1-service
 vendor/bin/wpa_supplicant_hisi;DISABLE_CHECKELF
 vendor/bin/mac_addr_normalization
-vendor/bin/oam_hisi
-vendor/bin/octty
 vendor/bin/start_connectivity_hi1102a
 vendor/lib64/hw/gps.1102a.default.so
 vendor/lib64/hw/gps.hi1102.default.so
-vendor/lib64/hw/hisupl.hi1102.default.so
 vendor/lib64/hw/vendor.huawei.hardware.gnss@2.0-impl.so
-vendor/lib64/hw/vendor.huawei.hardware.hisupl@1.0-impl.so
 vendor/lib64/hw/vendor.huawei.hardware.wifi@1.1-impl.so
 
 # Graphics/Mali/HWC
 vendor/bin/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-service
-vendor/bin/hw/vendor.huawei.hardware.hwdisplay.displayengine@1.2-service
-vendor/bin/hw/vendor.huawei.hardware.hwdisplay@1.0-service
 vendor/lib/egl/libGLES_mali.so
 vendor/lib/hw/gralloc.kirin710.so
 vendor/lib/hw/hwcomposer.kirin710.so
@@ -151,11 +112,8 @@ vendor/lib/hw/vulkan.kirin710.so
 vendor/lib64/egl/libGLES_mali.so
 vendor/lib64/hw/gralloc.kirin710.so
 vendor/lib64/hw/hwcomposer.kirin710.so
-vendor/lib64/hw/libhwdisplay.default.so
 vendor/lib64/hw/mediacomm.kirin710.so
 vendor/lib64/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-impl.so
-vendor/lib64/hw/vendor.huawei.hardware.hwdisplay.displayengine@1.2-impl.so
-vendor/lib64/hw/vendor.huawei.hardware.hwdisplay@1.0-impl.so
 vendor/lib64/hw/vulkan.kirin710.so
 
 # Media OMX
@@ -177,14 +135,7 @@ vendor/bin/hw/vendor.huawei.hardware.perfgenius@2.0-service
 vendor/lib64/hw/vendor.huawei.hardware.perfgenius@2.0-impl.so
 
 # RIL/Modem
-vendor/bin/atcmdserver
-vendor/bin/hinetmanager
-vendor/bin/hisecd
 vendor/bin/hw/rild;MODULE_SUFFIX=_vendor
-vendor/bin/hw/vendor.huawei.hardware.modempatch@1.0-service
-vendor/bin/hw/vendor.huawei.hardware.otasimlock@1.1-service
-vendor/bin/iked
-vendor/bin/modemchr
 vendor/bin/oeminfo_nvm_server
 vendor/lib64/libbalong-ril-1.so
 vendor/lib64/libbalong-ril-2.so
@@ -192,17 +143,9 @@ vendor/lib64/libbalong-ril.so;DISABLE_CHECKELF
 vendor/lib64/libcommril.so
 
 # Sensors/Touch
-vendor/bin/activity_recognition_service
-vendor/bin/aptouch_daemon
 vendor/bin/hw/vendor.huawei.hardware.sensors@1.0-service
-vendor/bin/hw/vendor.huawei.hardware.tp@1.0-service
-vendor/bin/tpd
-vendor/lib64/hw/activity_recognition.default.so;MODULE_SUFFIX=_vendor
-vendor/lib64/hw/hw_touchscreen.default.so
 vendor/lib64/hw/sensors.default.so;MODULE_SUFFIX=_vendor
-vendor/lib64/hw/vendor.huawei.hardware.activity_recognition@1.1-impl.so
 vendor/lib64/hw/vendor.huawei.hardware.sensors@1.0-impl.so
-vendor/lib64/hw/vendor.huawei.hardware.tp@1.0-impl.so
 
 # TEE/KM/GK/DRM
 odm/lib/liboemcrypto.so;MODULE_SUFFIX=_vendor
@@ -210,15 +153,11 @@ odm/lib64/liboemcrypto.so;MODULE_SUFFIX=_vendor
 vendor/bin/hw/android.hardware.drm@1.2-service.widevine;MODULE_SUFFIX=_vendor
 vendor/bin/hw/android.hardware.gatekeeper@1.0-service;MODULE_SUFFIX=_vendor
 vendor/bin/hw/android.hardware.keymaster@3.0-service;MODULE_SUFFIX=_vendor
-vendor/bin/hw/vendor.huawei.hardware.hwsecurity-service
-vendor/bin/hw/vendor.huawei.hardware.libteec@3.0-service
-vendor/bin/secure_storage
 vendor/bin/teecd
 vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so;MODULE_SUFFIX=_vendor
 vendor/lib64/hw/android.hardware.keymaster@3.0-impl.so;MODULE_SUFFIX=_vendor
 vendor/lib64/hw/gatekeeper.kirin710.so
 vendor/lib64/hw/keystore.kirin710.so
-vendor/lib64/hw/vendor.huawei.hardware.libteec@3.0-impl.so
 
 # TEE/KM/GK/DRM (TA)
 odm/ta/e8014913-e501-4d44-a9d6-058ec3b93b90.sec
@@ -277,7 +216,6 @@ vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.0.so
 vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.1.so
 vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.2.so
 vendor/lib/vendor.huawei.hardware.perfgenius@2.0.so
-vendor/lib64/displayeffect.kirin710.so
 vendor/lib64/libCLCropAndScale.so
 vendor/lib64/libOpenCL.so;MODULE_SUFFIX=_vendor
 vendor/lib64/lib_softap_hw.so
@@ -346,10 +284,6 @@ vendor/lib64/libvidhance.so
 vendor/lib64/vendor.huawei.hardware.hwfactoryinterface@1.0.so
 vendor/lib64/vendor.huawei.hardware.hwfactoryinterface@1.1.so
 vendor/lib64/libchrlog.so
-vendor/lib64/libcommunication_api.so
-vendor/lib64/libconn_factory_test.so
-vendor/lib64/libdisplay_hdr_engine.so
-vendor/lib64/libfaccommon_share.so
 vendor/lib64/libfacsignedapi_share.so
 vendor/lib64/libgnss_common_hisi.so
 vendor/lib64/libgnss_higeo20_1102a.so
@@ -365,8 +299,6 @@ vendor/lib64/libhilog.so
 vendor/lib64/libhitrace.so
 vendor/lib64/libhuaweiaudioeffectutil.so
 vendor/lib64/libhuaweicust.so
-vendor/lib64/libhw_display_effect.so
-vendor/lib64/libhw_display_test.so
 vendor/lib64/libhwlog.so
 vendor/lib64/libhwwifi-hal.so
 vendor/lib64/libimonitor.so
@@ -380,23 +312,17 @@ vendor/lib64/libperfhub.so
 vendor/lib64/libperfhub_service.so
 vendor/lib64/libpf_customize_hisi.so
 vendor/lib64/libpf_oneimage_hisi.so
-vendor/lib64/libpf_rotate_hisi.so
-vendor/lib64/libracoon2.so
 vendor/lib64/libril.so;MODULE_SUFFIX=_vendor
 vendor/lib64/librilutils.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libsmartpakit.so
 vendor/lib64/libstdc++.so;MODULE_SUFFIX=_vendor
-vendor/lib64/libstorekeybox.so
 vendor/lib64/libstp.so
 vendor/lib64/libteec_vendor.so
-vendor/lib64/libthpinterface.so
 vendor/lib64/libwifi-hal.so
 vendor/lib64/libwifi_bcm.so
 vendor/lib64/libwifi_ext.default.so
 vendor/lib64/libwifi_wapi_hisi.so
 vendor/lib64/libxcollie.so
-vendor/lib64/vendor.huawei.hardware.activity_recognition@1.0.so
-vendor/lib64/vendor.huawei.hardware.activity_recognition@1.1.so
 vendor/lib64/vendor.huawei.hardware.ai@1.0.so
 vendor/lib64/vendor.huawei.hardware.ai@1.1.so
 vendor/lib64/vendor.huawei.hardware.ai@1.2.so
@@ -426,26 +352,13 @@ vendor/lib64/vendor.huawei.hardware.graphics.gpucommon@1.0.so
 vendor/lib64/vendor.huawei.hardware.graphics.hwcinterface@1.0.so
 vendor/lib64/vendor.huawei.hardware.graphics.mediacomm@2.0.so
 vendor/lib64/vendor.huawei.hardware.graphics.mediacomm@2.1.so
-vendor/lib64/vendor.huawei.hardware.hinetmanager@1.0.so
 vendor/lib64/vendor.huawei.hardware.hisiradio@1.0.so
 vendor/lib64/vendor.huawei.hardware.hisiradio@1.1.so
 vendor/lib64/vendor.huawei.hardware.hisiradio@1.2.so
 vendor/lib64/vendor.huawei.hardware.hisiradio@1.3.so
-vendor/lib64/vendor.huawei.hardware.hisupl@1.0.so
-vendor/lib64/vendor.huawei.hardware.huaweiantitheft@1.0.so
-vendor/lib64/vendor.huawei.hardware.huaweisigntool@1.0.so
 vendor/lib64/vendor.huawei.hardware.hwdisplay.displayengine@1.0.so
 vendor/lib64/vendor.huawei.hardware.hwdisplay.displayengine@1.1.so
 vendor/lib64/vendor.huawei.hardware.hwdisplay.displayengine@1.2.so
-vendor/lib64/vendor.huawei.hardware.hwdisplay@1.0.so
-vendor/lib64/vendor.huawei.hardware.hwstp@1.0.so
-vendor/lib64/vendor.huawei.hardware.iked@1.0.so
-vendor/lib64/vendor.huawei.hardware.libteec@3.0.so
-vendor/lib64/vendor.huawei.hardware.modemchr@1.0.so
-vendor/lib64/vendor.huawei.hardware.modempatch@1.0.so
-vendor/lib64/vendor.huawei.hardware.nfc@1.0.so
-vendor/lib64/vendor.huawei.hardware.otasimlock@1.0.so
-vendor/lib64/vendor.huawei.hardware.otasimlock@1.1.so
 vendor/lib64/vendor.huawei.hardware.perfgenius@2.0.so
 vendor/lib64/vendor.huawei.hardware.radio.chr@1.0.so
 vendor/lib64/vendor.huawei.hardware.radio.deprecated@1.0.so
@@ -454,7 +367,6 @@ vendor/lib64/vendor.huawei.hardware.radio.ims@1.1.so
 vendor/lib64/vendor.huawei.hardware.radio.ims@1.2.so
 vendor/lib64/vendor.huawei.hardware.radio@2.0.so
 vendor/lib64/vendor.huawei.hardware.sensors@1.0.so
-vendor/lib64/vendor.huawei.hardware.tp@1.0.so
 vendor/lib64/vendor.huawei.hardware.wifi@1.0.so
 vendor/lib64/vendor.huawei.hardware.wifi@1.1.so
 vendor/lib64/vendor.huawei.hardware.wifi.supplicant@3.0.so;DISABLE_CHECKELF
@@ -1845,12 +1757,10 @@ vendor/etc/camera/watermark/dm.png
 vendor/etc/camera/watermark/param.xml
 vendor/etc/gnss/config/gnss_config_hisi.xml
 vendor/etc/gnss/config/gnss_lss_config_thirdparty.bin
-vendor/etc/gnss/config/gnss_lss_config_thirdparty_with_gal.bin
 vendor/etc/gnss/config/gnss_lss_rfg_key_thirdparty.pem
 vendor/etc/gnss/config/gnss_lss_slp_thirdparty.p12
 vendor/etc/gnss/config/gnss_lss_slp_thirdparty_with_gal.p12
 vendor/etc/gnss/config/gnss_suplconfig_hisi.xml
-vendor/etc/gnss/gnss_lss_thirdparty.conf
 vendor/etc/gnss/license.key
 vendor/etc/gnss/pgnss_rxn_1102a.conf
 vendor/etc/gnss/rmd/c/a_1
@@ -1870,33 +1780,11 @@ vendor/etc/hiai/default/ai_computing_resource.xml
 vendor/etc/hiai/default/ai_config.xml
 vendor/etc/hiai/default/ai_framework.xml
 vendor/etc/hiai/default/ai_server.properties
-vendor/etc/hisecd/scd.conf
-vendor/etc/hisecd/stp.conf
-vendor/etc/ikedconfig/default.conf
-vendor/etc/ikedconfig/ikedconfig.ini
-vendor/etc/ikedconfig/racoon2.conf
-vendor/etc/ikedconfig/root_cert/21603.cer
-vendor/etc/ikedconfig/tunnel_ike.conf
-vendor/etc/ikedconfig/tunnel_ike_natt.conf
-vendor/etc/ikedconfig/vals.conf
-vendor/etc/init/activity_recognition_service.rc
 vendor/etc/init/android.hardware.drm@1.2-service-lazy.widevine.rc
-vendor/etc/init/aptouch_daemon.rc
-vendor/etc/init/hinetmanager.rc
-vendor/etc/init/hisecd.rc
-vendor/etc/init/modemchr_service.rc
 vendor/etc/init/vendor.huawei.hardware.gnss@2.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.graphics.mediacomm@2.0-service.rc
-vendor/etc/init/vendor.huawei.hardware.hisupl@1.0-service.rc
-vendor/etc/init/vendor.huawei.hardware.hwdisplay.displayengine@1.2-service.rc
-vendor/etc/init/vendor.huawei.hardware.hwdisplay@1.0-service.rc
-vendor/etc/init/vendor.huawei.hardware.hwsecurity-service.rc
-vendor/etc/init/vendor.huawei.hardware.libteec@3.0-service.rc
-vendor/etc/init/vendor.huawei.hardware.modempatch@1.0-service.rc
-vendor/etc/init/vendor.huawei.hardware.otasimlock@1.1-service.rc
 vendor/etc/init/vendor.huawei.hardware.perfgenius@2.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.sensors@1.0-service.rc
-vendor/etc/init/vendor.huawei.hardware.tp@1.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.wifi@1.1-service.rc
 vendor/etc/modemConfig/balong/FieldTest.cfg
 vendor/etc/modemConfig/balong/basic_name
