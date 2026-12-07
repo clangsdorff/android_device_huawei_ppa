@@ -84,11 +84,6 @@
         <fqname>@1.2::ISupplicant/default</fqname>
     </hal>
     <hal format="hidl">
-        <name>vendor.huawei.hardware.activity_recognition</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.1::IActivityRecognition/default</fqname>
-    </hal>
-    <hal format="hidl">
         <name>vendor.huawei.hardware.ai</name>
         <transport>hwbinder</transport>
         <fqname>@1.2::IAiEngineService/hiaiserver</fqname>
@@ -121,60 +116,10 @@
         <fqname>@2.0::IMediaComm/default</fqname>
     </hal>
     <hal format="hidl">
-        <name>vendor.huawei.hardware.hinetmanager</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::IHinetmanagerDevice/default</fqname>
-    </hal>
-    <hal format="hidl">
         <name>vendor.huawei.hardware.hisiradio</name>
         <transport>hwbinder</transport>
         <fqname>@1.3::IHisiRadio/hisi1</fqname>
         <fqname>@1.3::IHisiRadio/hisi2</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.hisupl</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::ISuplclienttoserverInterface/default</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.huaweiantitheft</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::IHuaweiAntiTheft/huaweiantitheft</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.huaweisigntool</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::ISignTool/huaweisigntool</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.hwdisplay</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::IDisplay/default</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.hwdisplay.displayengine</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.2::IDisplayEngineWrapper/default</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.hwstp</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::IHwStp/hwstp</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.iked</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::IIkedDevice/default</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.libteec</name>
-        <transport>hwbinder</transport>
-        <fqname>@3.0::ILibteecGlobal/default</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.modemchr</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::IModemchrDevice/default</fqname>
     </hal>
     <hal format="hidl">
         <name>vendor.huawei.hardware.perfgenius</name>
@@ -209,11 +154,6 @@
         <name>vendor.huawei.hardware.sensors</name>
         <transport>hwbinder</transport>
         <fqname>@1.0::ISensors/default</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.tp</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::ITouchscreen/default</fqname>
     </hal>
     <hal format="hidl">
         <name>vendor.huawei.hardware.wifi</name>
