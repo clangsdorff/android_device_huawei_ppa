@@ -166,7 +166,48 @@
             "VrThreshold": "NAN",
             "Multiplier": 0.001,
             "PollingDelay": 30000,
-            "PassiveDelay": 3000
+            "PassiveDelay": 3000,
+            "BindedCdevInfo": [
+                {
+                    "CdevRequest": "thermal-cpufreq-0",
+                    "LimitInfo": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        1
+                    ],
+                    "Disabled": true
+                },
+                {
+                    "CdevRequest": "thermal-cpufreq-1",
+                    "LimitInfo": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        1
+                    ],
+                    "Disabled": true
+                },
+                {
+                    "CdevRequest": "thermal-devfreq-0",
+                    "LimitInfo": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        1
+                    ],
+                    "Disabled": true
+                }
+            ]
         }
     ],
     "CoolingDevices": [
