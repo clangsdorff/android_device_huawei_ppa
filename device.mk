@@ -77,7 +77,7 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.biometrics.fingerprint-service.ppa
 
-# Gatekeeper & Keymaster (aosp passthrough impls over the stock tee clients)
+# Gatekeeper & Keymaster (stock prebuilt blobs)
 PRODUCT_PACKAGES += \
     android.hardware.gatekeeper@1.0-impl \
     android.hardware.gatekeeper@1.0-service \
