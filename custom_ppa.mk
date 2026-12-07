@@ -61,3 +61,6 @@ PRODUCT_VENDOR_PROPERTIES += \
 
 PRODUCT_ODM_PROPERTIES += \
     ro.odm.build.fingerprint=HUAWEI/PPAH-L22/HWPPA-H:10/HUAWEIPPAH-L22/10.1.1.176C432:user/release-keys
+
+# Release config, outside release/ so other products in the tree do not load it
+PRODUCT_RELEASE_CONFIG_MAPS += device/huawei/ppa/release_config/release_config_map.textproto
