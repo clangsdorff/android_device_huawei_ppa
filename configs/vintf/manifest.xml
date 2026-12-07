@@ -69,11 +69,6 @@
         <fqname>@1.1::IRadioConfig/hisi</fqname>
     </hal>
     <hal format="hidl">
-        <name>android.hardware.sensors</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::ISensors/default</fqname>
-    </hal>
-    <hal format="hidl">
         <name>android.hardware.wifi</name>
         <transport>hwbinder</transport>
         <fqname>@1.3::IWifi/default</fqname>
@@ -149,11 +144,6 @@
         <transport>hwbinder</transport>
         <fqname>@1.0::IOemHook/hisi1</fqname>
         <fqname>@1.0::IOemHook/hisi2</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.huawei.hardware.sensors</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::ISensors/default</fqname>
     </hal>
     <hal format="hidl">
         <name>vendor.huawei.hardware.wifi</name>

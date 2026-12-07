@@ -218,6 +218,10 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.radio-service.ppa
 
+# Sensors
+PRODUCT_PACKAGES += \
+    android.hardware.sensors@1.0-service.ppa
+
 # Thermal
 PRODUCT_PACKAGES += \
     android.hardware.thermal-service.pixel \
