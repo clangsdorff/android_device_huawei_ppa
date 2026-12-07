@@ -465,6 +465,14 @@ Result SensorHub::flush(int32_t handle) {
     return Result::OK;
 }
 
+void SensorHub::cancelPoll() {
+    {
+        std::lock_guard<std::mutex> lock(queueMutex_);
+        ++pollGen_;
+    }
+    queueCv_.notify_all();
+}
+
 int SensorHub::poll(int32_t maxCount, std::vector<Event>* outEvents) {
     if (maxCount <= 0 || outEvents == nullptr) {
         return -EINVAL;
@@ -476,10 +484,17 @@ int SensorHub::poll(int32_t maxCount, std::vector<Event>* outEvents) {
         releaseWakeLockLocked();
     }
 
-    queueCv_.wait(lock, [this]() { return !eventQueue_.empty() || !running_.load(); });
+    const uint64_t gen = pollGen_;
+    queueCv_.wait(lock, [this, gen]() {
+        return !eventQueue_.empty() || !running_.load() || pollGen_ != gen;
+    });
 
-    if (eventQueue_.empty()) {
+    if (!running_.load()) {
         return -EINTR;
+    }
+    if (pollGen_ != gen) {
+        outEvents->clear();
+        return 0;
     }
 
     outEvents->clear();

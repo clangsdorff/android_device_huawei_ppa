@@ -7,11 +7,7 @@
 
 #include "Sensors.h"
 
-#include <android-base/logging.h>
-#include <unistd.h>
-
 #include <cerrno>
-#include <cstdlib>
 #include <vector>
 
 namespace android::hardware::sensors::V1_0::ppa {
@@ -74,21 +70,22 @@ Return<void> Sensors::poll(int32_t maxCount, poll_cb _hidl_cb) {
     hidl_vec<Event> outEvents;
     hidl_vec<SensorInfo> dynamicSensorsAdded;
 
-    std::unique_lock<std::mutex> lock(pollMutex_, std::try_to_lock);
-    if (!lock.owns_lock()) {
-        // A poll() left by a dead system_server still holds the lock. An error here makes
-        // SensorService abort, so restart and let the framework reconnect.
-        LOG(ERROR) << "poll() re-entry, restarting";
-        _exit(EXIT_FAILURE);
-    }
-
     if (maxCount <= 0) {
         _hidl_cb(Result::BAD_VALUE, outEvents, dynamicSensorsAdded);
         return Void();
     }
 
+    std::unique_lock<std::mutex> lock(pollMutex_, std::try_to_lock);
+    if (!lock.owns_lock()) {
+        // Wake any stale poll() left behind by a dead system_server, then serialize.
+        hub_.cancelPoll();
+        lock.lock();
+    }
+
     std::vector<Event> events;
     int count = hub_.poll(maxCount, &events);
+    lock.unlock();
+
     if (count < 0) {
         Result err = (count == -EINVAL) ? Result::BAD_VALUE : Result::INVALID_OPERATION;
         _hidl_cb(err, outEvents, dynamicSensorsAdded);

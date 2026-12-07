@@ -41,6 +41,7 @@ class SensorHub {
     Result batch(int32_t handle, int64_t samplingPeriodNs, int64_t maxReportLatencyNs);
     Result flush(int32_t handle);
     int poll(int32_t maxCount, std::vector<Event>* outEvents);
+    void cancelPoll();
 
   private:
     struct SensorState {
@@ -84,6 +85,7 @@ class SensorHub {
     std::mutex queueMutex_;
     std::condition_variable queueCv_;
     std::deque<Event> eventQueue_;
+    uint64_t pollGen_ = 0;
     size_t pendingWakeupCount_ = 0;
     bool wakeLockHeld_ = false;
     std::atomic<bool> running_{false};
