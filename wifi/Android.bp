@@ -1,0 +1,31 @@
+//
+// SPDX-FileCopyrightText: 2026 Langsdorff
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libwifi-hal-hisi",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: [
+        "hisi_nl.cpp",
+        "link_stats.cpp",
+        "wifi_hal_hisi.cpp",
+    ],
+    header_libs: ["wifi_legacy_headers"],
+    shared_libs: ["liblog"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fvisibility=hidden",
+    ],
+}
+
+prebuilt_etc {
+    name: "wifi_vendor_hal_hisi.xml",
+    src: "vendor_hals/hisi.xml",
+    filename: "hisi.xml",
+    sub_dir: "wifi/vendor_hals",
+    vendor: true,
+}
