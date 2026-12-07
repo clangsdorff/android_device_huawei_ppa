@@ -45,11 +45,11 @@ PRODUCT_PACKAGES += \
     android.hardware.audio.effect@6.0-impl \
     android.hardware.bluetooth.audio-impl \
     audio.bluetooth.default \
-    audio.primary.default \
     audio.primary.ppa \
     audio.r_submix.default \
-    audio.usb.default \
-    libaudioclient \
+    audio.usb.default
+
+PRODUCT_PACKAGES_DEBUG += \
     tinycap \
     tinymix \
     tinypcminfo \
