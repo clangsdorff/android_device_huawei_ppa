@@ -144,7 +144,8 @@ int GenlSocket::transact(uint16_t type, uint8_t cmd, const AttrBuf& attrs,
         if (mh.msg_flags & MSG_TRUNC) return -EMSGSIZE;
         if (mh.msg_namelen != sizeof(from) || from.nl_pid != 0) continue;
 
-        size_t left = static_cast<size_t>(n);
+        // NLMSG_NEXT subtracts the aligned length, an unaligned tail would wrap left.
+        size_t left = NLMSG_ALIGN(static_cast<size_t>(n));
         const nlmsghdr* h = reinterpret_cast<const nlmsghdr*>(rx_.data());
         for (; NLMSG_OK(h, left); h = NLMSG_NEXT(h, left)) {
             if (h->nlmsg_seq != seq) continue;
