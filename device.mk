@@ -240,8 +240,11 @@ PRODUCT_PACKAGES += \
 
 # Wi-Fi
 PRODUCT_PACKAGES += \
+    android.hardware.wifi-service \
     android.hardware.wifi.supplicant@1.2.vendor \
-    hostapd
+    hostapd \
+    libwifi-hal-hisi \
+    wifi_vendor_hal_hisi.xml
 
 PRODUCT_COPY_FILES += \
     $(foreach f,cfg_ppa_lx2_hisi.ini cfg_ppa_lx2vb_hisi.ini,\
