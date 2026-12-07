@@ -1,26 +1,17 @@
-# crDroid device tree for Huawei P Smart 2021 (PPA-LX2)
+# PixelOS device tree for Huawei P Smart 2021 (PPA-LX2)
 
 **Status**
-- crDroid 17.0 (Android 17) on the stock EMUI 10.1.1.176 vendor and the 4.14 kernel.
-- Most HALs are the stock Kirin 710A blobs. Audio, gralloc, composer, soundtrigger, keymaster and gatekeeper use the AOSP passthrough impls, the audio service is built from `audio/`, fingerprint uses the Silead HAL in `fingerprint/`, bluetooth the HCI HAL in `bluetooth/`.
+- PixelOS 17 (Android 17) on the stock EMUI 10.1.1.176 vendor and the 4.14 kernel.
+- Most HALs are the stock Kirin 710A blobs. Audio uses the wrapper and service in `audio/` over the stock primary HAL, gralloc mapper in `gralloc/`, fingerprint the Silead HAL in `fingerprint/`, bluetooth the HCI HAL in `bluetooth/`, and radio the AIDL compat service in `radio/`. Allocator and composer use the AOSP impls.
 - SELinux is enforcing.
 
 # Building
 
-1. Sync crDroid:
+1. Sync PixelOS:
 ```
-repo init -u https://github.com/crdroidandroid/android.git -b 17.0 --git-lfs
+repo init -u https://github.com/PixelOS-AOSP/android_manifest.git -b seventeen --git-lfs
 ```
-2. Add the device repos to `.repo/local_manifests/ppa.xml` and sync:
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<manifest>
-    <remote name="clangsdorff" fetch="https://github.com/clangsdorff" />
-    <project path="device/huawei/ppa" name="android_device_huawei_ppa" remote="clangsdorff" revision="main" />
-    <project path="vendor/huawei/ppa" name="proprietary_vendor_huawei_ppa" remote="clangsdorff" revision="main" />
-    <project path="kernel/huawei/kirin710" name="ppa-lx2-kernel" remote="clangsdorff" revision="main" />
-</manifest>
-```
+2. Copy `local_manifests/ppa.xml` to `.repo/local_manifests/ppa.xml` and sync:
 ```
 repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 ```
@@ -33,7 +24,7 @@ Use `apply.sh --reset` after a patch in `patches/` was changed or removed, it de
 4. Build:
 ```
 source build/envsetup.sh
-lunch lineage_ppa-cp2a-userdebug
+lunch custom_ppa-cp2a-userdebug
 m bootimage superimage
 ```
 
@@ -58,7 +49,7 @@ fastboot -S 256M flash super super.img
 
 **Credits**
 - LineageOS for `extract-utils` and the device tree layout
-- crDroid
+- PixelOS
 - phhusson and TrebleDroid, cawilliamson (treble_restlessos), ponces and ChonDoit for the legacy kernel patches
 
 **Device & Notes**
