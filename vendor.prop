@@ -46,6 +46,7 @@ ro.surface_flinger.supports_background_blur=0
 # LMKD
 ro.lmk.kill_heaviest_task=true
 ro.lmk.kill_timeout_ms=100
+ro.lmk.lowmem_min_oom_score=951
 ro.lmk.psi_complete_stall_ms=700
 ro.lmk.psi_partial_stall_ms=70
 ro.lmk.swap_compression_ratio=3
