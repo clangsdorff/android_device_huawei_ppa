@@ -32,6 +32,7 @@ BOARD_HAVE_BLUETOOTH := true
 $(call soong_config_set_bool,android_hardware_audio,skip_speaker_layout_channel_mask_field,true)
 
 # Display / Graphics
+NUM_FRAMEBUFFER_SURFACE_BUFFERS := 3
 TARGET_SCREEN_DENSITY := 420
 TARGET_USES_VULKAN := false
 

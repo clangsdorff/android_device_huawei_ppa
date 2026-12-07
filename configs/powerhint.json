@@ -384,13 +384,13 @@
             "PowerHint": "EXPENSIVE_RENDERING",
             "Node": "GPUMinFreq",
             "Duration": 0,
-            "Value": "682000000"
+            "Value": "826000000"
         },
         {
             "PowerHint": "EXPENSIVE_RENDERING",
             "Node": "DDRMinFreq",
             "Duration": 0,
-            "Value": "902000000"
+            "Value": "1245000000"
         },
         {
             "PowerHint": "LOW_POWER",
