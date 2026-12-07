@@ -6,8 +6,6 @@ vendor.wlan.driver.                                                 u:object_r:v
 vendor.camera.                                                      u:object_r:vendor_camera_prop:s0
 vendor.huawei.                                                      u:object_r:vendor_huawei_prop:s0
 odm.thp.                                                            u:object_r:vendor_huawei_prop:s0
-ro.vendor.hisecd.                                                   u:object_r:vendor_huawei_prop:s0
-persist.vendor.hisecd.                                              u:object_r:vendor_huawei_prop:s0
 ro.vendor.user_hota_update                                          u:object_r:vendor_huawei_prop:s0
 ro.vendor.config.                                                   u:object_r:vendor_huawei_prop:s0
 persist.vendor.irqbalance.                                          u:object_r:vendor_huawei_prop:s0

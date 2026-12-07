@@ -15,7 +15,6 @@ type perfgenius_data_file, file_type, data_file_type;
 type hisi_fp_data_file, file_type, data_file_type;
 type hisi_bt_data_file, file_type, data_file_type;
 type wifi_vendor_data_file, file_type, data_file_type;
-type hinetmanager_data_file, file_type, data_file_type;
 type oeminfo_socket, file_type;
 type oeminfo_file, file_type;
 type tee_socket, file_type;

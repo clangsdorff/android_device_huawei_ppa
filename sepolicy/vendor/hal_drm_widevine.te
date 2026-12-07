@@ -7,6 +7,5 @@ allow hal_drm_widevine mediadrm_vendor_data_file:dir create_dir_perms;
 allow hal_drm_widevine mediadrm_vendor_data_file:file create_file_perms;
 allow hal_drm_widevine tee_device:chr_file rw_file_perms;
 allow hal_drm_widevine ion_device:chr_file rw_file_perms;
-allow hal_drm_widevine hal_libteec_hwservice:hwservice_manager find;
 binder_call(hal_drm_widevine, tee)
 allow hal_drm_widevine tee:unix_stream_socket connectto;

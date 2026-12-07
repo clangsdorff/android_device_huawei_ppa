@@ -17,16 +17,11 @@ allow rild self:tun_socket create_socket_perms_no_ioctl;
 allow rild self:capability net_raw;
 
 allow rild hal_telephony_hwservice:hwservice_manager { add find };
-allow rild hal_hinetmanager_hwservice:hwservice_manager { add find };
-allow rild hal_iked_hwservice:hwservice_manager { add find };
 allow rild oeminfo_socket:sock_file write;
 allow rild oeminfo_nvm:unix_stream_socket connectto;
 allow rild oeminfo_file:dir rw_dir_perms;
 allow rild oeminfo_file:file { r_file_perms unlink };
 allow rild proc_net:file w_file_perms;
-allow rild hinetmanager_data_file:dir create_dir_perms;
-allow rild hinetmanager_data_file:file create_file_perms;
-type_transition rild vendor_data_file:dir hinetmanager_data_file "hinetmanager";
 allow rild vendor_data_file:dir { add_name write };
 
 get_prop(rild, vendor_huawei_prop)
