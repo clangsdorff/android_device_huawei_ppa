@@ -103,7 +103,7 @@ constexpr SensorTableEntry kDefaultSensors[] = {
                 .power = 0.23f,
                 .minDelay = 5000,
                 .maxDelay = 200000,
-                // Keep FIFO 0 so framework never uses BATCH ioctl (20ms batched hub data is 1/4x).
+                // No FIFO: batched hub data was once seen at 1/4 scale, cause unknown.
                 .fifoReservedEventCount = 0,
                 .fifoMaxEventCount = 0,
                 .flags = 0x0,
