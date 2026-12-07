@@ -793,14 +793,6 @@ on property:ro.boot.vendor.ddrsize=8
     write /sys/block/zram0/comp_algorithm lz4
     swapon_all /vendor/etc/fstab.zram2240m
 
-on property:ro.vendor.config.hw_vowifi=true
-    class_start vowifi
-
-service hivwserver /vendor/bin/hivwserver
-    class vowifi
-    user system
-    group audio inet net_bt net_bt_admin net_bw_acct system
-
 service hiaiserver /vendor/bin/hiaiserver
     class late_start
     user system

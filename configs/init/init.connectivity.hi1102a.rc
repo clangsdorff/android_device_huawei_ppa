@@ -43,19 +43,6 @@ service fusd /vendor/bin/fusion_daemon
     user system
     group system root wakelock
 
-service octty /vendor/bin/octty
-    class core
-    user system
-    group system bluetooth root media
-    disabled
-    shutdown critical
-
-service oam_hisi /vendor/bin/oam_hisi
-    class main
-    user system
-    group system root wifi bluetooth
-    disabled
-
 service hisi_bfg /vendor/bin/start_connectivity_hi1102a dir_p_mode
     class late_start
     user root
@@ -63,10 +50,6 @@ service hisi_bfg /vendor/bin/start_connectivity_hi1102a dir_p_mode
     oneshot
 
 on property:vendor.setup_hi110x_modules=success
-    start octty
-    write /dev/kmsg "octty has started    "
-    start oam_hisi
-    write /dev/kmsg "oam_hisi has started    "
     start hignss
     write /dev/kmsg "hignss_1102a has started"
 
@@ -74,12 +57,6 @@ service hignss /vendor/bin/hignss_1102a -normal
     class main
     user gps
     group system inet root wakelock
-    disabled
-
-service watchlssd /vendor/bin/gnss_watchlssd_thirdparty_with_gal
-    class main
-    user gps
-    group system inet net_raw wakelock
     disabled
 
 # aosp wpa_supplicant stalls rcu inside the hi1102a driver, use the stock one
