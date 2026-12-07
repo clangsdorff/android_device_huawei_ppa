@@ -56,7 +56,7 @@ PRODUCT_PACKAGES += \
     tinyplay
 
 PRODUCT_COPY_FILES += \
-    $(foreach f,a2dp_audio_policy_configuration.xml a2dp_in_audio_policy_configuration.xml audio_effects.xml audio_policy_configuration.xml audio_policy_volumes.xml bluetooth_audio_policy_configuration.xml hearing_aid_audio_policy_configuration.xml r_submix_audio_policy_configuration.xml usb_audio_policy_configuration.xml,\
+    $(foreach f,audio_effects.xml audio_policy_configuration.xml audio_policy_volumes.xml bluetooth_audio_policy_configuration.xml r_submix_audio_policy_configuration.xml usb_audio_policy_configuration.xml,\
         $(LOCAL_PATH)/configs/audio/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/$(f)) \
     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
 
@@ -246,5 +246,5 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     $(foreach f,cfg_ppa_lx2_hisi.ini cfg_ppa_lx2vb_hisi.ini,\
         $(LOCAL_PATH)/configs/wifi/cfg_ppa_lx2_hisi.ini:$(TARGET_COPY_OUT_VENDOR)/etc/$(f)) \
-    $(foreach f,hostapd_hisi.conf p2p_supplicant.conf p2p_supplicant_hisi.conf p2p_supplicant_overlay.conf wpa_supplicant.conf wpa_supplicant_hisi.conf wpa_supplicant_overlay.conf,\
+    $(foreach f,p2p_supplicant.conf p2p_supplicant_hisi.conf p2p_supplicant_overlay.conf wpa_supplicant.conf wpa_supplicant_hisi.conf wpa_supplicant_overlay.conf,\
         $(LOCAL_PATH)/configs/wifi/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/wifi/$(f))
