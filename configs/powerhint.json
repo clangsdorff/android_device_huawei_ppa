@@ -237,6 +237,12 @@
             "Value": "596000000"
         },
         {
+            "PowerHint": "INTERACTION",
+            "Node": "PMQoSCpuDmaLatency",
+            "Duration": 300,
+            "Value": "0x0000002c"
+        },
+        {
             "PowerHint": "LAUNCH",
             "Node": "SchedtuneTopAppBoost",
             "Duration": 3000,
@@ -391,6 +397,24 @@
             "Node": "DDRMinFreq",
             "Duration": 0,
             "Value": "1245000000"
+        },
+        {
+            "PowerHint": "EXPENSIVE_RENDERING",
+            "Node": "CPULittleClusterMinFreq",
+            "Duration": 0,
+            "Value": "1152000"
+        },
+        {
+            "PowerHint": "EXPENSIVE_RENDERING",
+            "Node": "CPUBigClusterMinFreq",
+            "Duration": 0,
+            "Value": "1364000"
+        },
+        {
+            "PowerHint": "EXPENSIVE_RENDERING",
+            "Node": "SchedtuneTopAppBoost",
+            "Duration": 0,
+            "Value": "15"
         },
         {
             "PowerHint": "LOW_POWER",

@@ -324,13 +324,13 @@ on property:sys.boot_completed=1
 
     write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor schedutil
     restorecon_recursive /sys/devices/system/cpu/cpu4/cpufreq/schedutil
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/go_hispeed_load 90
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/hispeed_freq 1364000
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/go_hispeed_load 80
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/hispeed_freq 1536000
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/target_loads 80:1364000:85:1690000:95
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/above_hispeed_delay 39000:1536000:79000:1690000:19000
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/above_hispeed_delay 19000
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/min_sample_time 19000
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_down 1
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_up 0
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_up 1
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/io_is_busy 0
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/top_task_hist_size 3
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/top_task_stats_policy 0
