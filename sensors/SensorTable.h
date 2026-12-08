@@ -24,9 +24,14 @@ enum SensorHandle : int32_t {
     kHandleHall = 11,
     kHandleMagneticFieldUncal = 12,
     kHandleSignificantMotion = 15,
+    kHandleStepDetector = 16,
     kHandleStepCounter = 17,
     kHandleGeomagRotationVector = 18,
+    kHandleTiltDetector = 23,
     kHandleRpc = 24,
+    kHandleAccelerometerUncal = 27,
+    kHandleWakeGesture = 100,
+    kHandlePickUpGesture = 101,
 };
 
 enum SensorHubType : uint16_t {
@@ -42,16 +47,29 @@ enum SensorHubType : uint16_t {
     kHubHall = 16,
     kHubMagneticUncal = 17,
     kHubSignificantMotion = 20,
+    kHubStepDetector = 21,
     kHubStepCounter = 22,
     kHubGeomagRotateVector = 23,
+    kHubTiltDetector = 28,
     kHubRpc = 29,
+    kHubAccelerometerUncal = 32,
     kHubAdditionalInfo = 46,
+};
+
+enum MotionHubType : uint16_t {
+    kMotionPickup = 1,
+};
+
+enum class SensorSource : uint8_t {
+    kSensorHub,
+    kMotionHub,
 };
 
 struct SensorDescriptor {
     int32_t handle;
     uint16_t hubType;
     int32_t androidType;
+    SensorSource source;
     std::string name;
     std::string vendor;
     int32_t version;
@@ -86,6 +104,8 @@ struct SensorTableEntry {
     uint32_t fifoMaxEventCount;
     uint32_t flags;
     const char* sysfsInfoPath;
+    SensorSource source = SensorSource::kSensorHub;
+    bool requireSysfsList = true;
 };
 
 constexpr SensorTableEntry kDefaultSensors[] = {
@@ -300,6 +320,27 @@ constexpr SensorTableEntry kDefaultSensors[] = {
                 .sysfsInfoPath = nullptr,
         },
         {
+                .handle = kHandleStepDetector,
+                .hubType = kHubStepDetector,
+                .androidType = 18,
+                .name = "step Detector",
+                .vendor = "huawei",
+                .version = 1,
+                .typeAsString = "android.sensor.step_detector",
+                .requiredPermission = "",
+                .maxRange = 2147483648.0f,
+                .resolution = 1.0f,
+                .power = 0.23f,
+                .minDelay = 0,
+                .maxDelay = 0,
+                .fifoReservedEventCount = 0,
+                .fifoMaxEventCount = 0,
+                .flags = 0x6,
+                .sysfsInfoPath = nullptr,
+                .source = SensorSource::kSensorHub,
+                .requireSysfsList = false,
+        },
+        {
                 .handle = kHandleStepCounter,
                 .hubType = kHubStepCounter,
                 .androidType = 19,
@@ -355,6 +396,90 @@ constexpr SensorTableEntry kDefaultSensors[] = {
                 .fifoMaxEventCount = 0,
                 .flags = 0x2,
                 .sysfsInfoPath = nullptr,
+        },
+        {
+                .handle = kHandleTiltDetector,
+                .hubType = kHubTiltDetector,
+                .androidType = 22,
+                .name = "tilt Detector",
+                .vendor = "huawei",
+                .version = 1,
+                .typeAsString = "android.sensor.tilt_detector",
+                .requiredPermission = "",
+                .maxRange = 1.0f,
+                .resolution = 1.0f,
+                .power = 0.23f,
+                .minDelay = 0,
+                .maxDelay = 0,
+                .fifoReservedEventCount = 0,
+                .fifoMaxEventCount = 0,
+                .flags = 0x7,
+                .sysfsInfoPath = nullptr,
+                .source = SensorSource::kSensorHub,
+                .requireSysfsList = false,
+        },
+        {
+                .handle = kHandleAccelerometerUncal,
+                .hubType = kHubAccelerometerUncal,
+                .androidType = 35,
+                .name = "uncalibrated Accelerometer",
+                .vendor = "huawei",
+                .version = 1,
+                .typeAsString = "android.sensor.accelerometer_uncalibrated",
+                .requiredPermission = "",
+                .maxRange = 78.4532f,
+                .resolution = 0.009576807f,
+                .power = 0.23f,
+                .minDelay = 5000,
+                .maxDelay = 200000,
+                .fifoReservedEventCount = 0,
+                .fifoMaxEventCount = 0,
+                .flags = 0x0,
+                .sysfsInfoPath = nullptr,
+                .source = SensorSource::kSensorHub,
+                .requireSysfsList = false,
+        },
+        {
+                .handle = kHandleWakeGesture,
+                .hubType = kMotionPickup,
+                .androidType = 23,
+                .name = "wake Gesture",
+                .vendor = "huawei",
+                .version = 1,
+                .typeAsString = "android.sensor.wake_gesture",
+                .requiredPermission = "",
+                .maxRange = 1.0f,
+                .resolution = 1.0f,
+                .power = 0.23f,
+                .minDelay = -1,
+                .maxDelay = 0,
+                .fifoReservedEventCount = 0,
+                .fifoMaxEventCount = 0,
+                .flags = 0x5,
+                .sysfsInfoPath = nullptr,
+                .source = SensorSource::kMotionHub,
+                .requireSysfsList = false,
+        },
+        {
+                .handle = kHandlePickUpGesture,
+                .hubType = kMotionPickup,
+                .androidType = 25,
+                .name = "pickup Gesture",
+                .vendor = "huawei",
+                .version = 1,
+                .typeAsString = "android.sensor.pick_up_gesture",
+                .requiredPermission = "",
+                .maxRange = 1.0f,
+                .resolution = 1.0f,
+                .power = 0.23f,
+                .minDelay = -1,
+                .maxDelay = 0,
+                .fifoReservedEventCount = 0,
+                .fifoMaxEventCount = 0,
+                .flags = 0x5,
+                .sysfsInfoPath = nullptr,
+                .source = SensorSource::kMotionHub,
+                .requireSysfsList = false,
         },
 };
 

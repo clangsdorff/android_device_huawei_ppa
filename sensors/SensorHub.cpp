@@ -19,12 +19,14 @@
 #include <cstring>
 #include <ctime>
 #include <unordered_set>
+#include <utility>
 
 namespace android::hardware::sensors::V1_0::ppa {
 
 namespace {
 
 constexpr const char* kSensorHubDevice = "/dev/sensorhub";
+constexpr const char* kMotionHubDevice = "/dev/motionhub";
 constexpr const char* kSensorListPath = "/sys/devices/platform/huawei_sensor/sensor_list_info";
 constexpr const char* kLibSensorVerPath = "/sys/class/sensors/libsensor_ver";
 constexpr const char* kMagCalibMethodPath = "/sys/class/sensors/mag_sensor/calibrate_method";
@@ -36,6 +38,8 @@ constexpr const char* kWakeLockTimed = "ppa_sensors_hal 1000000000";
 constexpr size_t kMaxQueueSize = 4096;
 constexpr int32_t kMaxPollBatch = 128;
 constexpr size_t kReadBufSize = 1024;
+constexpr size_t kMotionReadBufSize = 1036;
+constexpr size_t kMotionHeaderSize = 12;
 constexpr size_t kMaxValueCount = 16;
 
 constexpr unsigned int kShbMagic = 0xB1;
@@ -44,6 +48,11 @@ constexpr unsigned long kShbIoctlDisable = _IOW(kShbMagic, 0x02, short);
 constexpr unsigned long kShbIoctlDelay = _IOW(kShbMagic, 0x03, short);
 constexpr unsigned long kShbIoctlBatch = _IOR(kShbMagic, 0x04, short);
 constexpr unsigned long kShbIoctlFlush = _IOR(kShbMagic, 0x05, short);
+
+constexpr unsigned long kMhbIoctlMotionStart = _IOW(kShbMagic, 0x01, short);
+constexpr unsigned long kMhbIoctlMotionStop = _IOW(kShbMagic, 0x02, short);
+
+constexpr uint32_t kReportingModeMask = 0xEu;
 
 struct IoctlPara {
     int32_t shbtype;
@@ -99,6 +108,11 @@ bool SensorHub::init() {
         return false;
     }
 
+    motionFd_ = open(kMotionHubDevice, O_RDONLY | O_CLOEXEC);
+    if (motionFd_ < 0) {
+        PLOG(WARNING) << "Failed to open " << kMotionHubDevice << "; motion gestures disabled";
+    }
+
     wakeLockFd_ = open(kWakeLockPath, O_WRONLY | O_CLOEXEC);
     wakeUnlockFd_ = open(kWakeUnlockPath, O_WRONLY | O_CLOEXEC);
     if (wakeLockFd_ < 0 || wakeUnlockFd_ < 0) {
@@ -111,6 +125,9 @@ bool SensorHub::init() {
 
     running_.store(true);
     readerThread_ = std::thread(&SensorHub::readerLoop, this);
+    if (motionFd_ >= 0) {
+        motionReaderThread_ = std::thread(&SensorHub::motionReaderLoop, this);
+    }
     return true;
 }
 
@@ -121,9 +138,16 @@ void SensorHub::stop() {
             close(fd_);
             fd_ = -1;
         }
+        if (motionFd_ >= 0) {
+            close(motionFd_);
+            motionFd_ = -1;
+        }
         queueCv_.notify_all();
         if (readerThread_.joinable()) {
             readerThread_.join();
+        }
+        if (motionReaderThread_.joinable()) {
+            motionReaderThread_.join();
         }
     }
 
@@ -243,10 +267,23 @@ void SensorHub::loadSensorList() {
     sensorInfos_.clear();
     sensorsByHandle_.clear();
     handleByHubType_.clear();
+    motionRefCounts_.clear();
+
+    bool hasAccel = !haveSysfsList ||
+                    exposedHandles.find(static_cast<uint16_t>(kHandleAccelerometer)) !=
+                            exposedHandles.end();
 
     for (const auto& entry : kDefaultSensors) {
-        if (haveSysfsList && exposedHandles.find(static_cast<uint16_t>(entry.handle)) ==
-                                     exposedHandles.end()) {
+        if (entry.source == SensorSource::kMotionHub) {
+            if (motionFd_ < 0) {
+                continue;
+            }
+        } else if (entry.requireSysfsList) {
+            if (haveSysfsList && exposedHandles.find(static_cast<uint16_t>(entry.handle)) ==
+                                         exposedHandles.end()) {
+                continue;
+            }
+        } else if (!hasAccel) {
             continue;
         }
 
@@ -254,6 +291,7 @@ void SensorHub::loadSensorList() {
                 .handle = entry.handle,
                 .hubType = entry.hubType,
                 .androidType = entry.androidType,
+                .source = entry.source,
                 .name = entry.name,
                 .vendor = entry.vendor,
                 .version = entry.version,
@@ -301,7 +339,9 @@ void SensorHub::loadSensorList() {
         state.timeoutMs = 0;
 
         sensorInfos_.push_back(std::move(info));
-        handleByHubType_[desc.hubType] = desc.handle;
+        if (desc.source == SensorSource::kSensorHub) {
+            handleByHubType_[desc.hubType] = desc.handle;
+        }
         sensorsByHandle_[desc.handle] = std::move(state);
     }
 
@@ -345,6 +385,16 @@ int SensorHub::sendDisable(uint16_t hubType) {
     return sendIoctl(kShbIoctlDisable, &para);
 }
 
+int SensorHub::sendMotionIoctl(unsigned long cmd, int32_t motionType) {
+    if (motionFd_ < 0) {
+        return -ENODEV;
+    }
+    if (ioctl(motionFd_, cmd, &motionType) < 0) {
+        return -errno;
+    }
+    return 0;
+}
+
 Result SensorHub::activate(int32_t handle, bool enabled) {
     std::lock_guard<std::mutex> lock(stateMutex_);
     auto it = sensorsByHandle_.find(handle);
@@ -353,6 +403,34 @@ Result SensorHub::activate(int32_t handle, bool enabled) {
     }
 
     SensorState& state = it->second;
+    if (state.desc.source == SensorSource::kMotionHub) {
+        if (state.active == enabled) {
+            return Result::OK;
+        }
+        int32_t& refCount = motionRefCounts_[state.desc.hubType];
+        int rc = 0;
+        if (enabled) {
+            if (refCount == 0) {
+                rc = sendMotionIoctl(kMhbIoctlMotionStart, static_cast<int32_t>(state.desc.hubType));
+            }
+            if (rc == 0) {
+                ++refCount;
+                state.active = true;
+            }
+        } else {
+            state.active = false;
+            if (refCount > 0 && --refCount == 0) {
+                rc = sendMotionIoctl(kMhbIoctlMotionStop, static_cast<int32_t>(state.desc.hubType));
+            }
+        }
+        if (rc != 0) {
+            LOG(ERROR) << "motion activate(handle=" << handle << ", enabled=" << enabled
+                       << ") failed: " << strerror(-rc);
+            return Result::BAD_VALUE;
+        }
+        return Result::OK;
+    }
+
     int rc = 0;
     if (enabled) {
         IoctlPara enablePara{};
@@ -393,6 +471,10 @@ Result SensorHub::batch(int32_t handle, int64_t samplingPeriodNs, int64_t maxRep
     }
 
     SensorState& state = it->second;
+    if (state.desc.source == SensorSource::kMotionHub) {
+        return Result::OK;
+    }
+
     int32_t periodMs =
             static_cast<int32_t>(std::min<int64_t>(samplingPeriodNs / 1000000LL, INT32_MAX));
     int32_t timeoutMs =
@@ -451,7 +533,7 @@ Result SensorHub::flush(int32_t handle) {
 
     const SensorState& state = it->second;
     // One-shot sensors must reject flush per Android Sensors HAL 1.0 spec.
-    if (state.desc.minDelay < 0 || !state.active) {
+    if (isOneShotSensor(state.desc.flags) || state.desc.minDelay < 0 || !state.active) {
         return Result::BAD_VALUE;
     }
 
@@ -554,38 +636,121 @@ void SensorHub::readerLoop() {
             continue;
         }
 
-        {
-            std::lock_guard<std::mutex> lock(queueMutex_);
-            if (eventQueue_.size() >= kMaxQueueSize) {
-                // Drop oldest non-wakeup event if queue backs up.
-                auto dropIt = eventQueue_.begin();
-                while (dropIt != eventQueue_.end()) {
-                    auto sit = sensorsByHandle_.find(dropIt->sensorHandle);
-                    bool dropWakeup = (dropIt->sensorType != SensorType::META_DATA &&
-                                       sit != sensorsByHandle_.end() &&
-                                       isWakeupSensor(sit->second.desc.flags));
-                    if (!dropWakeup) {
-                        break;
-                    }
-                    ++dropIt;
-                }
-                if (dropIt != eventQueue_.end()) {
-                    eventQueue_.erase(dropIt);
-                } else {
-                    eventQueue_.pop_front();
-                    if (pendingWakeupCount_ > 0) {
-                        --pendingWakeupCount_;
-                    }
-                }
-            }
+        enqueueEvent(ev, isWakeup);
+    }
+}
 
-            if (isWakeup) {
-                ++pendingWakeupCount_;
-                acquireWakeLockLocked();
+void SensorHub::enqueueEvent(const Event& ev, bool isWakeup) {
+    {
+        std::lock_guard<std::mutex> lock(queueMutex_);
+        if (eventQueue_.size() >= kMaxQueueSize) {
+            // Drop oldest non-wakeup event if queue backs up.
+            auto dropIt = eventQueue_.begin();
+            while (dropIt != eventQueue_.end()) {
+                auto sit = sensorsByHandle_.find(dropIt->sensorHandle);
+                bool dropWakeup = (dropIt->sensorType != SensorType::META_DATA &&
+                                   sit != sensorsByHandle_.end() &&
+                                   isWakeupSensor(sit->second.desc.flags));
+                if (!dropWakeup) {
+                    break;
+                }
+                ++dropIt;
             }
-            eventQueue_.push_back(ev);
+            if (dropIt != eventQueue_.end()) {
+                eventQueue_.erase(dropIt);
+            } else {
+                eventQueue_.pop_front();
+                if (pendingWakeupCount_ > 0) {
+                    --pendingWakeupCount_;
+                }
+            }
         }
-        queueCv_.notify_one();
+
+        if (isWakeup) {
+            ++pendingWakeupCount_;
+            acquireWakeLockLocked();
+        }
+        eventQueue_.push_back(ev);
+    }
+    queueCv_.notify_one();
+}
+
+void SensorHub::motionReaderLoop() {
+    uint8_t buf[kMotionReadBufSize];
+    int backoffMs = 0;
+
+    while (running_.load()) {
+        ssize_t n = read(motionFd_, buf, sizeof(buf));
+        if (n < 0) {
+            int err = errno;
+            if (!running_.load()) {
+                break;
+            }
+            if (err == EINTR) {
+                continue;
+            }
+            backoffMs = (backoffMs == 0) ? 10 : std::min(backoffMs * 2, 100);
+            LOG(WARNING) << "read(/dev/motionhub) failed: " << strerror(err);
+            std::this_thread::sleep_for(std::chrono::milliseconds(backoffMs));
+            continue;
+        }
+
+        if (n == 0) {
+            if (!running_.load()) {
+                break;
+            }
+            backoffMs = (backoffMs == 0) ? 10 : std::min(backoffMs * 2, 100);
+            std::this_thread::sleep_for(std::chrono::milliseconds(backoffMs));
+            continue;
+        }
+
+        backoffMs = 0;
+
+        if (static_cast<size_t>(n) < kMotionHeaderSize) {
+            continue;
+        }
+
+        int64_t timestamp = 0;
+        std::memcpy(&timestamp, buf, sizeof(timestamp));
+        uint8_t motionType = buf[8];
+        uint8_t motionResult = buf[9];
+        int8_t motionStatus = static_cast<int8_t>(buf[10]);
+
+        if (motionType != kMotionPickup || motionResult == 0) {
+            continue;
+        }
+
+        LOG(INFO) << "motionhub pickup: result=" << static_cast<int>(motionResult)
+                  << " status=" << static_cast<int>(motionStatus);
+
+        std::vector<std::pair<int32_t, int32_t>> fired;
+        {
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            for (auto& [handle, state] : sensorsByHandle_) {
+                if (state.desc.source == SensorSource::kMotionHub &&
+                    state.desc.hubType == motionType && state.active) {
+                    fired.emplace_back(handle, state.desc.androidType);
+                    state.active = false;
+                    int32_t& refCount = motionRefCounts_[motionType];
+                    if (refCount > 0) {
+                        --refCount;
+                    }
+                }
+            }
+            if (!fired.empty() && motionRefCounts_[motionType] == 0) {
+                (void)sendMotionIoctl(kMhbIoctlMotionStop, static_cast<int32_t>(motionType));
+            }
+        }
+
+        int64_t ts = (timestamp > 0) ? timestamp : bootTimeNs();
+        for (const auto& [handle, androidType] : fired) {
+            Event ev{};
+            ev.sensorHandle = handle;
+            ev.sensorType = static_cast<SensorType>(androidType);
+            ev.timestamp = ts;
+            ev.u.scalar = 1.0f;
+            enqueueEvent(ev, true);
+        }
     }
 }
 
@@ -730,8 +895,26 @@ bool SensorHub::parsePacket(const uint8_t* buf, size_t len, Event* outEvent, boo
             (void)activate(kHandleSignificantMotion, false);
             break;
         }
+        case kHubStepDetector:
+        case kHubTiltDetector: {
+            outEvent->u.scalar = 1.0f;
+            break;
+        }
         case kHubStepCounter: {
             outEvent->u.stepCount = (v[0] > 0) ? static_cast<uint64_t>(v[0]) : 0ULL;
+            break;
+        }
+        case kHubAccelerometerUncal: {
+            if (v[0] == 0 && v[1] == 0 && v[2] == 0) {
+                return false;
+            }
+            const float scale = 0.0095768f / accConvertCoff_;
+            outEvent->u.uncal.x = static_cast<float>(v[0]) * scale;
+            outEvent->u.uncal.y = static_cast<float>(v[1]) * scale;
+            outEvent->u.uncal.z = static_cast<float>(v[2]) * scale;
+            outEvent->u.uncal.x_bias = static_cast<float>(v[3]) * scale;
+            outEvent->u.uncal.y_bias = static_cast<float>(v[4]) * scale;
+            outEvent->u.uncal.z_bias = static_cast<float>(v[5]) * scale;
             break;
         }
         case kHubRpc: {
@@ -779,6 +962,10 @@ int64_t SensorHub::bootTimeNs() {
 
 bool SensorHub::isWakeupSensor(uint32_t flags) {
     return (flags & static_cast<uint32_t>(SensorFlagBits::WAKE_UP)) != 0;
+}
+
+bool SensorHub::isOneShotSensor(uint32_t flags) {
+    return (flags & kReportingModeMask) == static_cast<uint32_t>(SensorFlagBits::ONE_SHOT_MODE);
 }
 
 }  // namespace android::hardware::sensors::V1_0::ppa

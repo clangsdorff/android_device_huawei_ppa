@@ -59,8 +59,11 @@ class SensorHub {
     int sendDelay(uint16_t hubType, int32_t delayMs);
     int sendBatch(uint16_t hubType, int32_t periodMs, int32_t timeoutMs);
     int sendDisable(uint16_t hubType);
+    int sendMotionIoctl(unsigned long cmd, int32_t motionType);
 
     void readerLoop();
+    void motionReaderLoop();
+    void enqueueEvent(const Event& ev, bool isWakeup);
     bool parsePacket(const uint8_t* buf, size_t len, Event* outEvent, bool* isWakeup);
 
     void acquireWakeLockLocked();
@@ -68,9 +71,11 @@ class SensorHub {
 
     static int64_t bootTimeNs();
     static bool isWakeupSensor(uint32_t flags);
+    static bool isOneShotSensor(uint32_t flags);
 
     AlsLuxCallback alsLuxCb_;
     int fd_ = -1;
+    int motionFd_ = -1;
     int wakeLockFd_ = -1;
     int wakeUnlockFd_ = -1;
     bool wakeLockWarned_ = false;
@@ -79,6 +84,7 @@ class SensorHub {
     std::vector<SensorInfo> sensorInfos_;
     std::unordered_map<int32_t, SensorState> sensorsByHandle_;
     std::unordered_map<uint16_t, int32_t> handleByHubType_;
+    std::unordered_map<uint16_t, int32_t> motionRefCounts_;
 
     mutable std::mutex stateMutex_;
 
@@ -90,6 +96,7 @@ class SensorHub {
     bool wakeLockHeld_ = false;
     std::atomic<bool> running_{false};
     std::thread readerThread_;
+    std::thread motionReaderThread_;
 };
 
 }  // namespace android::hardware::sensors::V1_0::ppa
