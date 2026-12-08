@@ -63,6 +63,7 @@ class SensorHub {
 
     void readerLoop();
     void motionReaderLoop();
+    bool isPocketBlocked();
     void enqueueEvent(const Event& ev, bool isWakeup);
     bool parsePacket(const uint8_t* buf, size_t len, Event* outEvent, bool* isWakeup);
 
@@ -87,6 +88,13 @@ class SensorHub {
     std::unordered_map<uint16_t, int32_t> motionRefCounts_;
 
     mutable std::mutex stateMutex_;
+
+    std::mutex proxMutex_;
+    std::condition_variable proxCv_;
+    bool proxNear_ = false;
+    uint64_t proxSeq_ = 0;
+    bool fwkProxActive_ = false;
+    bool internalProxActive_ = false;
 
     std::mutex queueMutex_;
     std::condition_variable queueCv_;

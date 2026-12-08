@@ -41,6 +41,8 @@ constexpr size_t kReadBufSize = 1024;
 constexpr size_t kMotionReadBufSize = 1036;
 constexpr size_t kMotionHeaderSize = 12;
 constexpr size_t kMaxValueCount = 16;
+constexpr int32_t kPocketProxPeriodMs = 50;
+constexpr int32_t kPocketProxTimeoutMs = 150;
 
 constexpr unsigned int kShbMagic = 0xB1;
 constexpr unsigned long kShbIoctlEnable = _IOW(kShbMagic, 0x01, short);
@@ -143,6 +145,7 @@ void SensorHub::stop() {
             motionFd_ = -1;
         }
         queueCv_.notify_all();
+        proxCv_.notify_all();
         if (readerThread_.joinable()) {
             readerThread_.join();
         }
@@ -433,6 +436,10 @@ Result SensorHub::activate(int32_t handle, bool enabled) {
 
     int rc = 0;
     if (enabled) {
+        if (handle == kHandleProximity) {
+            std::lock_guard<std::mutex> plock(proxMutex_);
+            fwkProxActive_ = true;
+        }
         IoctlPara enablePara{};
         enablePara.shbtype = static_cast<int32_t>(state.desc.hubType);
         (void)sendIoctl(kShbIoctlEnable, &enablePara);
@@ -445,9 +452,20 @@ Result SensorHub::activate(int32_t handle, bool enabled) {
         }
         if (rc == 0) {
             state.active = true;
+        } else if (handle == kHandleProximity) {
+            std::lock_guard<std::mutex> plock(proxMutex_);
+            fwkProxActive_ = false;
         }
     } else {
-        rc = sendDisable(state.desc.hubType);
+        bool skipDisable = false;
+        if (handle == kHandleProximity) {
+            std::lock_guard<std::mutex> plock(proxMutex_);
+            fwkProxActive_ = false;
+            skipDisable = internalProxActive_;
+        }
+        if (!skipDisable) {
+            rc = sendDisable(state.desc.hubType);
+        }
         state.active = false;
     }
 
@@ -675,6 +693,59 @@ void SensorHub::enqueueEvent(const Event& ev, bool isWakeup) {
     queueCv_.notify_one();
 }
 
+bool SensorHub::isPocketBlocked() {
+    uint64_t startSeq = 0;
+    {
+        std::lock_guard<std::mutex> slock(stateMutex_);
+        if (sensorsByHandle_.find(kHandleProximity) == sensorsByHandle_.end()) {
+            return false;
+        }
+        {
+            std::lock_guard<std::mutex> plock(proxMutex_);
+            if (fwkProxActive_) {
+                return proxNear_;
+            }
+            startSeq = proxSeq_;
+            internalProxActive_ = true;
+        }
+
+        IoctlPara enablePara{};
+        enablePara.shbtype = kHubProximity;
+        (void)sendIoctl(kShbIoctlEnable, &enablePara);
+        if (sendDelay(kHubProximity, kPocketProxPeriodMs) != 0) {
+            std::lock_guard<std::mutex> plock(proxMutex_);
+            internalProxActive_ = false;
+            return false;
+        }
+    }
+
+    bool blocked = false;
+    {
+        std::unique_lock<std::mutex> plock(proxMutex_);
+        proxCv_.wait_for(plock, std::chrono::milliseconds(kPocketProxTimeoutMs),
+                         [this, startSeq]() {
+                             return proxSeq_ != startSeq || !running_.load();
+                         });
+        if (proxSeq_ != startSeq) {
+            blocked = proxNear_;
+        }
+    }
+
+    {
+        std::lock_guard<std::mutex> slock(stateMutex_);
+        bool disableHw = false;
+        {
+            std::lock_guard<std::mutex> plock(proxMutex_);
+            internalProxActive_ = false;
+            disableHw = !fwkProxActive_;
+        }
+        if (disableHw) {
+            (void)sendDisable(kHubProximity);
+        }
+    }
+    return blocked;
+}
+
 void SensorHub::motionReaderLoop() {
     uint8_t buf[kMotionReadBufSize];
     int backoffMs = 0;
@@ -717,6 +788,32 @@ void SensorHub::motionReaderLoop() {
         int8_t motionStatus = static_cast<int8_t>(buf[10]);
 
         if (motionType != kMotionPickup || motionResult == 0) {
+            continue;
+        }
+
+        bool hasActiveListener = false;
+        {
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            for (const auto& [handle, state] : sensorsByHandle_) {
+                (void)handle;
+                if (state.desc.source == SensorSource::kMotionHub &&
+                    state.desc.hubType == motionType && state.active) {
+                    hasActiveListener = true;
+                    break;
+                }
+            }
+        }
+        if (!hasActiveListener) {
+            continue;
+        }
+
+        if (isPocketBlocked()) {
+            LOG(INFO) << "motionhub pickup suppressed by proximity";
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            if (motionRefCounts_[motionType] > 0) {
+                (void)sendMotionIoctl(kMhbIoctlMotionStop, static_cast<int32_t>(motionType));
+                (void)sendMotionIoctl(kMhbIoctlMotionStart, static_cast<int32_t>(motionType));
+            }
             continue;
         }
 
@@ -852,6 +949,18 @@ bool SensorHub::parsePacket(const uint8_t* buf, size_t len, Event* outEvent, boo
             break;
         }
         case kHubProximity: {
+            bool near = (v[0] == 0);
+            bool forward = true;
+            {
+                std::lock_guard<std::mutex> plock(proxMutex_);
+                proxNear_ = near;
+                ++proxSeq_;
+                forward = fwkProxActive_;
+            }
+            proxCv_.notify_all();
+            if (!forward) {
+                return false;
+            }
             outEvent->u.scalar = static_cast<float>(v[0]) * 5.0f;
             break;
         }
