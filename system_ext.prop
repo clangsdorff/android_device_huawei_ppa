@@ -9,6 +9,7 @@ dalvik.vm.background-dex2oat-threads=4
 dalvik.vm.boot-dex2oat-threads=8
 dalvik.vm.dex2oat-cpu-set=0,1,2,3,4,5
 dalvik.vm.dex2oat-threads=4
+dalvik.vm.dex2oat64.enabled=true
 dalvik.vm.usap_pool_enabled=true
 ro.sys.fw.dex2oat_thread_count=4
 
