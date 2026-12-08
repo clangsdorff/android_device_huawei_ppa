@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Applies the ppa patches on top of a synced tree. Each directory maps to a
-# project path (frameworks_opt_telephony -> frameworks/opt/telephony).
+# project path (frameworks_opt_telephony -> frameworks/opt/telephony). Patches in
+# vendor/langsdorff/patches are applied after these when the directory exists.
 #
 #   apply.sh          apply, skip patches whose subject is already in the project
 #   apply.sh --reset  detach the patched projects to the manifest revision first
@@ -14,10 +15,13 @@ set -e
 
 top=$(cd "$(dirname "$0")/../../../.." && pwd)
 dir=$(cd "$(dirname "$0")" && pwd)
+extra="$top/vendor/langsdorff/patches"
 
 projects=()
-for p in "$dir"/*/; do
-    projects+=("$(basename "$p" | tr _ /)")
+for p in "$dir"/*/ "$extra"/*/; do
+    [ -d "$p" ] || continue
+    proj=$(basename "$p" | tr _ /)
+    [[ " ${projects[*]} " == *" $proj "* ]] || projects+=("$proj")
 done
 
 if [ "$1" = "--reset" ]; then
@@ -25,7 +29,8 @@ if [ "$1" = "--reset" ]; then
 fi
 
 for proj in "${projects[@]}"; do
-    for f in "$dir/$(echo "$proj" | tr / _)"/*.patch; do
+    name=$(echo "$proj" | tr / _)
+    for f in "$dir/$name"/*.patch "$extra/$name"/*.patch; do
         [ -e "$f" ] || continue
         subject=$(git mailinfo /dev/null /dev/null < "$f" | sed -n 's/^Subject: //p')
         if git -C "$top/$proj" log -100 --format=%s | grep -qxF -- "$subject"; then
