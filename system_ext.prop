@@ -15,9 +15,6 @@ ro.sys.fw.dex2oat_thread_count=4
 # Face unlock
 ro.face.sense_service.camera_id=1
 
-# Graphics
-ro.sf.blurs_are_expensive=1
-
 # Radio (read by the stock ril)
 persist.radio.defdualltecap=0
 persist.radio.defdualsimltemenu=true
