@@ -159,7 +159,7 @@ on init
     chmod 660 /dev/iaware_qos_ctrl
 #Added for qosctrl end
 
-    write /sys/class/devfreq/gpufreq/gpu_scene_aware/scene_para 0:85:567000000:100:20,80:567000000:90:682000000:80
+    write /sys/class/devfreq/gpufreq/gpu_scene_aware/scene_para 0:80:596000000:100:8,75:596000000:85:749000000:85
 
     write /sys/class/devfreq/ddrfreq/min_freq 1622000000
     write /sys/class/devfreq/ddrfreq/max_freq 1622000000
