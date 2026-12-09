@@ -173,6 +173,7 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     ApertureOverlay \
     FrameworkResOverlay \
+    LauncherOverlay \
     SettingsProviderOverlay \
     SettingsOverlay \
     SystemUIOverlay \
