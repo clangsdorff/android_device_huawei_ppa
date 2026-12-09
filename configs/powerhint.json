@@ -228,19 +228,13 @@
             "PowerHint": "INTERACTION",
             "Node": "DDRMinFreq",
             "Duration": 1000,
-            "Value": "1245000000"
+            "Value": "902000000"
         },
         {
             "PowerHint": "INTERACTION",
             "Node": "GPUMinFreq",
             "Duration": 1200,
             "Value": "596000000"
-        },
-        {
-            "PowerHint": "INTERACTION",
-            "Node": "PMQoSCpuDmaLatency",
-            "Duration": 300,
-            "Value": "0x0000002c"
         },
         {
             "PowerHint": "LAUNCH",
