@@ -37,6 +37,7 @@ constexpr const char* kWakeLockTimed = "ppa_sensors_hal 1000000000";
 
 constexpr size_t kMaxQueueSize = 4096;
 constexpr int32_t kMaxPollBatch = 128;
+constexpr int32_t kMaxSoftwareLatencyMs = 1000;
 constexpr size_t kReadBufSize = 1024;
 constexpr size_t kMotionReadBufSize = 1036;
 constexpr size_t kMotionHeaderSize = 12;
@@ -512,6 +513,14 @@ Result SensorHub::batch(int32_t handle, int64_t samplingPeriodNs, int64_t maxRep
     }
 
     if (handle == kHandleAccelerometer || state.desc.fifoMaxEventCount == 0) {
+        // No usable hub fifo: honor the report latency by holding events in poll() instead.
+        int32_t swLatencyMs = isWakeupSensor(state.desc.flags)
+                                      ? 0
+                                      : std::min(timeoutMs, kMaxSoftwareLatencyMs);
+        {
+            std::lock_guard<std::mutex> qlock(queueMutex_);
+            swLatencyMsByHandle_[handle] = swLatencyMs;
+        }
         timeoutMs = 0;
     } else if (periodMs > 0 && timeoutMs > 0) {
         int32_t maxTimeout = static_cast<int32_t>(state.desc.fifoMaxEventCount) * periodMs;
@@ -588,6 +597,11 @@ int SensorHub::poll(int32_t maxCount, std::vector<Event>* outEvents) {
     queueCv_.wait(lock, [this, gen]() {
         return !eventQueue_.empty() || !running_.load() || pollGen_ != gen;
     });
+    while (running_.load() && pollGen_ == gen && !eventQueue_.empty() &&
+           static_cast<int32_t>(eventQueue_.size()) < limit &&
+           std::chrono::steady_clock::now() < deliverDeadline_) {
+        queueCv_.wait_until(lock, deliverDeadline_);
+    }
 
     if (!running_.load()) {
         return -EINTR;
@@ -611,6 +625,9 @@ int SensorHub::poll(int32_t maxCount, std::vector<Event>* outEvents) {
             }
         }
         outEvents->push_back(ev);
+    }
+    if (!eventQueue_.empty()) {
+        deliverDeadline_ = std::chrono::steady_clock::now();
     }
 
     return static_cast<int>(outEvents->size());
@@ -687,6 +704,17 @@ void SensorHub::enqueueEvent(const Event& ev, bool isWakeup) {
         if (isWakeup) {
             ++pendingWakeupCount_;
             acquireWakeLockLocked();
+        }
+        int32_t latencyMs = 0;
+        if (!isWakeup && ev.sensorType != SensorType::META_DATA) {
+            auto lit = swLatencyMsByHandle_.find(ev.sensorHandle);
+            if (lit != swLatencyMsByHandle_.end()) {
+                latencyMs = lit->second;
+            }
+        }
+        auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(latencyMs);
+        if (eventQueue_.empty() || deadline < deliverDeadline_) {
+            deliverDeadline_ = deadline;
         }
         eventQueue_.push_back(ev);
     }

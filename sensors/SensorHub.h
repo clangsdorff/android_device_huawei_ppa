@@ -10,6 +10,7 @@
 #include <android/hardware/sensors/1.0/types.h>
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -101,6 +102,8 @@ class SensorHub {
     std::deque<Event> eventQueue_;
     uint64_t pollGen_ = 0;
     size_t pendingWakeupCount_ = 0;
+    std::unordered_map<int32_t, int32_t> swLatencyMsByHandle_;
+    std::chrono::steady_clock::time_point deliverDeadline_;
     bool wakeLockHeld_ = false;
     std::atomic<bool> running_{false};
     std::thread readerThread_;
