@@ -16,6 +16,10 @@ $(call inherit-product, frameworks/native/build/phone-xhdpi-4096-dalvik-heap.mk)
 # API levels
 PRODUCT_SHIPPING_API_LEVEL := 29
 
+# Dexpreopt (dex2oat keeps the last --compiler-filter, the profile still picks image classes)
+PRODUCT_DEX_PREOPT_BOOT_FLAGS += --compiler-filter=speed
+PRODUCT_SYSTEM_SERVER_COMPILER_FILTER := speed
+
 # Partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 AB_OTA_UPDATER := false
