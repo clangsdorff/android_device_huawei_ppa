@@ -83,6 +83,9 @@ log.tag.facelmk=W
 log.tag.hwcomposer=W
 log.tag.rild=F
 
+# Power (no fb idle_state, the pixel hal holds every interaction boost for the minimum)
+vendor.powerhal.interaction.min=800
+
 # Radio
 persist.radio.multisim.config=dsds
 ro.telephony.default_network=9,9
