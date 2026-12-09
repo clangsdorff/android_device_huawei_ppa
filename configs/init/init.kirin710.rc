@@ -310,9 +310,9 @@ on property:sys.boot_completed=1
     chmod 0660 /sys/devices/system/cpu/cpu4/cpufreq/scaling_setspeed
     write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor schedutil
     restorecon_recursive /sys/devices/system/cpu/cpu0/cpufreq/schedutil
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/go_hispeed_load 95
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/go_hispeed_load 85
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/hispeed_freq 1325000
-    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/target_loads 75:960000:80:1152000:85:1325000:90:1440000:95
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/target_loads 70:960000:75:1152000:80:1325000:85:1440000:90
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/above_hispeed_delay 19000
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/min_sample_time 59000
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/boostpulse_duration 160000
@@ -324,9 +324,9 @@ on property:sys.boot_completed=1
 
     write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor schedutil
     restorecon_recursive /sys/devices/system/cpu/cpu4/cpufreq/schedutil
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/go_hispeed_load 80
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/go_hispeed_load 75
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/hispeed_freq 1536000
-    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/target_loads 80:1364000:85:1690000:95
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/target_loads 75:1364000:80:1690000:90
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/above_hispeed_delay 19000
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/min_sample_time 19000
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/fast_ramp_down 1
