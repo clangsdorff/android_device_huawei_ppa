@@ -766,31 +766,31 @@ on property:service.bootanim.exit=1
 on property:ro.boot.vendor.ddrsize=2
     write /proc/sys/vm/page-cluster 0
     write /sys/block/zram0/max_comp_streams 8
-    write /sys/block/zram0/comp_algorithm lz4hc
+    write /sys/block/zram0/comp_algorithm lz4
     swapon_all /vendor/etc/fstab.zram2240m
 
 on property:ro.boot.vendor.ddrsize=3
     write /proc/sys/vm/page-cluster 0
     write /sys/block/zram0/max_comp_streams 8
-    write /sys/block/zram0/comp_algorithm lz4hc
+    write /sys/block/zram0/comp_algorithm lz4
     swapon_all /vendor/etc/fstab.zram2240m
 
 on property:ro.boot.vendor.ddrsize=4
     write /proc/sys/vm/page-cluster 0
     write /sys/block/zram0/max_comp_streams 8
-    write /sys/block/zram0/comp_algorithm lz4hc
+    write /sys/block/zram0/comp_algorithm lz4
     swapon_all /vendor/etc/fstab.zram2240m
 
 on property:ro.boot.vendor.ddrsize=6
     write /proc/sys/vm/page-cluster 0
     write /sys/block/zram0/max_comp_streams 8
-    write /sys/block/zram0/comp_algorithm lz4hc
+    write /sys/block/zram0/comp_algorithm lz4
     swapon_all /vendor/etc/fstab.zram2240m
 
 on property:ro.boot.vendor.ddrsize=8
     write /proc/sys/vm/page-cluster 0
     write /sys/block/zram0/max_comp_streams 8
-    write /sys/block/zram0/comp_algorithm lz4hc
+    write /sys/block/zram0/comp_algorithm lz4
     swapon_all /vendor/etc/fstab.zram2240m
 
 service hiaiserver /vendor/bin/hiaiserver
