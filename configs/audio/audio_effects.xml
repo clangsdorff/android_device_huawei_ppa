@@ -35,10 +35,6 @@
     </effects>
 
     <preprocess>
-        <stream type="voice_communication">
-            <apply effect="aec"/>
-            <apply effect="agc"/>
-        </stream>
         <stream type="default">
             <apply effect="huawei_pre_processing"/>
         </stream>
