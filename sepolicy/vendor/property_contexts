@@ -39,3 +39,6 @@ odm.rild.                                                           u:object_r:r
 odm.hw_mc.                                                          u:object_r:rild_vendor_prop:s0
 vendor.rild.                                                        u:object_r:rild_vendor_prop:s0
 persist.vendor.radio.compat.                                        u:object_r:rild_vendor_prop:s0
+
+# surfaceflinger
+ro.surface_flinger.min_acquired_buffers         u:object_r:surfaceflinger_prop:s0 exact int
