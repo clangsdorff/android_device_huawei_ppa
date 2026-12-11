@@ -1,18 +1,19 @@
-From 7a49a5436013e54480d8c6041cc9e4e87e807b01 Mon Sep 17 00:00:00 2001
+From 05095165a6b34a6525bbaedcd6aace5692b78f3a Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
-Date: Fri, 11 Dec 2026 19:23:39 +0300
+Date: Fri, 11 Dec 2026 20:51:42 +0300
 Subject: [PATCH 8/8] SystemUI: add an option to keep the large clock
 
 the lockscreen and aod switch to the small clock as soon as there is a
 notification. with lockscreen_keep_large_clock set, keep the large one
 where it sits without notifications and put lockscreen notifications
-into the shelf as icons. media and pulses behave as before.
+into the shelf as icons. the clock still shrinks for the media player
+on the lockscreen and for pulses, aod keeps it large.
 ---
  .../repository/KeyguardClockRepository.kt     | 27 +++++++++++++++++++
- .../interactor/KeyguardClockInteractor.kt     |  8 +++++-
- .../NotificationPanelViewController.java      |  8 ++++++
+ .../interactor/KeyguardClockInteractor.kt     | 10 +++++--
+ .../NotificationPanelViewController.java      |  9 +++++++
  .../stack/NotificationStackSizeCalculator.kt  |  6 +++++
- 4 files changed, 48 insertions(+), 1 deletion(-)
+ 4 files changed, 50 insertions(+), 2 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/KeyguardClockRepository.kt b/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/KeyguardClockRepository.kt
 index afeb7f45e555..1892ce9ed6e4 100644
@@ -81,7 +82,7 @@ index afeb7f45e555..1892ce9ed6e4 100644
          return ClockSizeSetting.fromSettingValue(
              secureSettings.getIntForUser(
 diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardClockInteractor.kt b/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardClockInteractor.kt
-index 689b330a5948..f9d4cb854aae 100644
+index 689b330a5948..73cadb179916 100644
 --- a/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardClockInteractor.kt
 +++ b/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/KeyguardClockInteractor.kt
 @@ -80,6 +80,8 @@ constructor(
@@ -93,7 +94,7 @@ index 689b330a5948..f9d4cb854aae 100644
      val currentClockId: Flow<ClockId> = keyguardClockRepository.currentClockId
  
      val currentClockFontAxesWidth: Float?
-@@ -107,7 +109,11 @@ constructor(
+@@ -107,13 +109,17 @@ constructor(
              combine(
                  keyguardClockRepository.forcedClockSize,
                  shadeModeInteractor.isFullWidthShade,
@@ -106,23 +107,31 @@ index 689b330a5948..f9d4cb854aae 100644
                  mediaCarouselInteractor.hasActiveMedia,
                  keyguardInteractor.isDozing,
              ) { forcedClockSize, isFullWidthShade, hasNotifs, hasMedia, isDozing ->
+                 when {
+                     forcedClockSize != null -> forcedClockSize
+-                    isFullWidthShade && (hasNotifs || hasMedia) -> ClockSize.SMALL
++                    isFullWidthShade && (hasNotifs || (hasMedia && !isDozing)) -> ClockSize.SMALL
+                     isFullWidthShade -> ClockSize.LARGE
+                     hasMedia && !isDozing -> ClockSize.SMALL
+                     else -> ClockSize.LARGE
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
-index f4be0c18094a..2569c2d344d5 100644
+index f4be0c18094a..bc7efbed013c 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
 +++ b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
-@@ -1212,6 +1212,11 @@ public final class NotificationPanelViewController implements
+@@ -1212,6 +1212,12 @@ public final class NotificationPanelViewController implements
      }
  
      private ClockSize computeDesiredClockSizeForSingleShade() {
-+        // a pulsing notification is a full card, it still needs the small clock
++        // a pulsing notification is a full card, it still needs the small clock.
++        // the media player is not shown while dozing
 +        if (mKeyguardClockInteractor.getKeepLargeClock().getValue() && !mPulsing
-+                && !mMediaDataManager.hasActiveMedia()) {
++                && (mDozing || !mMediaDataManager.hasActiveMedia())) {
 +            return ClockSize.LARGE;
 +        }
          if (hasVisibleNotifications()) {
              return ClockSize.SMALL;
          }
-@@ -2463,6 +2468,9 @@ public final class NotificationPanelViewController implements
+@@ -2463,6 +2469,9 @@ public final class NotificationPanelViewController implements
          }
          mNotificationStackScrollLayoutController.setPulsing(pulsing, animatePulse);
  
