@@ -1,4 +1,4 @@
-From bac37a25c6cd37046fadd672a0ed1065c6da6dca Mon Sep 17 00:00:00 2001
+From db2ee006d49ad7bf474544eeafca13b7e21a5086 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 16:25:47 +0000
 Subject: [PATCH 7/8] base: add pocket protection
@@ -48,8 +48,8 @@ pocket lock, translations from crdroid.
  core/res/res/values/custom_strings.xml        |   4 +
  core/res/res/values/custom_symbols.xml        |   5 +
  .../server/policy/PhoneWindowManager.java     |  20 ++-
- .../com/android/server/policy/PocketLock.java | 137 ++++++++++++++++++
- 38 files changed, 360 insertions(+), 1 deletion(-)
+ .../com/android/server/policy/PocketLock.java | 138 ++++++++++++++++++
+ 38 files changed, 361 insertions(+), 1 deletion(-)
  create mode 100644 core/res/res/layout/pocket_lock_view.xml
  create mode 100644 core/res/res/values-ar-rSA/custom_strings.xml
  create mode 100644 core/res/res/values-az-rAZ/custom_strings.xml
@@ -587,10 +587,10 @@ index caf3c586025c..44f2e7398c46 100644
              if (mSystemReady) {
 diff --git a/services/core/java/com/android/server/policy/PocketLock.java b/services/core/java/com/android/server/policy/PocketLock.java
 new file mode 100644
-index 000000000000..5814b37e731f
+index 000000000000..ffe2d3d4dd15
 --- /dev/null
 +++ b/services/core/java/com/android/server/policy/PocketLock.java
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,138 @@
 +/*
 + * Copyright (C) 2016 The ParanoidAndroid Project
 + * SPDX-FileCopyrightText: 2026 Langsdorff
@@ -710,7 +710,8 @@ index 000000000000..5814b37e731f
 +        final WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
 +                WindowManager.LayoutParams.MATCH_PARENT,
 +                WindowManager.LayoutParams.MATCH_PARENT,
-+                WindowManager.LayoutParams.TYPE_SECURE_SYSTEM_OVERLAY,
++                // secure system overlays are forced untouchable by DisplayPolicy
++                WindowManager.LayoutParams.TYPE_SYSTEM_ERROR,
 +                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 +                        | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
 +                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
