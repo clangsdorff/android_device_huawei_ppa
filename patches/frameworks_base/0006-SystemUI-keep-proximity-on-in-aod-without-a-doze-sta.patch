@@ -1,7 +1,7 @@
-From 044e9363986932f15273a6b980faee2c2084729d Mon Sep 17 00:00:00 2001
+From 4fb933a3ebab839cf99c1cea3d7a0e339f532764 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 16:08:32 +0000
-Subject: [PATCH 6/6] SystemUI: keep proximity on in aod without a doze state
+Subject: [PATCH 6/7] SystemUI: keep proximity on in aod without a doze state
 
 the proximity sensor is only listened to while the display reports doze
 or off. on panels without a doze state aod reports on, so covering the
