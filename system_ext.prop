@@ -19,6 +19,9 @@ ro.face.sense_service.camera_id=1
 # FUSE
 persist.sys.fuse.passthrough.enable=true
 
+# Incremental FS
+ro.incremental.enable=yes
+
 # Radio (read by the stock ril)
 persist.radio.defdualltecap=0
 persist.radio.defdualsimltemenu=true
