@@ -1,7 +1,7 @@
 From 25f75ff3450388683189cc84505b6f5bce2056e1 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 16:25:47 +0000
-Subject: [PATCH] settings: add a pocket protection switch to display
+Subject: [PATCH 1/2] settings: add a pocket protection switch to display
 
 the framework reads pocket_protection from secure settings and has no
 ui. add a switch under display, on by default like the framework.
