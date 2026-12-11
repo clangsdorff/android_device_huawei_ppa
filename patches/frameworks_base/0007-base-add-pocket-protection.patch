@@ -1,7 +1,7 @@
 From b07bec850bfa9b8d8373f757c5f46f887a52dc72 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 16:25:47 +0000
-Subject: [PATCH 7/7] base: add pocket protection
+Subject: [PATCH 7/8] base: add pocket protection
 
 nothing stops touches while the phone wakes up inside a pocket.
 

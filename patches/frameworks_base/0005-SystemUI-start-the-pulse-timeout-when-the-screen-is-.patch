@@ -1,7 +1,7 @@
 From 802b9614c74eaefe14c5ea488bdd872ff085ab71 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 16:12:23 +0000
-Subject: [PATCH 5/7] SystemUI: start the pulse timeout when the screen is on
+Subject: [PATCH 5/8] SystemUI: start the pulse timeout when the screen is on
 
 notification pulses end when the heads up entry times out, but that
 timer starts when the notification is posted. the proximity check and
