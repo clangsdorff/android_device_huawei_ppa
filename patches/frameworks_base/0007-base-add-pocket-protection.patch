@@ -1,4 +1,4 @@
-From b07bec850bfa9b8d8373f757c5f46f887a52dc72 Mon Sep 17 00:00:00 2001
+From bac37a25c6cd37046fadd672a0ed1065c6da6dca Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 16:25:47 +0000
 Subject: [PATCH 7/8] base: add pocket protection
@@ -48,8 +48,8 @@ pocket lock, translations from crdroid.
  core/res/res/values/custom_strings.xml        |   4 +
  core/res/res/values/custom_symbols.xml        |   5 +
  .../server/policy/PhoneWindowManager.java     |  20 ++-
- .../com/android/server/policy/PocketLock.java | 134 ++++++++++++++++++
- 38 files changed, 357 insertions(+), 1 deletion(-)
+ .../com/android/server/policy/PocketLock.java | 137 ++++++++++++++++++
+ 38 files changed, 360 insertions(+), 1 deletion(-)
  create mode 100644 core/res/res/layout/pocket_lock_view.xml
  create mode 100644 core/res/res/values-ar-rSA/custom_strings.xml
  create mode 100644 core/res/res/values-az-rAZ/custom_strings.xml
@@ -587,10 +587,10 @@ index caf3c586025c..44f2e7398c46 100644
              if (mSystemReady) {
 diff --git a/services/core/java/com/android/server/policy/PocketLock.java b/services/core/java/com/android/server/policy/PocketLock.java
 new file mode 100644
-index 000000000000..82b309a37aa2
+index 000000000000..5814b37e731f
 --- /dev/null
 +++ b/services/core/java/com/android/server/policy/PocketLock.java
-@@ -0,0 +1,134 @@
+@@ -0,0 +1,137 @@
 +/*
 + * Copyright (C) 2016 The ParanoidAndroid Project
 + * SPDX-FileCopyrightText: 2026 Langsdorff
@@ -622,7 +622,7 @@ index 000000000000..82b309a37aa2
 + */
 +class PocketLock implements SensorEventListener {
 +    private static final String SETTING = "pocket_protection";
-+    private static final long DETECT_WINDOW_MS = 1000;
++    private static final long DETECT_WINDOW_MS = 4000;
 +    private static final long SLEEP_DELAY_MS = 10000;
 +    private static final float TYPICAL_NEAR_THRESHOLD = 5f;
 +
@@ -636,6 +636,7 @@ index 000000000000..82b309a37aa2
 +
 +    private View mView;
 +    private boolean mListening;
++    private long mListenStartNs;
 +    private volatile boolean mShowing;
 +
 +    PocketLock(Context context, Handler handler) {
@@ -656,6 +657,7 @@ index 000000000000..82b309a37aa2
 +                mContext.getContentResolver(), SETTING, 1, UserHandle.USER_CURRENT) == 0) {
 +            return;
 +        }
++        mListenStartNs = SystemClock.elapsedRealtimeNanos();
 +        mListening = mSensorManager.registerListener(
 +                this, mSensor, SensorManager.SENSOR_DELAY_NORMAL, mHandler);
 +        mHandler.postDelayed(mStopDetecting, DETECT_WINDOW_MS);
@@ -672,7 +674,8 @@ index 000000000000..82b309a37aa2
 +
 +    @Override
 +    public void onSensorChanged(SensorEvent event) {
-+        if (!mListening) {
++        // the sensor hub replays its last reading on registration and the real one takes ~2s
++        if (!mListening || event.timestamp < mListenStartNs) {
 +            return;
 +        }
 +        final float distance = event.values[0];
@@ -680,7 +683,7 @@ index 000000000000..82b309a37aa2
 +                && distance < Math.min(mSensor.getMaximumRange(), TYPICAL_NEAR_THRESHOLD)) {
 +            mHandler.removeCallbacks(mStopDetecting);
 +            show();
-+        } else if (mShowing) {
++        } else {
 +            dismiss();
 +        }
 +    }
