@@ -62,10 +62,10 @@ settings enables it.
  core/res/res/values/pocket_styles.xml         |  26 +
  .../server/pocket/PocketBridgeService.java    | 184 ++++
  .../android/server/pocket/PocketService.java  | 917 ++++++++++++++++++
- .../server/policy/PhoneWindowManager.java     | 133 +++
+ .../server/policy/PhoneWindowManager.java     | 125 +++
  .../server/policy/pocket/PocketLock.java      | 195 ++++
  .../java/com/android/server/SystemServer.java |  16 +
- 52 files changed, 2422 insertions(+)
+ 52 files changed, 2414 insertions(+)
  create mode 100644 core/java/android/pocket/IPocketCallback.aidl
  create mode 100644 core/java/android/pocket/IPocketService.aidl
  create mode 100644 core/java/android/pocket/PocketConstants.java
@@ -2640,7 +2640,7 @@ index caf3c586025c..1146400b7eb2 100644
      }
  
      // Called on the PowerManager's Notifier thread.
-@@ -5997,6 +6058,72 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -5997,6 +6058,64 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          }
      }
  
@@ -2677,10 +2677,6 @@ index caf3c586025c..1146400b7eb2 100644
 +            return;
 +        }
 +
-+        if (DEBUG) {
-+            Log.d(TAG, "showPocketLock, animate=" + animate);
-+        }
-+
 +        mPocketLock.show(animate);
 +        mPocketLockShowing = true;
 +
@@ -2700,10 +2696,6 @@ index caf3c586025c..1146400b7eb2 100644
 +            return;
 +        }
 +
-+        if (DEBUG) {
-+            Log.d(TAG, "hidePocketLock, animate=" + animate);
-+        }
-+
 +        mPocketLock.hide(animate);
 +        mPocketLockShowing = false;
 +
@@ -2713,7 +2705,7 @@ index caf3c586025c..1146400b7eb2 100644
      private void handleHideBootMessage() {
          synchronized (mLock) {
              if (!mKeyguardDrawnOnce) {
-@@ -6152,6 +6279,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6152,6 +6271,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          // So it is better not to bind keyguard here.
          mKeyguardDelegate.onSystemReady();
  
