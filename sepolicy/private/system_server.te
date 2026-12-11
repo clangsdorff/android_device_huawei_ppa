@@ -1,2 +1,4 @@
 dontaudit system_server system_user_mode_emulation_prop:file r_file_perms;
 dontaudit system_server vendor_default_prop:file r_file_perms;
+
+allow system_server pocket_service:service_manager { add find };
