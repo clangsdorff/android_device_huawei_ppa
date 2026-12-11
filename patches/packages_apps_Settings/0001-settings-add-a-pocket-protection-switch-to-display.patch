@@ -1,0 +1,585 @@
+From 25f75ff3450388683189cc84505b6f5bce2056e1 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 16:25:47 +0000
+Subject: [PATCH] settings: add a pocket protection switch to display
+
+the framework reads pocket_protection from secure settings and has no
+ui. add a switch under display, on by default like the framework.
+translations from crdroid.
+---
+ res/values-ar-rSA/pocket_strings.xml          |  4 ++
+ res/values-az-rAZ/pocket_strings.xml          |  4 ++
+ res/values-be-rBY/pocket_strings.xml          |  4 ++
+ res/values-bg-rBG/pocket_strings.xml          |  4 ++
+ res/values-bn-rBD/pocket_strings.xml          |  4 ++
+ res/values-ca-rES/pocket_strings.xml          |  4 ++
+ res/values-cs-rCZ/pocket_strings.xml          |  4 ++
+ res/values-da-rDK/pocket_strings.xml          |  4 ++
+ res/values-de-rDE/pocket_strings.xml          |  4 ++
+ res/values-el-rGR/pocket_strings.xml          |  4 ++
+ res/values-es-rES/pocket_strings.xml          |  4 ++
+ res/values-es-rVE/pocket_strings.xml          |  4 ++
+ res/values-et-rEE/pocket_strings.xml          |  4 ++
+ res/values-fa-rIR/pocket_strings.xml          |  4 ++
+ res/values-fi-rFI/pocket_strings.xml          |  4 ++
+ res/values-fr-rFR/pocket_strings.xml          |  4 ++
+ res/values-hr-rHR/pocket_strings.xml          |  4 ++
+ res/values-hu-rHU/pocket_strings.xml          |  4 ++
+ res/values-in-rID/pocket_strings.xml          |  4 ++
+ res/values-it-rIT/pocket_strings.xml          |  4 ++
+ res/values-iw-rIL/pocket_strings.xml          |  4 ++
+ res/values-ja-rJP/pocket_strings.xml          |  4 ++
+ res/values-ko-rKR/pocket_strings.xml          |  4 ++
+ res/values-ku-rTR/pocket_strings.xml          |  4 ++
+ res/values-nl-rNL/pocket_strings.xml          |  4 ++
+ res/values-pl-rPL/pocket_strings.xml          |  4 ++
+ res/values-pt-rBR/pocket_strings.xml          |  4 ++
+ res/values-pt-rPT/pocket_strings.xml          |  4 ++
+ res/values-ro-rRO/pocket_strings.xml          |  4 ++
+ res/values-ru-rRU/pocket_strings.xml          |  4 ++
+ res/values-sk-rSK/pocket_strings.xml          |  4 ++
+ res/values-sl-rSI/pocket_strings.xml          |  4 ++
+ res/values-sr-rCS/pocket_strings.xml          |  4 ++
+ res/values-sv-rSE/pocket_strings.xml          |  4 ++
+ res/values-ta-rIN/pocket_strings.xml          |  4 ++
+ res/values-tr-rTR/pocket_strings.xml          |  4 ++
+ res/values-uk-rUA/pocket_strings.xml          |  4 ++
+ res/values-ur-rPK/pocket_strings.xml          |  4 ++
+ res/values-vi-rVN/pocket_strings.xml          |  4 ++
+ res/values-zh-rCN/pocket_strings.xml          |  4 ++
+ res/values-zh-rTW/pocket_strings.xml          |  4 ++
+ res/values/pocket_strings.xml                 |  4 ++
+ res/xml/display_settings.xml                  |  5 +++
+ .../PocketProtectionPreferenceController.java | 42 +++++++++++++++++++
+ 44 files changed, 215 insertions(+)
+ create mode 100644 res/values-ar-rSA/pocket_strings.xml
+ create mode 100644 res/values-az-rAZ/pocket_strings.xml
+ create mode 100644 res/values-be-rBY/pocket_strings.xml
+ create mode 100644 res/values-bg-rBG/pocket_strings.xml
+ create mode 100644 res/values-bn-rBD/pocket_strings.xml
+ create mode 100644 res/values-ca-rES/pocket_strings.xml
+ create mode 100644 res/values-cs-rCZ/pocket_strings.xml
+ create mode 100644 res/values-da-rDK/pocket_strings.xml
+ create mode 100644 res/values-de-rDE/pocket_strings.xml
+ create mode 100644 res/values-el-rGR/pocket_strings.xml
+ create mode 100644 res/values-es-rES/pocket_strings.xml
+ create mode 100644 res/values-es-rVE/pocket_strings.xml
+ create mode 100644 res/values-et-rEE/pocket_strings.xml
+ create mode 100644 res/values-fa-rIR/pocket_strings.xml
+ create mode 100644 res/values-fi-rFI/pocket_strings.xml
+ create mode 100644 res/values-fr-rFR/pocket_strings.xml
+ create mode 100644 res/values-hr-rHR/pocket_strings.xml
+ create mode 100644 res/values-hu-rHU/pocket_strings.xml
+ create mode 100644 res/values-in-rID/pocket_strings.xml
+ create mode 100644 res/values-it-rIT/pocket_strings.xml
+ create mode 100644 res/values-iw-rIL/pocket_strings.xml
+ create mode 100644 res/values-ja-rJP/pocket_strings.xml
+ create mode 100644 res/values-ko-rKR/pocket_strings.xml
+ create mode 100644 res/values-ku-rTR/pocket_strings.xml
+ create mode 100644 res/values-nl-rNL/pocket_strings.xml
+ create mode 100644 res/values-pl-rPL/pocket_strings.xml
+ create mode 100644 res/values-pt-rBR/pocket_strings.xml
+ create mode 100644 res/values-pt-rPT/pocket_strings.xml
+ create mode 100644 res/values-ro-rRO/pocket_strings.xml
+ create mode 100644 res/values-ru-rRU/pocket_strings.xml
+ create mode 100644 res/values-sk-rSK/pocket_strings.xml
+ create mode 100644 res/values-sl-rSI/pocket_strings.xml
+ create mode 100644 res/values-sr-rCS/pocket_strings.xml
+ create mode 100644 res/values-sv-rSE/pocket_strings.xml
+ create mode 100644 res/values-ta-rIN/pocket_strings.xml
+ create mode 100644 res/values-tr-rTR/pocket_strings.xml
+ create mode 100644 res/values-uk-rUA/pocket_strings.xml
+ create mode 100644 res/values-ur-rPK/pocket_strings.xml
+ create mode 100644 res/values-vi-rVN/pocket_strings.xml
+ create mode 100644 res/values-zh-rCN/pocket_strings.xml
+ create mode 100644 res/values-zh-rTW/pocket_strings.xml
+ create mode 100644 res/values/pocket_strings.xml
+ create mode 100644 src/com/android/settings/display/PocketProtectionPreferenceController.java
+
+diff --git a/res/values-ar-rSA/pocket_strings.xml b/res/values-ar-rSA/pocket_strings.xml
+new file mode 100644
+index 00000000000..5d49ab6ccca
+--- /dev/null
++++ b/res/values-ar-rSA/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">إستشعار الجيب</string>
++</resources>
+diff --git a/res/values-az-rAZ/pocket_strings.xml b/res/values-az-rAZ/pocket_strings.xml
+new file mode 100644
+index 00000000000..dc8b60894fb
+--- /dev/null
++++ b/res/values-az-rAZ/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Cib aşkarlanması</string>
++</resources>
+diff --git a/res/values-be-rBY/pocket_strings.xml b/res/values-be-rBY/pocket_strings.xml
+new file mode 100644
+index 00000000000..e2fedd5aa80
+--- /dev/null
++++ b/res/values-be-rBY/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Рэжым \"У кішэні\"</string>
++</resources>
+diff --git a/res/values-bg-rBG/pocket_strings.xml b/res/values-bg-rBG/pocket_strings.xml
+new file mode 100644
+index 00000000000..15b83d05d7d
+--- /dev/null
++++ b/res/values-bg-rBG/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Разпознаване при носене</string>
++</resources>
+diff --git a/res/values-bn-rBD/pocket_strings.xml b/res/values-bn-rBD/pocket_strings.xml
+new file mode 100644
+index 00000000000..8977dce2098
+--- /dev/null
++++ b/res/values-bn-rBD/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">পকেট সনাক্তকরণ</string>
++</resources>
+diff --git a/res/values-ca-rES/pocket_strings.xml b/res/values-ca-rES/pocket_strings.xml
+new file mode 100644
+index 00000000000..9a5341bfe81
+--- /dev/null
++++ b/res/values-ca-rES/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Detecció de butxaca</string>
++</resources>
+diff --git a/res/values-cs-rCZ/pocket_strings.xml b/res/values-cs-rCZ/pocket_strings.xml
+new file mode 100644
+index 00000000000..b5b3be5880e
+--- /dev/null
++++ b/res/values-cs-rCZ/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Detekce uložení v\u00a0kapse</string>
++</resources>
+diff --git a/res/values-da-rDK/pocket_strings.xml b/res/values-da-rDK/pocket_strings.xml
+new file mode 100644
+index 00000000000..c038420e3a4
+--- /dev/null
++++ b/res/values-da-rDK/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Lommeregistrering</string>
++</resources>
+diff --git a/res/values-de-rDE/pocket_strings.xml b/res/values-de-rDE/pocket_strings.xml
+new file mode 100644
+index 00000000000..54b0e48b283
+--- /dev/null
++++ b/res/values-de-rDE/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Taschenerkennung</string>
++</resources>
+diff --git a/res/values-el-rGR/pocket_strings.xml b/res/values-el-rGR/pocket_strings.xml
+new file mode 100644
+index 00000000000..8ab12533f71
+--- /dev/null
++++ b/res/values-el-rGR/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Ανίχνευση τσέπης</string>
++</resources>
+diff --git a/res/values-es-rES/pocket_strings.xml b/res/values-es-rES/pocket_strings.xml
+new file mode 100644
+index 00000000000..3d3590f2fe1
+--- /dev/null
++++ b/res/values-es-rES/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Detección de bolsillo</string>
++</resources>
+diff --git a/res/values-es-rVE/pocket_strings.xml b/res/values-es-rVE/pocket_strings.xml
+new file mode 100644
+index 00000000000..3d3590f2fe1
+--- /dev/null
++++ b/res/values-es-rVE/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Detección de bolsillo</string>
++</resources>
+diff --git a/res/values-et-rEE/pocket_strings.xml b/res/values-et-rEE/pocket_strings.xml
+new file mode 100644
+index 00000000000..3ecaa3e3a79
+--- /dev/null
++++ b/res/values-et-rEE/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Taskutuvastus</string>
++</resources>
+diff --git a/res/values-fa-rIR/pocket_strings.xml b/res/values-fa-rIR/pocket_strings.xml
+new file mode 100644
+index 00000000000..58070d5e678
+--- /dev/null
++++ b/res/values-fa-rIR/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">تشخیص قرارگیری گوشی در جیب</string>
++</resources>
+diff --git a/res/values-fi-rFI/pocket_strings.xml b/res/values-fi-rFI/pocket_strings.xml
+new file mode 100644
+index 00000000000..a63fba59e83
+--- /dev/null
++++ b/res/values-fi-rFI/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Taskun tunnistus</string>
++</resources>
+diff --git a/res/values-fr-rFR/pocket_strings.xml b/res/values-fr-rFR/pocket_strings.xml
+new file mode 100644
+index 00000000000..3230a25d99b
+--- /dev/null
++++ b/res/values-fr-rFR/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Détection de mise en poche</string>
++</resources>
+diff --git a/res/values-hr-rHR/pocket_strings.xml b/res/values-hr-rHR/pocket_strings.xml
+new file mode 100644
+index 00000000000..78bd375ed11
+--- /dev/null
++++ b/res/values-hr-rHR/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Otkrivanje uređaja u džepu</string>
++</resources>
+diff --git a/res/values-hu-rHU/pocket_strings.xml b/res/values-hu-rHU/pocket_strings.xml
+new file mode 100644
+index 00000000000..2e146fdff01
+--- /dev/null
++++ b/res/values-hu-rHU/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Zsebérzékelés</string>
++</resources>
+diff --git a/res/values-in-rID/pocket_strings.xml b/res/values-in-rID/pocket_strings.xml
+new file mode 100644
+index 00000000000..4fa327c4df3
+--- /dev/null
++++ b/res/values-in-rID/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Deteksi Saku</string>
++</resources>
+diff --git a/res/values-it-rIT/pocket_strings.xml b/res/values-it-rIT/pocket_strings.xml
+new file mode 100644
+index 00000000000..17c537e847e
+--- /dev/null
++++ b/res/values-it-rIT/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Rilevamento tasca</string>
++</resources>
+diff --git a/res/values-iw-rIL/pocket_strings.xml b/res/values-iw-rIL/pocket_strings.xml
+new file mode 100644
+index 00000000000..e6886acfd96
+--- /dev/null
++++ b/res/values-iw-rIL/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">זיהוי כיס</string>
++</resources>
+diff --git a/res/values-ja-rJP/pocket_strings.xml b/res/values-ja-rJP/pocket_strings.xml
+new file mode 100644
+index 00000000000..ebb39a949c8
+--- /dev/null
++++ b/res/values-ja-rJP/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">ポケット検出</string>
++</resources>
+diff --git a/res/values-ko-rKR/pocket_strings.xml b/res/values-ko-rKR/pocket_strings.xml
+new file mode 100644
+index 00000000000..17693a88ccf
+--- /dev/null
++++ b/res/values-ko-rKR/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">주머니 감지</string>
++</resources>
+diff --git a/res/values-ku-rTR/pocket_strings.xml b/res/values-ku-rTR/pocket_strings.xml
+new file mode 100644
+index 00000000000..62bf01d68e3
+--- /dev/null
++++ b/res/values-ku-rTR/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Pocket detection</string>
++</resources>
+diff --git a/res/values-nl-rNL/pocket_strings.xml b/res/values-nl-rNL/pocket_strings.xml
+new file mode 100644
+index 00000000000..8497a682306
+--- /dev/null
++++ b/res/values-nl-rNL/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Broekzak detectie</string>
++</resources>
+diff --git a/res/values-pl-rPL/pocket_strings.xml b/res/values-pl-rPL/pocket_strings.xml
+new file mode 100644
+index 00000000000..0da9b2bc9f8
+--- /dev/null
++++ b/res/values-pl-rPL/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Tryb kieszonkowy</string>
++</resources>
+diff --git a/res/values-pt-rBR/pocket_strings.xml b/res/values-pt-rBR/pocket_strings.xml
+new file mode 100644
+index 00000000000..26e78473691
+--- /dev/null
++++ b/res/values-pt-rBR/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Detecção no bolso</string>
++</resources>
+diff --git a/res/values-pt-rPT/pocket_strings.xml b/res/values-pt-rPT/pocket_strings.xml
+new file mode 100644
+index 00000000000..16f0499ed5d
+--- /dev/null
++++ b/res/values-pt-rPT/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Deteção de bolso</string>
++</resources>
+diff --git a/res/values-ro-rRO/pocket_strings.xml b/res/values-ro-rRO/pocket_strings.xml
+new file mode 100644
+index 00000000000..1b1bf982dba
+--- /dev/null
++++ b/res/values-ro-rRO/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Detectare buzunar</string>
++</resources>
+diff --git a/res/values-ru-rRU/pocket_strings.xml b/res/values-ru-rRU/pocket_strings.xml
+new file mode 100644
+index 00000000000..730744f12f3
+--- /dev/null
++++ b/res/values-ru-rRU/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Режим «В кармане»</string>
++</resources>
+diff --git a/res/values-sk-rSK/pocket_strings.xml b/res/values-sk-rSK/pocket_strings.xml
+new file mode 100644
+index 00000000000..856e5f54e68
+--- /dev/null
++++ b/res/values-sk-rSK/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Detekcia uloženia vo vrecku</string>
++</resources>
+diff --git a/res/values-sl-rSI/pocket_strings.xml b/res/values-sl-rSI/pocket_strings.xml
+new file mode 100644
+index 00000000000..caabcff74fd
+--- /dev/null
++++ b/res/values-sl-rSI/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Zaznavanje žepa</string>
++</resources>
+diff --git a/res/values-sr-rCS/pocket_strings.xml b/res/values-sr-rCS/pocket_strings.xml
+new file mode 100644
+index 00000000000..eeda292721d
+--- /dev/null
++++ b/res/values-sr-rCS/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Detekcija položaja u džepu</string>
++</resources>
+diff --git a/res/values-sv-rSE/pocket_strings.xml b/res/values-sv-rSE/pocket_strings.xml
+new file mode 100644
+index 00000000000..db39ebffc63
+--- /dev/null
++++ b/res/values-sv-rSE/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Fickdetektion</string>
++</resources>
+diff --git a/res/values-ta-rIN/pocket_strings.xml b/res/values-ta-rIN/pocket_strings.xml
+new file mode 100644
+index 00000000000..62bf01d68e3
+--- /dev/null
++++ b/res/values-ta-rIN/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Pocket detection</string>
++</resources>
+diff --git a/res/values-tr-rTR/pocket_strings.xml b/res/values-tr-rTR/pocket_strings.xml
+new file mode 100644
+index 00000000000..cb088e0b4d9
+--- /dev/null
++++ b/res/values-tr-rTR/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Cep algılama</string>
++</resources>
+diff --git a/res/values-uk-rUA/pocket_strings.xml b/res/values-uk-rUA/pocket_strings.xml
+new file mode 100644
+index 00000000000..3190d35e5bf
+--- /dev/null
++++ b/res/values-uk-rUA/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Виявлення телефону в кишені</string>
++</resources>
+diff --git a/res/values-ur-rPK/pocket_strings.xml b/res/values-ur-rPK/pocket_strings.xml
+new file mode 100644
+index 00000000000..91eb19a0a30
+--- /dev/null
++++ b/res/values-ur-rPK/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">جیب کا پتہ لگانا</string>
++</resources>
+diff --git a/res/values-vi-rVN/pocket_strings.xml b/res/values-vi-rVN/pocket_strings.xml
+new file mode 100644
+index 00000000000..dafd8988274
+--- /dev/null
++++ b/res/values-vi-rVN/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Phát hiện khi trong túi</string>
++</resources>
+diff --git a/res/values-zh-rCN/pocket_strings.xml b/res/values-zh-rCN/pocket_strings.xml
+new file mode 100644
+index 00000000000..675a4df837b
+--- /dev/null
++++ b/res/values-zh-rCN/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">口袋检测</string>
++</resources>
+diff --git a/res/values-zh-rTW/pocket_strings.xml b/res/values-zh-rTW/pocket_strings.xml
+new file mode 100644
+index 00000000000..eacfa5f1f1f
+--- /dev/null
++++ b/res/values-zh-rTW/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">口袋防誤觸偵測</string>
++</resources>
+diff --git a/res/values/pocket_strings.xml b/res/values/pocket_strings.xml
+new file mode 100644
+index 00000000000..62bf01d68e3
+--- /dev/null
++++ b/res/values/pocket_strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_protection_title">Pocket detection</string>
++</resources>
+diff --git a/res/xml/display_settings.xml b/res/xml/display_settings.xml
+index 51da40ddd7c..96d985150dd 100644
+--- a/res/xml/display_settings.xml
++++ b/res/xml/display_settings.xml
+@@ -86,6 +86,11 @@
+             android:summary="@string/summary_placeholder"
+             android:fragment="com.android.settings.display.ScreenTimeoutSettings"
+             settings:controller="com.android.settings.display.ScreenTimeoutPreferenceController"/>
++
++        <SwitchPreferenceCompat
++            android:key="pocket_protection"
++            android:title="@string/pocket_protection_title"
++            settings:controller="com.android.settings.display.PocketProtectionPreferenceController"/>
+     </PreferenceCategory>
+ 
+     <PreferenceCategory
+diff --git a/src/com/android/settings/display/PocketProtectionPreferenceController.java b/src/com/android/settings/display/PocketProtectionPreferenceController.java
+new file mode 100644
+index 00000000000..e8309028c35
+--- /dev/null
++++ b/src/com/android/settings/display/PocketProtectionPreferenceController.java
+@@ -0,0 +1,42 @@
++/*
++ * SPDX-FileCopyrightText: 2026 Langsdorff
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.settings.display;
++
++import android.content.Context;
++import android.content.pm.PackageManager;
++import android.provider.Settings;
++
++import com.android.settings.R;
++import com.android.settings.core.TogglePreferenceController;
++
++public class PocketProtectionPreferenceController extends TogglePreferenceController {
++    private static final String SETTING = "pocket_protection";
++
++    public PocketProtectionPreferenceController(Context context, String preferenceKey) {
++        super(context, preferenceKey);
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_SENSOR_PROXIMITY)
++                ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
++    }
++
++    @Override
++    public boolean isChecked() {
++        return Settings.Secure.getInt(mContext.getContentResolver(), SETTING, 1) != 0;
++    }
++
++    @Override
++    public boolean setChecked(boolean isChecked) {
++        return Settings.Secure.putInt(mContext.getContentResolver(), SETTING, isChecked ? 1 : 0);
++    }
++
++    @Override
++    public int getSliceHighlightMenuRes() {
++        return R.string.menu_key_display;
++    }
++}
+-- 
+2.43.0
+
