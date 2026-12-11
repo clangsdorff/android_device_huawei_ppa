@@ -1,7 +1,7 @@
-From 05095165a6b34a6525bbaedcd6aace5692b78f3a Mon Sep 17 00:00:00 2001
+From 69998a05628733d121ad4fd0ed7c7fa9503ab9b9 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 20:51:42 +0300
-Subject: [PATCH 8/8] SystemUI: add an option to keep the large clock
+Subject: [PATCH 9/9] SystemUI: add an option to keep the large clock
 
 the lockscreen and aod switch to the small clock as soon as there is a
 notification. with lockscreen_keep_large_clock set, keep the large one
@@ -172,3 +172,6 @@ index 93dfc5196a38..9439781e990d 100644
          }
  
          // Could be < 0 if the space available is less than the shelf size. Returns 0 in this case.
+-- 
+2.43.0
+
