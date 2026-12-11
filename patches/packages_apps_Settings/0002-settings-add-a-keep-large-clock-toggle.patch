@@ -1,4 +1,4 @@
-From 0dc3d2741657bb6f22744e29dc9be6dbb67d4b1a Mon Sep 17 00:00:00 2001
+From c6c8452e1763bd9cbf75e0f435c52f20b5d9c86c Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 19:23:40 +0300
 Subject: [PATCH 2/2] settings: add a keep large clock toggle
@@ -17,7 +17,7 @@ switch below the dynamic clock one on the lock screen page.
 
 diff --git a/res/values-tr/ppa_strings.xml b/res/values-tr/ppa_strings.xml
 new file mode 100644
-index 000000000000..4aecb2434078
+index 00000000000..4aecb243407
 --- /dev/null
 +++ b/res/values-tr/ppa_strings.xml
 @@ -0,0 +1,5 @@
@@ -28,7 +28,7 @@ index 000000000000..4aecb2434078
 +</resources>
 diff --git a/res/values/ppa_strings.xml b/res/values/ppa_strings.xml
 new file mode 100644
-index 000000000000..d946be7a2e99
+index 00000000000..d946be7a2e9
 --- /dev/null
 +++ b/res/values/ppa_strings.xml
 @@ -0,0 +1,5 @@
@@ -38,7 +38,7 @@ index 000000000000..d946be7a2e99
 +    <string name="lockscreen_keep_large_clock_summary">Show notifications as icons instead of shrinking the clock</string>
 +</resources>
 diff --git a/res/xml/security_lockscreen_settings.xml b/res/xml/security_lockscreen_settings.xml
-index a68a7b0fdb6e..ede57ed30f5a 100644
+index a68a7b0fdb6..ede57ed30f5 100644
 --- a/res/xml/security_lockscreen_settings.xml
 +++ b/res/xml/security_lockscreen_settings.xml
 @@ -88,6 +88,13 @@
@@ -57,7 +57,7 @@ index a68a7b0fdb6e..ede57ed30f5a 100644
      <PreferenceCategory
 diff --git a/src/com/android/settings/display/LockscreenKeepLargeClockPreferenceController.java b/src/com/android/settings/display/LockscreenKeepLargeClockPreferenceController.java
 new file mode 100644
-index 000000000000..ae5f83fff3e2
+index 00000000000..ae5f83fff3e
 --- /dev/null
 +++ b/src/com/android/settings/display/LockscreenKeepLargeClockPreferenceController.java
 @@ -0,0 +1,42 @@
@@ -103,3 +103,6 @@ index 000000000000..ae5f83fff3e2
 +        return R.string.menu_key_display;
 +    }
 +}
+-- 
+2.43.0
+
