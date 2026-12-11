@@ -27,13 +27,6 @@
       "Mode": "0755",
       "UID": "root",
       "GID": "system"
-    },
-    {
-      "Controller": "freezer",
-      "Path": "/dev/frz",
-      "Mode": "0755",
-      "UID": "root",
-      "GID": "system"
     }
   ]
 }
