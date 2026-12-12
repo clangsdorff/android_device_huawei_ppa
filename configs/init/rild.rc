@@ -6,6 +6,9 @@ on init
 on property:ro.boot.radio.multisim.config=dsds
     setprop persist.radio.multisim.config ${ro.boot.radio.multisim.config}
 
+on property:gsm.nvcfg.resetrild=1
+    restart vendor.ril-daemon
+
 service vendor.ril-daemon /vendor/bin/hw/rild
     class main
     user root
