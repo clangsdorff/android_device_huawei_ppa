@@ -20,6 +20,7 @@
 
 #include "collections.h"
 
+#include <algorithm>
 #include <android-base/logging.h>
 
 namespace android::hardware::radio::compat {
@@ -305,9 +306,34 @@ aidl::BarringInfo toAidl(const V1_5::BarringInfo& info) {
     };
 }
 
+// balong-ril fills SignalStrength with raw negative dBm/dB from ^CERSSI and
+// stock libril only negates LTE RSRP, leaving GSM/WCDMA/LTE RSRQ negative.
+static int32_t normalizeRssiAsu(int32_t val) {
+    if (val >= 0) return val;
+    if (val < -120) return INT32_MAX;
+    return std::clamp((val + 113) / 2, 0, 31);
+}
+
+static int32_t normalizeWcdmaRscpAsu(int32_t val) {
+    if (val >= 0) return val;
+    if (val < -120) return INT32_MAX;
+    return std::clamp(val + 120, 0, 96);
+}
+
+static int32_t normalizeWcdmaEcnoAsu(int32_t val) {
+    if (val >= 0) return val;
+    if (val < -32) return INT32_MAX;
+    return std::clamp((val + 24) * 2, 0, 49);
+}
+
+static int32_t normalizeNegated(int32_t val) {
+    if (val < 0 && val > INT32_MIN) return -val;
+    return val;
+}
+
 static aidl::GsmSignalStrength toAidl(const V1_0::GsmSignalStrength& sig) {
     return {
-            .signalStrength = static_cast<int32_t>(sig.signalStrength),
+            .signalStrength = normalizeRssiAsu(static_cast<int32_t>(sig.signalStrength)),
             .bitErrorRate = static_cast<int32_t>(sig.bitErrorRate),
             .timingAdvance = sig.timingAdvance,
     };
@@ -322,10 +348,10 @@ static aidl::CellInfoGsm toAidl(const V1_5::CellInfoGsm& info) {
 
 static aidl::WcdmaSignalStrength toAidl(const V1_2::WcdmaSignalStrength& sig) {
     return {
-            .signalStrength = sig.base.signalStrength,
+            .signalStrength = normalizeRssiAsu(sig.base.signalStrength),
             .bitErrorRate = sig.base.bitErrorRate,
-            .rscp = static_cast<int32_t>(sig.rscp),
-            .ecno = static_cast<int32_t>(sig.ecno),
+            .rscp = normalizeWcdmaRscpAsu(static_cast<int32_t>(sig.rscp)),
+            .ecno = normalizeWcdmaEcnoAsu(static_cast<int32_t>(sig.ecno)),
     };
 }
 
@@ -353,9 +379,9 @@ static aidl::CellInfoTdscdma toAidl(const V1_5::CellInfoTdscdma& info) {
 
 static aidl::LteSignalStrength toAidl(const V1_6::LteSignalStrength& sig) {
     return {
-            .signalStrength = static_cast<int32_t>(sig.base.signalStrength),
-            .rsrp = static_cast<int32_t>(sig.base.rsrp),
-            .rsrq = static_cast<int32_t>(sig.base.rsrq),
+            .signalStrength = normalizeRssiAsu(static_cast<int32_t>(sig.base.signalStrength)),
+            .rsrp = normalizeNegated(static_cast<int32_t>(sig.base.rsrp)),
+            .rsrq = normalizeNegated(static_cast<int32_t>(sig.base.rsrq)),
             .rssnr = sig.base.rssnr,
             .cqi = static_cast<int32_t>(sig.base.cqi),
             .timingAdvance = static_cast<int32_t>(sig.base.timingAdvance),
