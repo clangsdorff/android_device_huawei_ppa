@@ -1,0 +1,78 @@
+From a24830c6e4c627716cf058c861bbd6fde9a1a52d Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 12:17:08 +0000
+Subject: [PATCH 2/2] telephony: keep the sim on when the modem lacks uicc
+ toggle
+
+the radio compat service exposes a 1.4 hal over aidl, so the framework
+offers the sim switch, but the modem answers request_not_supported.
+turning it off only stores the flag, and after the next phone restart
+the sim stays unmapped: no signal bars and no mobile data, and turning
+it back on changes nothing.
+
+hide the switch once the modem reports it as unsupported and drop a
+stored disabled flag when the subscription is updated.
+---
+ .../com/android/internal/telephony/GsmCdmaPhone.java  |  9 ++++++++-
+ .../subscription/SubscriptionManagerService.java      | 11 ++++++++++-
+ 2 files changed, 18 insertions(+), 2 deletions(-)
+
+diff --git a/src/java/com/android/internal/telephony/GsmCdmaPhone.java b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
+index ef655d72bc..2c0fc4a551 100644
+--- a/src/java/com/android/internal/telephony/GsmCdmaPhone.java
++++ b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
+@@ -187,6 +187,7 @@ public class GsmCdmaPhone extends Phone {
+     private String mEsn;
+     private String mMeid;
+     private Boolean mUiccApplicationsEnabled = null;
++    private boolean mUiccApplicationsEnablementUnsupported;
+     // keeps track of when we have triggered an emergency call due to the ril.test.emergencynumber
+     // param being set and we should generate a simulated exit from the modem upon exit of ECbM.
+     private boolean mIsTestingEmergencyCallbackMode = false;
+@@ -3127,6 +3128,11 @@ public class GsmCdmaPhone extends Phone {
+                 if (ar == null) return;
+                 if (ar.exception != null) {
+                     logd("Received exception on event" + msg.what + " : " + ar.exception);
++                    if (ar.exception instanceof CommandException
++                            && ((CommandException) ar.exception).getCommandError()
++                                    == CommandException.Error.REQUEST_NOT_SUPPORTED) {
++                        mUiccApplicationsEnablementUnsupported = true;
++                    }
+                     return;
+                 }
+ 
+@@ -4234,7 +4240,8 @@ public class GsmCdmaPhone extends Phone {
+      */
+     @Override
+     public boolean canDisablePhysicalSubscription() {
+-        return mCi.canToggleUiccApplicationsEnablement();
++        return !mUiccApplicationsEnablementUnsupported
++                && mCi.canToggleUiccApplicationsEnablement();
+     }
+ 
+     @Override
+diff --git a/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java b/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
+index 457f121fae..3c4015d0dc 100644
+--- a/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
++++ b/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
+@@ -1865,7 +1865,16 @@ public class SubscriptionManagerService extends ISub.Stub {
+                 }
+ 
+                 subInfo = mSubscriptionDatabaseManager.getSubscriptionInfoInternal(subId);
+-                if (subInfo != null && subInfo.areUiccApplicationsEnabled()) {
++                boolean uiccAppsEnabled =
++                        subInfo != null && subInfo.areUiccApplicationsEnabled();
++                if (subInfo != null && !uiccAppsEnabled
++                        && !PhoneFactory.getPhone(phoneId).canDisablePhysicalSubscription()) {
++                    logl("updateSubscription: Re-enable Uicc application on sub " + subId
++                            + ", modem can't disable it");
++                    mSubscriptionDatabaseManager.setUiccApplicationsEnabled(subId, true);
++                    uiccAppsEnabled = true;
++                }
++                if (uiccAppsEnabled) {
+                     mSlotIndexToSubId.put(phoneId, subId);
+                     // Update the SIM slot index. This will make the subscription active.
+                     mSubscriptionDatabaseManager.setSimSlotIndex(subId, phoneId);
+-- 
+2.43.0
+
