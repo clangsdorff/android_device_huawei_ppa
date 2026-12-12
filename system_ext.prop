@@ -23,7 +23,7 @@ persist.sys.fuse.passthrough.enable=true
 ro.incremental.enable=yes
 
 # Radio (read by the stock ril)
-persist.radio.defdualltecap=0
+persist.radio.defdualltecap=1
 persist.radio.defdualsimltemenu=true
 persist.radio.modem.cap=09B9D52
 ro.config.cl_volte_autoswitch=true
