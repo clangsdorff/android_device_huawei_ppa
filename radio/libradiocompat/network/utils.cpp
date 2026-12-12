@@ -20,7 +20,7 @@ namespace android::hardware::radio::compat {
 
 namespace RAF {
 using E = V1_4::RadioAccessFamily;
-constexpr auto GSM = E::GSM | E::GPRS;
+constexpr auto GSM = E::GSM | E::GPRS | E::EDGE;
 constexpr auto CDMA = E::IS95A | E::IS95B | E::ONE_X_RTT;
 constexpr auto EVDO = E::EVDO_0 | E::EVDO_A | E::EVDO_B | E::EHRPD;
 constexpr auto HS = E::HSUPA | E::HSDPA | E::HSPA | E::HSPAP;
