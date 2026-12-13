@@ -31,7 +31,7 @@ cc_binary {
     init_rc: ["android.hardware.media.omx@1.0-service.ppa.rc"],
 
     required: [
-        "mediacodec.policy",
+        "mediacodec.policy.ppa",
     ],
 
     cflags: [
@@ -39,4 +39,12 @@ cc_binary {
         "-Wall",
         "-Wno-error=deprecated-declarations",
     ],
+}
+
+prebuilt_etc {
+    name: "mediacodec.policy.ppa",
+    src: "mediacodec.policy",
+    filename: "mediacodec.policy",
+    sub_dir: "seccomp_policy",
+    vendor: true,
 }
