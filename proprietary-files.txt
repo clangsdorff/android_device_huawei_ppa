@@ -1,7 +1,6 @@
 # PPA-LX2 (.176) proprietary blobs for crDroid 13.1 (Android 17)
 
 # Audio
-vendor/lib/libhivwservice.so
 vendor/lib64/hw/audio.primary.hisi.so
 vendor/lib64/hw/sound_trigger.primary.default.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libhivwservice.so
@@ -103,12 +102,6 @@ vendor/lib64/hw/vendor.huawei.hardware.wifi@1.1-impl.so
 
 # Graphics/Mali/HWC
 vendor/bin/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-service
-vendor/lib/egl/libGLES_mali.so
-vendor/lib/hw/gralloc.kirin710.so
-vendor/lib/hw/hwcomposer.kirin710.so
-vendor/lib/hw/mediacomm.kirin710.so
-vendor/lib/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-impl.so
-vendor/lib/hw/vulkan.kirin710.so
 vendor/lib64/egl/libGLES_mali.so
 vendor/lib64/hw/gralloc.kirin710.so
 vendor/lib64/hw/hwcomposer.kirin710.so
@@ -117,12 +110,6 @@ vendor/lib64/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-impl.so
 vendor/lib64/hw/vulkan.kirin710.so
 
 # Media OMX
-vendor/lib/libOMX.hisi.media.common.so
-vendor/lib/libOMX.hisi.vdec.core.so
-vendor/lib/libOMX.hisi.video.decoder.so
-vendor/lib/libOMX.hisi.video.encoder.so
-vendor/lib/libOMX_Core.so;MODULE_SUFFIX=_vendor
-vendor/lib/libstagefrighthw.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libOMX.hisi.media.common.so
 vendor/lib64/libOMX.hisi.vdec.core.so
 vendor/lib64/libOMX.hisi.video.decoder.so
@@ -148,9 +135,8 @@ vendor/lib64/hw/sensors.default.so;MODULE_SUFFIX=_vendor
 vendor/lib64/hw/vendor.huawei.hardware.sensors@1.0-impl.so
 
 # TEE/KM/GK/DRM
-odm/lib/liboemcrypto.so;MODULE_SUFFIX=_vendor
 odm/lib64/liboemcrypto.so;MODULE_SUFFIX=_vendor
-vendor/bin/hw/android.hardware.drm@1.2-service.widevine;MODULE_SUFFIX=_vendor
+vendor/apex/com.google.android.widevine.nonupdatable.apex
 vendor/bin/hw/android.hardware.gatekeeper@1.0-service;MODULE_SUFFIX=_vendor
 vendor/bin/hw/android.hardware.keymaster@3.0-service;MODULE_SUFFIX=_vendor
 vendor/bin/teecd
@@ -197,25 +183,6 @@ vendor/bin/fd1bbfb2-9a62-4b27-8fdb-a503529076af.sec
 # Recursive-Proprietary
 vendor/lib64/libsl_fp_algo.so
 vendor/lib64/libsl_fp_prepro.so
-vendor/lib/libCLCropAndScale.so
-vendor/lib/libOpenCL.so;MODULE_SUFFIX=_vendor
-vendor/lib/libavservices_minijail_vendor.so
-vendor/lib/libc_secshared.so
-vendor/lib/libgpucommon_vendor_client.so
-vendor/lib/libhiion.so
-vendor/lib/libhwlog.so
-vendor/lib/libmediacomm@2.0-client.so
-vendor/lib/libmultidrm.so
-vendor/lib/libperfgenius_vendor_client.so
-vendor/lib/libteec_vendor.so
-vendor/lib/vendor.huawei.hardware.graphics.gpucommon@1.0.so
-vendor/lib/vendor.huawei.hardware.graphics.hwcinterface@1.0.so
-vendor/lib/vendor.huawei.hardware.graphics.mediacomm@2.0.so
-vendor/lib/vendor.huawei.hardware.graphics.mediacomm@2.1.so
-vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.0.so
-vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.1.so
-vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.2.so
-vendor/lib/vendor.huawei.hardware.perfgenius@2.0.so
 vendor/lib64/libCLCropAndScale.so
 vendor/lib64/libOpenCL.so;MODULE_SUFFIX=_vendor
 vendor/lib64/lib_softap_hw.so
@@ -373,16 +340,12 @@ vendor/lib64/vendor.huawei.hardware.wifi.supplicant@3.0.so;DISABLE_CHECKELF
 vendor/lib64/libsl_fp_nosec.so
 
 # VNDK-29 Compat
-system/lib/vndk-29/libcrypto.so:vendor/lib/libcrypto-v29.so;FIX_SONAME
 system/lib64/vndk-29/libcrypto.so:vendor/lib64/libcrypto-v29.so;FIX_SONAME
 system/lib64/vndk-29/libssl.so:vendor/lib64/libssl-v29.so;FIX_SONAME
-system/lib/vndk-29/libui.so:vendor/lib/libui-v29.so;FIX_SONAME
 system/lib64/vndk-29/libui.so:vendor/lib64/libui-v29.so;FIX_SONAME
-system/lib/vndk-29/libbinder.so:vendor/lib/libbinder-v29.so;FIX_SONAME
 system/lib64/vndk-29/libbinder.so:vendor/lib64/libbinder-v29.so;FIX_SONAME
 system/lib64/vndk-29/libtinyxml2.so:vendor/lib64/libtinyxml2-v29.so;FIX_SONAME
 system/lib64/libyuv.so:vendor/lib64/libyuv-v29.so;FIX_SONAME
-system/lib/vndk-sp-29/libbinderthreadstate.so:vendor/lib/libbinderthreadstate.so;MODULE_SUFFIX=_v29
 system/lib64/vndk-sp-29/libbinderthreadstate.so:vendor/lib64/libbinderthreadstate.so;MODULE_SUFFIX=_v29
 
 # Firmware, Configs, and HAL Init Scripts
@@ -1780,7 +1743,6 @@ vendor/etc/hiai/default/ai_computing_resource.xml
 vendor/etc/hiai/default/ai_config.xml
 vendor/etc/hiai/default/ai_framework.xml
 vendor/etc/hiai/default/ai_server.properties
-vendor/etc/init/android.hardware.drm@1.2-service-lazy.widevine.rc
 vendor/etc/init/vendor.huawei.hardware.gnss@2.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.graphics.mediacomm@2.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.perfgenius@2.0-service.rc

@@ -222,18 +222,6 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/bin/fusion_daemon',
         'vendor/bin/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-service',
         'vendor/bin/hw/vendor.huawei.hardware.wifi@1.1-service',
-        'vendor/lib/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-impl.so',
-        'vendor/lib/libgpucommon_vendor_client.so',
-        'vendor/lib/libmediacomm@2.0-client.so',
-        'vendor/lib/libperfgenius_vendor_client.so',
-        'vendor/lib/vendor.huawei.hardware.graphics.gpucommon@1.0.so',
-        'vendor/lib/vendor.huawei.hardware.graphics.hwcinterface@1.0.so',
-        'vendor/lib/vendor.huawei.hardware.graphics.mediacomm@2.0.so',
-        'vendor/lib/vendor.huawei.hardware.graphics.mediacomm@2.1.so',
-        'vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.0.so',
-        'vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.1.so',
-        'vendor/lib/vendor.huawei.hardware.hwdisplay.displayengine@1.2.so',
-        'vendor/lib/vendor.huawei.hardware.perfgenius@2.0.so',
         'vendor/lib64/hw/hicam.hal.service.so',
         'vendor/lib64/hw/vendor.huawei.hardware.gnss@2.0-impl.so',
         'vendor/lib64/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-impl.so',
@@ -316,14 +304,7 @@ blob_fixups: blob_fixups_user_type = {
         .remove_needed('libhidltransport.so')
         .replace_needed('libcrypto.so', 'libcrypto-v29.so')
         .replace_needed('libssl.so', 'libssl-v29.so'),
-    (
-        'vendor/lib/libhivwservice.so',
-        'vendor/lib64/libhivwservice.so',
-    ): blob_fixup()
-        .replace_needed('libbinder.so', 'libbinder-v29.so'),
-    'vendor/bin/hw/android.hardware.drm@1.2-service.widevine': blob_fixup()
-        .remove_needed('libhidltransport.so')
-        .remove_needed('libhwbinder.so')
+    'vendor/lib64/libhivwservice.so': blob_fixup()
         .replace_needed('libbinder.so', 'libbinder-v29.so'),
     (
         'vendor/bin/hw/android.hardware.gatekeeper@1.0-service',
@@ -366,56 +347,28 @@ blob_fixups: blob_fixups_user_type = {
         .add_needed('libshim_balong_pcscf.so')
         .replace_needed('libcrypto.so', 'libcrypto-v29.so')
         .call(balong_ril_ims_pcscf),
-    (
-        'vendor/lib/hw/gralloc.kirin710.so',
-        'vendor/lib64/hw/gralloc.kirin710.so',
-        'vendor/lib64/soundfx/liboffloadvisualizer.so',
-    ): blob_fixup()
+    'vendor/lib64/hw/gralloc.kirin710.so': blob_fixup()
         .remove_needed('libhwbinder.so'),
-    (
-        'vendor/lib/hw/hwcomposer.kirin710.so',
-        'vendor/lib64/hw/hwcomposer.kirin710.so',
-    ): blob_fixup()
+    'vendor/lib64/soundfx/liboffloadvisualizer.so': blob_fixup()
+        .remove_needed('libhwbinder.so'),
+    'vendor/lib64/hw/hwcomposer.kirin710.so': blob_fixup()
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so')
         .replace_needed('libbinder.so', 'libbinder-v29.so')
         .replace_needed('libui.so', 'libui-v29.so'),
-    (
-        'vendor/lib/libOMX.hisi.media.common.so',
-        'vendor/lib64/libOMX.hisi.media.common.so',
-    ): blob_fixup()
+    'vendor/lib64/libOMX.hisi.media.common.so': blob_fixup()
         .remove_needed('libhwbinder.so')
         .replace_needed('libui.so', 'libui-v29.so'),
-    (
-        'vendor/lib/libOMX.hisi.video.decoder.so',
-        'vendor/lib64/libOMX.hisi.video.decoder.so',
-    ): blob_fixup()
+    'vendor/lib64/libOMX.hisi.video.decoder.so': blob_fixup()
         .replace_needed('libui.so', 'libui-v29.so')
         .call(omx_vdec_buffer_usage),
-    (
-        'vendor/lib/libbinder-v29.so',
-        'vendor/lib64/libbinder-v29.so',
-    ): blob_fixup()
+    'vendor/lib64/libbinder-v29.so': blob_fixup()
         .fix_soname(),
-    (
-        'vendor/lib/libcrypto-v29.so',
-        'vendor/lib64/libcrypto-v29.so',
-    ): blob_fixup()
+    'vendor/lib64/libcrypto-v29.so': blob_fixup()
         .fix_soname(),
-    'vendor/lib/libmultidrm.so': blob_fixup()
-        .remove_needed('libhidltransport.so')
-        .remove_needed('libhwbinder.so')
-        .replace_needed('libcrypto.so', 'libcrypto-v29.so')
-        .replace_needed('libprotobuf-cpp-lite.so', 'libprotobuf-cpp-lite-v29.so'),
-    (
-        'vendor/lib/libprotobuf-cpp-lite-v29.so',
-        'vendor/lib64/libprotobuf-cpp-lite-v29.so',
-    ): blob_fixup()
+    'vendor/lib64/libprotobuf-cpp-lite-v29.so': blob_fixup()
         .fix_soname(),
-    (
-        'vendor/lib/libui-v29.so',
-        'vendor/lib64/libui-v29.so',
-    ): blob_fixup()
+    'vendor/lib64/libui-v29.so': blob_fixup()
         .fix_soname()
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so'),
@@ -491,7 +444,6 @@ def lib_fixup_v29_suffix(lib: str, partition: str, *args, **kwargs):
 lib_fixups: lib_fixups_user_type = {
     **lib_fixups,
     (
-        'android.hardware.drm@1.2-service.widevine',
         'android.hardware.gatekeeper@1.0-impl',
         'android.hardware.gatekeeper@1.0-service',
         'android.hardware.keymaster@3.0-impl',

@@ -9,7 +9,7 @@ TARGET_BOOT_ANIMATION_RES := 1080
 TARGET_SCREEN_WIDTH := 1080
 TARGET_SCREEN_HEIGHT := 2400
 
-$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 $(call inherit-product, vendor/custom/config/common_full_phone.mk)
 $(call inherit-product, device/huawei/ppa/device.mk)
