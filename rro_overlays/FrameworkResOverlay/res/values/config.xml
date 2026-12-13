@@ -62,6 +62,8 @@
     <bool name="config_unplugTurnsOnScreen">true</bool>
     <bool name="config_supportDoubleTapWake">true</bool>
     <bool name="config_enableAutoPowerModes">true</bool>
+    <bool name="config_powerDecoupleAutoSuspendModeFromDisplay">true</bool>
+    <bool name="config_powerDecoupleInteractiveModeFromDisplay">true</bool>
     <bool name="config_setColorTransformAccelerated">true</bool>
 
     <!-- Default list of files pinned by the Pinner Service -->
