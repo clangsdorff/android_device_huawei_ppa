@@ -347,10 +347,15 @@ static aidl::CellInfoGsm toAidl(const V1_5::CellInfoGsm& info) {
 }
 
 static aidl::WcdmaSignalStrength toAidl(const V1_2::WcdmaSignalStrength& sig) {
+    int32_t rssi = normalizeRssiAsu(sig.base.signalStrength);
+    int32_t rscp = normalizeWcdmaRscpAsu(static_cast<int32_t>(sig.rscp));
+    if (rssi == INT32_MAX && rscp != INT32_MAX) {
+        rssi = std::clamp((rscp - 7) / 2, 0, 31);
+    }
     return {
-            .signalStrength = normalizeRssiAsu(sig.base.signalStrength),
+            .signalStrength = rssi,
             .bitErrorRate = sig.base.bitErrorRate,
-            .rscp = normalizeWcdmaRscpAsu(static_cast<int32_t>(sig.rscp)),
+            .rscp = rscp,
             .ecno = normalizeWcdmaEcnoAsu(static_cast<int32_t>(sig.ecno)),
     };
 }
