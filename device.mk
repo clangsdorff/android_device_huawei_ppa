@@ -151,6 +151,7 @@ PRODUCT_COPY_FILES += \
 
 # Keylayout
 PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/idc/huawei_ts_kit.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/huawei_ts_kit.idc \
     $(LOCAL_PATH)/configs/keylayout/huawei_ts_kit.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/huawei_ts_kit.kl
 
 # Light
