@@ -195,8 +195,7 @@ bool SileadSensor::initializedWithin(int64_t windowMs) const {
 bool SileadSensor::initSensorIfStale(int64_t minIntervalMs) {
     // A reset re-baselines finger detect and the down IRQ can fire on a bare plate
     // shortly after, so keyguard's rapid auth restarts must not reset every time.
-    if (!mNeedsInit.load(std::memory_order_acquire) &&
-        bootNowMs() - mLastInitMs.load(std::memory_order_acquire) < minIntervalMs) {
+    if (!mNeedsInit.load(std::memory_order_acquire) && !isSilentFor(minIntervalMs)) {
         return true;
     }
     return initSensor();
@@ -505,7 +504,7 @@ CaptureStatus SileadSensor::runFullAgcPhase(uint8_t* fullOut5760, SileadGain* ga
 CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain* outUsedGain,
                                                const std::atomic<bool>& cancelFlag,
                                                const AgcEvaluator& evaluator, bool tryDirectFull,
-                                               bool* outUsedAgc) {
+                                               bool* outUsedAgc, const SileadGain* seedGain) {
     if (outUsedAgc) {
         *outUsedAgc = false;
     }
@@ -519,7 +518,7 @@ CaptureStatus SileadSensor::captureWithFastAgc(uint8_t* fullOut5760, SileadGain*
         return CaptureStatus::SpiError;
     }
 
-    SileadGain gain = lastGoodGain();
+    SileadGain gain = seedGain ? *seedGain : lastGoodGain();
     if (tryDirectFull) {
         const FrameIoStatus io = captureSensorFrame(SIL_CAP_MODE_FULL, gain, fullOut5760, kFullLen);
         if (io != FrameIoStatus::Ok) {

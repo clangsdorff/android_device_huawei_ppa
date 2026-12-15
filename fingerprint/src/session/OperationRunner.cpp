@@ -342,6 +342,8 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
     bool triedMatch = false;
     bool badImage = false;
     int32_t matches = 0;
+    bool hasSeedGain = false;
+    SileadGain seedGain;
 
     for (int32_t attempt = 0;
          attempt < kAuthMaxCapturesPerPress && matches < kAuthMaxAttemptsPerPress; ++attempt) {
@@ -356,8 +358,9 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
         mAlgo->resetAgcState();
         SileadGain usedGain;
         bool usedAgc = false;
-        const CaptureStatus cap = mSensor->captureWithFastAgc(imgBuf, &usedGain, token.flag(), agc,
-                                                              tryDirect, &usedAgc);
+        const CaptureStatus cap = mSensor->captureWithFastAgc(
+                imgBuf, &usedGain, token.flag(), agc, tryDirect, &usedAgc,
+                hasSeedGain ? &seedGain : nullptr);
         ++res.captures;
         res.usedAgc = res.usedAgc || usedAgc;
         res.lastV0c = usedGain.v0c;
@@ -378,6 +381,8 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
             }
             continue;
         }
+        seedGain = usedGain;
+        hasSeedGain = true;
 
         const AuthResult ar = mAlgo->authenticateFrame(imgBuf);
         res.coverage = ar.coverage;

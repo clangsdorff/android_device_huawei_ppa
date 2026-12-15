@@ -78,7 +78,8 @@ class SileadSensor {
     CaptureStatus captureWithFastAgc(uint8_t* fullOut5760, SileadGain* outUsedGain,
                                      const std::atomic<bool>& cancelFlag,
                                      const AgcEvaluator& evaluator = {},
-                                     bool tryDirectFull = false, bool* outUsedAgc = nullptr);
+                                     bool tryDirectFull = false, bool* outUsedAgc = nullptr,
+                                     const SileadGain* seedGain = nullptr);
 
     void setLastGoodGain(const SileadGain& gain);
     void resetLastGoodGain();

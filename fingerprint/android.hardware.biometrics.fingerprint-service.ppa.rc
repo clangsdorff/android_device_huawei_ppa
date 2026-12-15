@@ -6,3 +6,4 @@ service vendor.fingerprint-ppa /vendor/bin/hw/android.hardware.biometrics.finger
     class hal
     user system
     group system input
+    priority -8
