@@ -115,7 +115,6 @@ vendor/lib64/libOMX.hisi.vdec.core.so
 vendor/lib64/libOMX.hisi.video.decoder.so
 vendor/lib64/libOMX.hisi.video.encoder.so
 vendor/lib64/libOMX_Core.so;MODULE_SUFFIX=_vendor
-vendor/lib64/libstagefrighthw.so;MODULE_SUFFIX=_vendor
 
 # Perf/Misc
 vendor/bin/hw/vendor.huawei.hardware.perfgenius@2.0-service

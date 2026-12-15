@@ -457,7 +457,6 @@ lib_fixups: lib_fixups_user_type = {
         'liboemcrypto',
         'libril',
         'librilutils',
-        'libstagefrighthw',
         'libstdc++',
         'rild',
         'sensors.default',
