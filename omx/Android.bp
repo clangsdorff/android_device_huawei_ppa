@@ -48,3 +48,30 @@ prebuilt_etc {
     sub_dir: "seccomp_policy",
     vendor: true,
 }
+
+cc_library_shared {
+    name: "libstagefrighthw.ppa",
+    stem: "libstagefrighthw",
+    overrides: ["libstagefrighthw_vendor"],
+    vendor: true,
+    compile_multilib: "64",
+
+    srcs: [
+        "HisiOMXPlugin.cpp",
+    ],
+
+    header_libs: [
+        "media_plugin_headers",
+    ],
+
+    shared_libs: [
+        "liblog",
+        "libutils",
+    ],
+
+    cflags: [
+        "-DOMX_ANDROID_COMPILE_AS_32BIT_ON_64BIT_PLATFORMS",
+        "-Wall",
+        "-Werror",
+    ],
+}

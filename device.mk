@@ -160,7 +160,8 @@ PRODUCT_PACKAGES += \
 
 # Media
 PRODUCT_PACKAGES += \
-    android.hardware.media.omx@1.0-service.ppa
+    android.hardware.media.omx@1.0-service.ppa \
+    libstagefrighthw.ppa
 
 PRODUCT_COPY_FILES += \
     $(foreach f,media_codecs.xml media_codecs_performance.xml media_profiles_V1_0.xml,\
