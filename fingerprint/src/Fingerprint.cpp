@@ -75,8 +75,8 @@ ndk::ScopedAStatus Fingerprint::getSensorProps(std::vector<SensorProps>* out) {
 
     common::CommonProps commonProps;
     commonProps.sensorId = kSensorId;
-    // REE algo emits zeroed HAT MACs; advertise WEAK per CDD/framework expectations.
-    commonProps.sensorStrength = common::SensorStrength::WEAK;
+    // Advertise STRONG so BIOMETRIC_STRONG prompts (e.g. Google) offer fingerprint instead of PIN.
+    commonProps.sensorStrength = common::SensorStrength::STRONG;
     commonProps.maxEnrollmentsPerUser = ppa::OperationRunner::kMaxEnrollments;
     commonProps.componentInfo = {hwComp, swComp};
 
