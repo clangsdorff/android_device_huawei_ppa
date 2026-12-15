@@ -47,9 +47,9 @@ constexpr sil_reg_pair kRegExitInt[] = {
         {0xff080030, 0x003d0003},
 };
 
-// Matches cfg_gsl6157b: max_small=9 (cfg+0x1a8), max_full=5 (cfg+0x1a7)
-constexpr uint32_t kMaxPartialAgcSteps = 9;
-constexpr uint32_t kMaxFullAgcSteps = 5;
+// Tighter cap than cfg_gsl6157b defaults (9/5) to bound IOMCU SPI AGC latency.
+constexpr uint32_t kMaxPartialAgcSteps = 5;
+constexpr uint32_t kMaxFullAgcSteps = 3;
 constexpr uint32_t kMaxPartialNoFingerSteps = 3;
 // At 25 ms a finger still resting on the plate was reported as lifted.
 constexpr uint32_t kFingerUpPollMs = 50;

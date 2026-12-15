@@ -38,10 +38,10 @@ constexpr size_t kCfgCoverageThOff = 0x1c9;
 // cfg_gsl6157b in libsl_fp_nosec.so ships non-PB threshold values (23070/24596);
 // once enroll or adaptive celue reloads them into g_far_high, pb_match_result_get_decision_at
 // compares enum 0..25 against 23070 and rejects every match. Use PB_FAR enum values matching
-// libsl_fp_algo.so defaults and the other GSL chip tables (17 = 1:50k, 21 = 1:1M).
+// libsl_fp_algo.so defaults and the other GSL chip tables (15 = 1:10k, 21 = 1:1M).
 constexpr uint32_t kBadIdentifyFar = 23070u;
 constexpr uint32_t kBadUpdateFar = 24596u;
-constexpr uint32_t kPbIdentifyFar = 17u;
+constexpr uint32_t kPbIdentifyFar = 15u;
 constexpr uint32_t kPbUpdateFar = 21u;
 // Bare-plate phantom touches report coverage 0; real partial touches stay well above this.
 constexpr int32_t kNoFingerCoverage = 10;

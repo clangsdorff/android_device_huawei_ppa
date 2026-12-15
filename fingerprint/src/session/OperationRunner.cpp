@@ -21,8 +21,8 @@ constexpr int64_t kEnrollTimeoutMs = 120000;
 constexpr uint32_t kEnrollSilenceReinitMs = 4000;
 constexpr uint32_t kFingerUpWaitMs = 3000;
 constexpr int32_t kEnrollMaxBadFrames = 20;
-constexpr int32_t kAuthMaxAttemptsPerPress = 2;
-constexpr int32_t kAuthMaxCapturesPerPress = 3;
+constexpr int32_t kAuthMaxAttemptsPerPress = 3;
+constexpr int32_t kAuthMaxCapturesPerPress = 4;
 constexpr std::chrono::milliseconds kDetectRearmDelay{1000};
 constexpr int64_t kSensorReinitIntervalMs = 60000;
 // The sensor can stop raising down IRQs during one long armed wait; re-init it after
