@@ -660,6 +660,7 @@ toAidl(const V1_5::RegStateResult::AccessTechnologySpecificInfo::EutranRegistrat
     return {
             .lteVopsInfo = toAidl(info.lteVopsInfo),
             .nrIndicators = toAidl(info.nrIndicators),
+            .lteAttachResultType = aidl::EutranRegistrationInfo::AttachResultType::COMBINED,
     };
 }
 
@@ -1241,6 +1242,12 @@ aidl::RegStateResult toAidlLegacy(const V1_4::DataRegStateResult& res) {
         out.accessTechnologySpecificInfo = T::make<T::Tag::eutranInfo>(aidl::EutranRegistrationInfo{
                 .lteVopsInfo = toAidl(res.vopsInfo.lteVopsInfo()),
                 .nrIndicators = toAidl(res.nrIndicators),
+                .lteAttachResultType = aidl::EutranRegistrationInfo::AttachResultType::COMBINED,
+        });
+    } else if (out.rat == RadioTechnology::LTE || out.rat == RadioTechnology::LTE_CA) {
+        out.accessTechnologySpecificInfo = T::make<T::Tag::eutranInfo>(aidl::EutranRegistrationInfo{
+                .nrIndicators = toAidl(res.nrIndicators),
+                .lteAttachResultType = aidl::EutranRegistrationInfo::AttachResultType::COMBINED,
         });
     }
     return out;
