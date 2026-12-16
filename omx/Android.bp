@@ -69,7 +69,6 @@ cc_library_shared {
     ],
 
     cflags: [
-        "-DOMX_ANDROID_COMPILE_AS_32BIT_ON_64BIT_PLATFORMS",
         "-Wall",
         "-Werror",
     ],

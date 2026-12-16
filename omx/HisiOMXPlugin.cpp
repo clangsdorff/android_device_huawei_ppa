@@ -12,6 +12,7 @@
 #include <media/openmax/OMX_Core.h>
 #include <utils/Log.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <mutex>
@@ -22,7 +23,7 @@ namespace android {
 
 namespace {
 
-// AOSP builds 64-bit media/OMX with OMX_ANDROID_COMPILE_AS_32BIT_ON_64BIT_PLATFORMS,
+// AOSP builds media/ACodec with OMX_ANDROID_COMPILE_AS_32BIT_ON_64BIT_PLATFORMS,
 // whereas Huawei's 64-bit libOMX.hisi.* blobs were compiled with LP64 pointer/size_t
 // layouts for OMX_PARAM_PORTDEFINITIONTYPE (112 B vs 96 B) and DescribeColorFormatParams
 // (192 B vs 112 B).
@@ -33,7 +34,7 @@ constexpr OMX_U32 kHisiDescribeColorSize = 192;
 constexpr OMX_INDEXTYPE kDefaultDescribeColorIndex =
         static_cast<OMX_INDEXTYPE>(0x7f00000a);
 
-struct HisiPortDef64 {
+struct AospPortDef32 {
     OMX_U32 nSize;
     OMX_VERSIONTYPE nVersion;
     OMX_U32 nPortIndex;
@@ -46,14 +47,14 @@ struct HisiPortDef64 {
     OMX_PORTDOMAINTYPE eDomain;
     union {
         struct {
-            uint64_t cMIMEType;
-            uint64_t pNativeRender;
+            uint32_t cMIMEType;
+            uint32_t pNativeRender;
             OMX_BOOL bFlagErrorConcealment;
             OMX_U32 eEncoding;
         } audio;
         struct {
-            uint64_t cMIMEType;
-            uint64_t pNativeRender;
+            uint32_t cMIMEType;
+            uint32_t pNativeRender;
             OMX_U32 nFrameWidth;
             OMX_U32 nFrameHeight;
             OMX_S32 nStride;
@@ -63,11 +64,11 @@ struct HisiPortDef64 {
             OMX_BOOL bFlagErrorConcealment;
             OMX_U32 eCompressionFormat;
             OMX_U32 eColorFormat;
-            uint64_t pNativeWindow;
+            uint32_t pNativeWindow;
         } video;
         struct {
-            uint64_t cMIMEType;
-            uint64_t pNativeRender;
+            uint32_t cMIMEType;
+            uint32_t pNativeRender;
             OMX_U32 nFrameWidth;
             OMX_U32 nFrameHeight;
             OMX_S32 nStride;
@@ -75,7 +76,7 @@ struct HisiPortDef64 {
             OMX_BOOL bFlagErrorConcealment;
             OMX_U32 eCompressionFormat;
             OMX_U32 eColorFormat;
-            uint64_t pNativeWindow;
+            uint32_t pNativeWindow;
         } image;
         struct {
             OMX_U32 eFormat;
@@ -85,8 +86,10 @@ struct HisiPortDef64 {
     OMX_U32 nBufferAlignment;
 };
 
+using HisiPortDef64 = OMX_PARAM_PORTDEFINITIONTYPE;
+
+static_assert(sizeof(AospPortDef32) == kAospPortDefSize);
 static_assert(sizeof(HisiPortDef64) == kHisiPortDefSize);
-static_assert(sizeof(OMX_PARAM_PORTDEFINITIONTYPE) == kAospPortDefSize);
 static_assert(sizeof(DescribeColorFormatParams) == kAospDescribeColorSize);
 
 struct HisiPlaneInfo64 {
@@ -103,7 +106,6 @@ struct HisiMediaImage64 {
     uint64_t mHeight;
     uint64_t mNumPlanes;
     HisiPlaneInfo64 mPlane[3];
-    uint64_t mBitDepth;
 };
 
 struct HisiDescribeColorFormatParams64 {
@@ -120,74 +122,30 @@ struct HisiDescribeColorFormatParams64 {
     HisiMediaImage64 sMediaImage;
 };
 
+static_assert(offsetof(HisiDescribeColorFormatParams64, bUsingNativeBuffers) == 32);
+static_assert(offsetof(HisiDescribeColorFormatParams64, sMediaImage) == 40);
 static_assert(sizeof(HisiDescribeColorFormatParams64) == kHisiDescribeColorSize);
 
-void portDefAospToHisi(const OMX_PARAM_PORTDEFINITIONTYPE* src, HisiPortDef64* dst) {
+void portDefAospToHisi(const AospPortDef32* src, HisiPortDef64* dst) {
     memset(dst, 0, sizeof(*dst));
-    memcpy(dst, src, offsetof(OMX_PARAM_PORTDEFINITIONTYPE, format));
+    memcpy(dst, src, offsetof(AospPortDef32, format));
     dst->nSize = sizeof(*dst);
 
     switch (src->eDomain) {
         case OMX_PortDomainAudio:
-            dst->format.audio.cMIMEType = src->format.audio.cMIMEType;
-            dst->format.audio.pNativeRender = src->format.audio.pNativeRender;
+            dst->format.audio.cMIMEType =
+                    reinterpret_cast<OMX_STRING>(static_cast<uintptr_t>(src->format.audio.cMIMEType));
+            dst->format.audio.pNativeRender = reinterpret_cast<OMX_NATIVE_DEVICETYPE>(
+                    static_cast<uintptr_t>(src->format.audio.pNativeRender));
             dst->format.audio.bFlagErrorConcealment = src->format.audio.bFlagErrorConcealment;
-            dst->format.audio.eEncoding = src->format.audio.eEncoding;
+            dst->format.audio.eEncoding =
+                    static_cast<OMX_AUDIO_CODINGTYPE>(src->format.audio.eEncoding);
             break;
         case OMX_PortDomainVideo:
-            dst->format.video.cMIMEType = src->format.video.cMIMEType;
-            dst->format.video.pNativeRender = src->format.video.pNativeRender;
-            dst->format.video.nFrameWidth = src->format.video.nFrameWidth;
-            dst->format.video.nFrameHeight = src->format.video.nFrameHeight;
-            dst->format.video.nStride = src->format.video.nStride;
-            dst->format.video.nSliceHeight = src->format.video.nSliceHeight;
-            dst->format.video.nBitrate = src->format.video.nBitrate;
-            dst->format.video.xFramerate = src->format.video.xFramerate;
-            dst->format.video.bFlagErrorConcealment = src->format.video.bFlagErrorConcealment;
-            dst->format.video.eCompressionFormat = src->format.video.eCompressionFormat;
-            dst->format.video.eColorFormat = src->format.video.eColorFormat;
-            dst->format.video.pNativeWindow = src->format.video.pNativeWindow;
-            break;
-        case OMX_PortDomainImage:
-            dst->format.image.cMIMEType = src->format.image.cMIMEType;
-            dst->format.image.pNativeRender = src->format.image.pNativeRender;
-            dst->format.image.nFrameWidth = src->format.image.nFrameWidth;
-            dst->format.image.nFrameHeight = src->format.image.nFrameHeight;
-            dst->format.image.nStride = src->format.image.nStride;
-            dst->format.image.nSliceHeight = src->format.image.nSliceHeight;
-            dst->format.image.bFlagErrorConcealment = src->format.image.bFlagErrorConcealment;
-            dst->format.image.eCompressionFormat = src->format.image.eCompressionFormat;
-            dst->format.image.eColorFormat = src->format.image.eColorFormat;
-            dst->format.image.pNativeWindow = src->format.image.pNativeWindow;
-            break;
-        case OMX_PortDomainOther:
-            dst->format.other.eFormat = src->format.other.eFormat;
-            break;
-        default:
-            break;
-    }
-
-    dst->bBuffersContiguous = src->bBuffersContiguous;
-    dst->nBufferAlignment = src->nBufferAlignment;
-}
-
-void portDefHisiToAosp(const HisiPortDef64* src, OMX_PARAM_PORTDEFINITIONTYPE* dst) {
-    memset(dst, 0, sizeof(*dst));
-    memcpy(dst, src, offsetof(OMX_PARAM_PORTDEFINITIONTYPE, format));
-    dst->nSize = sizeof(*dst);
-
-    switch (src->eDomain) {
-        case OMX_PortDomainAudio:
-            dst->format.audio.cMIMEType = static_cast<OMX_STRING>(src->format.audio.cMIMEType);
-            dst->format.audio.pNativeRender =
-                    static_cast<OMX_NATIVE_DEVICETYPE>(src->format.audio.pNativeRender);
-            dst->format.audio.bFlagErrorConcealment = src->format.audio.bFlagErrorConcealment;
-            dst->format.audio.eEncoding = static_cast<OMX_AUDIO_CODINGTYPE>(src->format.audio.eEncoding);
-            break;
-        case OMX_PortDomainVideo:
-            dst->format.video.cMIMEType = static_cast<OMX_STRING>(src->format.video.cMIMEType);
-            dst->format.video.pNativeRender =
-                    static_cast<OMX_NATIVE_DEVICETYPE>(src->format.video.pNativeRender);
+            dst->format.video.cMIMEType =
+                    reinterpret_cast<OMX_STRING>(static_cast<uintptr_t>(src->format.video.cMIMEType));
+            dst->format.video.pNativeRender = reinterpret_cast<OMX_NATIVE_DEVICETYPE>(
+                    static_cast<uintptr_t>(src->format.video.pNativeRender));
             dst->format.video.nFrameWidth = src->format.video.nFrameWidth;
             dst->format.video.nFrameHeight = src->format.video.nFrameHeight;
             dst->format.video.nStride = src->format.video.nStride;
@@ -199,13 +157,14 @@ void portDefHisiToAosp(const HisiPortDef64* src, OMX_PARAM_PORTDEFINITIONTYPE* d
                     static_cast<OMX_VIDEO_CODINGTYPE>(src->format.video.eCompressionFormat);
             dst->format.video.eColorFormat =
                     static_cast<OMX_COLOR_FORMATTYPE>(src->format.video.eColorFormat);
-            dst->format.video.pNativeWindow =
-                    static_cast<OMX_NATIVE_WINDOWTYPE>(src->format.video.pNativeWindow);
+            dst->format.video.pNativeWindow = reinterpret_cast<OMX_NATIVE_WINDOWTYPE>(
+                    static_cast<uintptr_t>(src->format.video.pNativeWindow));
             break;
         case OMX_PortDomainImage:
-            dst->format.image.cMIMEType = static_cast<OMX_STRING>(src->format.image.cMIMEType);
-            dst->format.image.pNativeRender =
-                    static_cast<OMX_NATIVE_DEVICETYPE>(src->format.image.pNativeRender);
+            dst->format.image.cMIMEType =
+                    reinterpret_cast<OMX_STRING>(static_cast<uintptr_t>(src->format.image.cMIMEType));
+            dst->format.image.pNativeRender = reinterpret_cast<OMX_NATIVE_DEVICETYPE>(
+                    static_cast<uintptr_t>(src->format.image.pNativeRender));
             dst->format.image.nFrameWidth = src->format.image.nFrameWidth;
             dst->format.image.nFrameHeight = src->format.image.nFrameHeight;
             dst->format.image.nStride = src->format.image.nStride;
@@ -215,11 +174,71 @@ void portDefHisiToAosp(const HisiPortDef64* src, OMX_PARAM_PORTDEFINITIONTYPE* d
                     static_cast<OMX_IMAGE_CODINGTYPE>(src->format.image.eCompressionFormat);
             dst->format.image.eColorFormat =
                     static_cast<OMX_COLOR_FORMATTYPE>(src->format.image.eColorFormat);
-            dst->format.image.pNativeWindow =
-                    static_cast<OMX_NATIVE_WINDOWTYPE>(src->format.image.pNativeWindow);
+            dst->format.image.pNativeWindow = reinterpret_cast<OMX_NATIVE_WINDOWTYPE>(
+                    static_cast<uintptr_t>(src->format.image.pNativeWindow));
             break;
         case OMX_PortDomainOther:
-            dst->format.other.eFormat = static_cast<OMX_OTHER_FORMATTYPE>(src->format.other.eFormat);
+            dst->format.other.eFormat =
+                    static_cast<OMX_OTHER_FORMATTYPE>(src->format.other.eFormat);
+            break;
+        default:
+            break;
+    }
+
+    dst->bBuffersContiguous = src->bBuffersContiguous;
+    dst->nBufferAlignment = src->nBufferAlignment;
+}
+
+void portDefHisiToAosp(const HisiPortDef64* src, AospPortDef32* dst) {
+    memset(dst, 0, sizeof(*dst));
+    memcpy(dst, src, offsetof(AospPortDef32, format));
+    dst->nSize = sizeof(*dst);
+
+    switch (src->eDomain) {
+        case OMX_PortDomainAudio:
+            dst->format.audio.cMIMEType =
+                    static_cast<uint32_t>(reinterpret_cast<uintptr_t>(src->format.audio.cMIMEType));
+            dst->format.audio.pNativeRender = static_cast<uint32_t>(
+                    reinterpret_cast<uintptr_t>(src->format.audio.pNativeRender));
+            dst->format.audio.bFlagErrorConcealment = src->format.audio.bFlagErrorConcealment;
+            dst->format.audio.eEncoding = static_cast<uint32_t>(src->format.audio.eEncoding);
+            break;
+        case OMX_PortDomainVideo:
+            dst->format.video.cMIMEType =
+                    static_cast<uint32_t>(reinterpret_cast<uintptr_t>(src->format.video.cMIMEType));
+            dst->format.video.pNativeRender = static_cast<uint32_t>(
+                    reinterpret_cast<uintptr_t>(src->format.video.pNativeRender));
+            dst->format.video.nFrameWidth = src->format.video.nFrameWidth;
+            dst->format.video.nFrameHeight = src->format.video.nFrameHeight;
+            dst->format.video.nStride = src->format.video.nStride;
+            dst->format.video.nSliceHeight = src->format.video.nSliceHeight;
+            dst->format.video.nBitrate = src->format.video.nBitrate;
+            dst->format.video.xFramerate = src->format.video.xFramerate;
+            dst->format.video.bFlagErrorConcealment = src->format.video.bFlagErrorConcealment;
+            dst->format.video.eCompressionFormat =
+                    static_cast<uint32_t>(src->format.video.eCompressionFormat);
+            dst->format.video.eColorFormat = static_cast<uint32_t>(src->format.video.eColorFormat);
+            dst->format.video.pNativeWindow = static_cast<uint32_t>(
+                    reinterpret_cast<uintptr_t>(src->format.video.pNativeWindow));
+            break;
+        case OMX_PortDomainImage:
+            dst->format.image.cMIMEType =
+                    static_cast<uint32_t>(reinterpret_cast<uintptr_t>(src->format.image.cMIMEType));
+            dst->format.image.pNativeRender = static_cast<uint32_t>(
+                    reinterpret_cast<uintptr_t>(src->format.image.pNativeRender));
+            dst->format.image.nFrameWidth = src->format.image.nFrameWidth;
+            dst->format.image.nFrameHeight = src->format.image.nFrameHeight;
+            dst->format.image.nStride = src->format.image.nStride;
+            dst->format.image.nSliceHeight = src->format.image.nSliceHeight;
+            dst->format.image.bFlagErrorConcealment = src->format.image.bFlagErrorConcealment;
+            dst->format.image.eCompressionFormat =
+                    static_cast<uint32_t>(src->format.image.eCompressionFormat);
+            dst->format.image.eColorFormat = static_cast<uint32_t>(src->format.image.eColorFormat);
+            dst->format.image.pNativeWindow = static_cast<uint32_t>(
+                    reinterpret_cast<uintptr_t>(src->format.image.pNativeWindow));
+            break;
+        case OMX_PortDomainOther:
+            dst->format.other.eFormat = static_cast<uint32_t>(src->format.other.eFormat);
             break;
         default:
             break;
@@ -258,7 +277,7 @@ void describeColorHisiToAosp(const HisiDescribeColorFormatParams64* src,
     dst->sMediaImage.mWidth = static_cast<uint32_t>(src->sMediaImage.mWidth);
     dst->sMediaImage.mHeight = static_cast<uint32_t>(src->sMediaImage.mHeight);
     dst->sMediaImage.mNumPlanes = static_cast<uint32_t>(src->sMediaImage.mNumPlanes);
-    dst->sMediaImage.mBitDepth = static_cast<uint32_t>(src->sMediaImage.mBitDepth);
+    dst->sMediaImage.mBitDepth = 8;
     for (size_t i = 0; i < 3; ++i) {
         dst->sMediaImage.mPlane[i].mOffset = static_cast<uint32_t>(src->sMediaImage.mPlane[i].mOffset);
         dst->sMediaImage.mPlane[i].mColInc = static_cast<int32_t>(src->sMediaImage.mPlane[i].mColInc);
@@ -298,8 +317,8 @@ OMX_ERRORTYPE hookedGetParameter(OMX_HANDLETYPE hComponent,
         return OMX_ErrorInvalidComponent;
     }
 
-    if (nParamIndex == OMX_IndexParamPortdefinition && pComponentParameterStructure != nullptr) {
-        auto* aosp = static_cast<OMX_PARAM_PORTDEFINITIONTYPE*>(pComponentParameterStructure);
+    if (nParamIndex == OMX_IndexParamPortDefinition && pComponentParameterStructure != nullptr) {
+        auto* aosp = static_cast<AospPortDef32*>(pComponentParameterStructure);
         if (aosp->nSize == kAospPortDefSize) {
             HisiPortDef64 hisi{};
             portDefAospToHisi(aosp, &hisi);
@@ -333,8 +352,8 @@ OMX_ERRORTYPE hookedSetParameter(OMX_HANDLETYPE hComponent,
         return OMX_ErrorInvalidComponent;
     }
 
-    if (nParamIndex == OMX_IndexParamPortdefinition && pComponentParameterStructure != nullptr) {
-        auto* aosp = static_cast<OMX_PARAM_PORTDEFINITIONTYPE*>(pComponentParameterStructure);
+    if (nParamIndex == OMX_IndexParamPortDefinition && pComponentParameterStructure != nullptr) {
+        auto* aosp = static_cast<AospPortDef32*>(pComponentParameterStructure);
         if (aosp->nSize == kAospPortDefSize) {
             HisiPortDef64 hisi{};
             portDefAospToHisi(aosp, &hisi);
