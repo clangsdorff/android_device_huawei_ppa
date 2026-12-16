@@ -152,7 +152,13 @@ struct Tuning {
 struct Device {
     audio_hw_device device;
     audio_hw_device* stock;
+    std::atomic<audio_mode_t> mode = AUDIO_MODE_NORMAL;
 };
+
+bool isCallMode(audio_mode_t mode) {
+    return mode == AUDIO_MODE_IN_CALL || mode == AUDIO_MODE_IN_COMMUNICATION ||
+           mode == AUDIO_MODE_CALL_SCREEN;
+}
 
 struct OutStream {
     audio_stream_out stream;
@@ -536,8 +542,10 @@ int devGetMasterVolume(audio_hw_device* d, float* volume) {
 }
 
 int devSetMode(audio_hw_device* d, audio_mode_t mode) {
-    audio_hw_device* s = devStock(d);
-    return s->set_mode(s, mode);
+    Device* w = self<Device>(d);
+    const int status = w->stock->set_mode(w->stock, mode);
+    if (status == 0) w->mode.store(mode, std::memory_order_relaxed);
+    return status;
 }
 
 int devSetMicMute(audio_hw_device* d, bool state) {
@@ -569,6 +577,14 @@ size_t devGetInputBufferSize(const audio_hw_device* d, const audio_config* confi
 int devOpenOutputStream(audio_hw_device* d, audio_io_handle_t io, audio_devices_t devices,
                         audio_output_flags_t flags, audio_config* config,
                         audio_stream_out** streamOut, const char* address) {
+    const audio_mode_t mode = self<Device>(d)->mode.load(std::memory_order_relaxed);
+    if ((flags & AUDIO_OUTPUT_FLAG_MMAP_NOIRQ) != 0 &&
+        (isCallMode(mode) || devices == AUDIO_DEVICE_OUT_EARPIECE ||
+         config->offload_info.usage == AUDIO_USAGE_VOICE_COMMUNICATION)) {
+        *streamOut = nullptr;
+        return -EINVAL;
+    }
+
     audio_hw_device* s = devStock(d);
     StockConfig stock = toStock(*config);
     audio_stream_out* out = nullptr;
