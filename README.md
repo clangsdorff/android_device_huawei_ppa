@@ -15,9 +15,10 @@ repo init -u https://github.com/PixelOS-AOSP/android_manifest.git -b seventeen -
 ```
 repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 ```
-3. Apply the tree patches:
+3. Apply the tree patches (and optionally feature patches):
 ```
 ./device/huawei/ppa/patches/apply.sh
+./device/huawei/ppa/features/apply.sh
 ```
 Use `apply.sh --reset` after a patch in `patches/` was changed or removed, it detaches the patched projects to the manifest revision before applying.
 
@@ -51,6 +52,7 @@ fastboot -S 256M flash super super.img
 - LineageOS for `extract-utils` and the device tree layout
 - PixelOS
 - phhusson and TrebleDroid, cawilliamson (treble_restlessos), ponces and ChonDoit for the legacy kernel patches
+- crDroid and ParanoidAndroid for pocket lock
 
 **Device & Notes**
 - Device: Huawei P Smart 2021 (PPA-LX2), Kirin 710A (kirin710)
