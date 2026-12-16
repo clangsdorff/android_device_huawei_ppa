@@ -13,6 +13,9 @@ dalvik.vm.dex2oat64.enabled=true
 dalvik.vm.usap_pool_enabled=true
 ro.sys.fw.dex2oat_thread_count=4
 
+# Display
+debug.disable_screen_decorations=true
+
 # Face unlock
 ro.face.sense_service.camera_id=1
 

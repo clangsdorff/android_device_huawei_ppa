@@ -7,7 +7,6 @@
 <resources>
     <!-- 22.5W SuperCharge threshold in micro watts -->
     <integer name="config_chargingFastThreshold">10800000</integer>
-    <bool name="config_drawRoundedCornerOverlay">false</bool>
 
     <!-- Doze / Ambient Display tuning for IPS LCD -->
     <bool name="doze_display_state_supported">false</bool>
