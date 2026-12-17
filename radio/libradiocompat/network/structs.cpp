@@ -250,7 +250,7 @@ static aidl::CellIdentityLte toAidl(const V1_5::CellIdentityLte& ci) {
             .tac = ci.base.base.tac,
             .earfcn = ci.base.base.earfcn,
             .operatorNames = toAidl(ci.base.operatorNames),
-            .bandwidth = ci.base.bandwidth,
+            .bandwidth = ci.base.bandwidth > 0 ? ci.base.bandwidth : INT32_MAX,
             .additionalPlmns = toAidl(ci.additionalPlmns),
             .csgInfo = toAidl(ci.optionalCsgInfo),
             .bands = toAidl(ci.bands),
@@ -309,7 +309,7 @@ aidl::BarringInfo toAidl(const V1_5::BarringInfo& info) {
 // balong-ril fills SignalStrength with raw negative dBm/dB from ^CERSSI and
 // stock libril only negates LTE RSRP, leaving GSM/WCDMA/LTE RSRQ negative.
 static int32_t normalizeRssiAsu(int32_t val) {
-    if (val >= 0) return val;
+    if (val >= 0) return val <= 31 || val == 99 ? val : INT32_MAX;
     if (val < -120) return INT32_MAX;
     return std::clamp((val + 113) / 2, 0, 31);
 }
