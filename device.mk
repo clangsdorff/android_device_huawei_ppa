@@ -124,7 +124,7 @@ PRODUCT_PACKAGES += \
     fstab.kirin710 \
     fstab.kirin710.vendor_ramdisk \
     fstab.modem \
-    fstab.zram2240m \
+    fstab.zram1536m \
     init.audio.rc \
     init.balong_modem.rc \
     init.connectivity.hi1102a.rc \

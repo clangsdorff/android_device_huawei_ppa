@@ -28,8 +28,8 @@ prebuilt_etc {
 }
 
 prebuilt_etc {
-    name: "fstab.zram2240m",
-    src: "fstab.zram2240m",
+    name: "fstab.zram1536m",
+    src: "fstab.zram1536m",
     vendor: true,
 }
 
