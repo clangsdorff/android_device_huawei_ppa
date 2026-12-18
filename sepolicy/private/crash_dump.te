@@ -1,0 +1,2 @@
+allow crash_dump cgroup_v2:file r_file_perms;
+allow crash_dump system_server:unix_stream_socket { read write };
