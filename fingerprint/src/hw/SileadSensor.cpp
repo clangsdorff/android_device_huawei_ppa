@@ -59,6 +59,8 @@ constexpr int64_t kPresentAtArmMs = 100;
 
 constexpr int32_t kDirectMinMean = 72;
 constexpr int32_t kDirectMaxMean = 184;
+constexpr int32_t kGoodMinMean = 92;
+constexpr int32_t kGoodMaxMean = 164;
 constexpr int32_t kDirectMinContrast = 14;
 constexpr int32_t kDirectMinSpan = 60;
 constexpr int32_t kDirectMaxClipPct = 20;
@@ -78,6 +80,11 @@ bool isDirectFrameUsable(const FrameStats& s) {
     return s.mean >= kDirectMinMean && s.mean <= kDirectMaxMean &&
            s.contrast >= kDirectMinContrast && s.span() >= kDirectMinSpan &&
            s.darkPct < kDirectMaxClipPct && s.brightPct < kDirectMaxClipPct;
+}
+
+// Inside this band AGC has nothing left to correct.
+bool isWellExposed(const FrameStats& s) {
+    return isDirectFrameUsable(s) && s.mean >= kGoodMinMean && s.mean <= kGoodMaxMean;
 }
 
 bool isBlankAirFrame(const FrameStats& s) {
@@ -508,6 +515,7 @@ CaptureResult SileadSensor::captureWithFastAgc(uint8_t* fullOut5760,
         const FrameStats stats = computeFrameStats(fullOut5760, kFullLen);
         if (isDirectFrameUsable(stats)) {
             res.status = CaptureStatus::Ok;
+            res.wellExposed = isWellExposed(stats);
             return res;
         }
         if (stats.mean < kDirectMinMean ||

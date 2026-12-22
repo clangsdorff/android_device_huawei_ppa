@@ -353,6 +353,7 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
     int32_t matches = 0;
     bool hasSeedGain = false;
     SileadGain seedGain;
+    bool retryDirect = false;
 
     for (int32_t attempt = 0;
          attempt < kAuthMaxCapturesPerPress && matches < kAuthMaxAttemptsPerPress; ++attempt) {
@@ -362,8 +363,9 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
         }
 
         // First capture tries a direct full frame at the last converged gain so short taps
-        // finish before finger lift; retries always run FineTune AGC for current skin/pressure.
-        const bool tryDirect = (attempt == 0);
+        // finish before finger lift. Later retries run FineTune AGC for current skin/pressure.
+        const bool tryDirect = attempt == 0 || retryDirect;
+        retryDirect = false;
         mAlgo->resetAgcState();
         const CaptureResult cap =
                 mSensor->captureWithFastAgc(imgBuf, token.flag(), agc, tryDirect,
@@ -405,6 +407,10 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
         if (ar.coverage >= kCoverageTh && ar.quality >= kQualityTh) {
             mSensor->setLastGoodGain(cap.gain);
         }
+        // The exposure was right, only the placement was not: repeat once without AGC.
+        retryDirect = attempt == 0 && cap.wellExposed &&
+                      (ar.status == AlgoFrameStatus::Mismatch ||
+                       ar.status == AlgoFrameStatus::CoverageFailed);
         if (isQualityIssue(ar.status)) {
             badImage = true;
             res.lastQuality = ar.status;

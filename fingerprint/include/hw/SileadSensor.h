@@ -41,6 +41,8 @@ struct CaptureResult {
     CaptureStatus status = CaptureStatus::SpiError;
     SileadGain gain;
     bool usedAgc = false;
+    // Direct frame that AGC would not improve.
+    bool wellExposed = false;
 };
 
 struct AgcOutcome {
