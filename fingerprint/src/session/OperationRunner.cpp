@@ -216,6 +216,7 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
     int32_t consecutivePhantom = 0;
     Error failError = Error::UNABLE_TO_PROCESS;
     bool completed = false;
+    bool framesAdded = false;
 
     for (;;) {
         if (token.isCanceled()) {
@@ -276,6 +277,7 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
             }
 
             const EnrollStepResult step = mAlgo->enrollAddFrame(imgBuf.data());
+            framesAdded = true;
             if (step.status == AlgoFrameStatus::DuplicateFinger) {
                 mCb->onAcquired(AcquiredInfo::IMMOBILE, 0);
                 wakelock.release();
@@ -306,7 +308,6 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
                     break;
                 }
                 if (!mStore.saveTemplate(newFid, tplBytes)) {
-                    reloadTemplates(/*reinitAlgo=*/true);
                     break;
                 }
 
@@ -333,6 +334,9 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
     if (!completed) {
         mAlgo->enrollFinish(newFid, false, nullptr);
         mCb->onError(failError, 0);
+        if (framesAdded) {
+            reloadTemplates(/*reinitAlgo=*/true);
+        }
     }
 }
 
