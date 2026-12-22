@@ -9,7 +9,6 @@
 
 #include <android-base/logging.h>
 #include <algorithm>
-#include <atomic>
 #include <cctype>
 #include <cerrno>
 #include <cstddef>
@@ -55,7 +54,7 @@ static_assert(offsetof(PersistedMetaV1, checksum) == 32, "PersistedMetaV1 checks
 static_assert(sizeof(PersistedMetaV2) == 48, "PersistedMetaV2 size mismatch");
 static_assert(offsetof(PersistedMetaV2, checksum) == 40, "PersistedMetaV2 checksum offset mismatch");
 
-std::atomic<uint64_t> gTmpSeq{0};
+constexpr const char* kTmpSuffix = ".tmp";
 
 uint32_t fnv1a(const void* data, size_t len) {
     const auto* p = static_cast<const uint8_t*>(data);
@@ -133,10 +132,7 @@ void UserStore::fsyncParentDir(const std::string& path) {
 }
 
 bool UserStore::atomicWriteFile(const std::string& path, const void* data, size_t len) {
-    const uint64_t seq = gTmpSeq.fetch_add(1, std::memory_order_relaxed);
-    const std::string tmp =
-            path + ".tmp." + std::to_string(getpid()) + "." + std::to_string(seq);
-
+    const std::string tmp = path + kTmpSuffix;
     const int fd =
             TEMP_FAILURE_RETRY(open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600));
     if (fd < 0) {
@@ -217,6 +213,10 @@ std::vector<StoredTemplate> UserStore::loadAllTemplates() const {
     }
 
     while (struct dirent* ent = readdir(dir)) {
+        if (std::strstr(ent->d_name, kTmpSuffix)) {
+            unlinkat(dirfd(dir), ent->d_name, 0);
+            continue;
+        }
         int32_t fid = 0;
         if (!parseTemplateFilename(ent->d_name, &fid)) {
             continue;
