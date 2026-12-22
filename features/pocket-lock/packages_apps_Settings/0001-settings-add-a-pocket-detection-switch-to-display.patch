@@ -1,4 +1,4 @@
-From c8f6fb92d54bfa76a305de1b99f993e5040daa8b Mon Sep 17 00:00:00 2001
+From 4332c1cf3c503b6de77eb316e553668b4304603e Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 19:44:29 +0000
 Subject: [PATCH] settings: add a pocket detection switch to display
@@ -6,6 +6,8 @@ Subject: [PATCH] settings: add a pocket detection switch to display
 the pocket service reads pocket_judge from system settings and has no
 ui. add a switch under display, off by default like crdroid, with the
 crdroid strings.
+
+Assisted-by: LLM
 ---
  res/values-ar-rSA/pocket_strings.xml          | 10 +++++
  res/values-az-rAZ/pocket_strings.xml          | 10 +++++
@@ -98,7 +100,7 @@ crdroid strings.
 
 diff --git a/res/values-ar-rSA/pocket_strings.xml b/res/values-ar-rSA/pocket_strings.xml
 new file mode 100644
-index 00000000000..418109ab29c
+index 000000000000..418109ab29ce
 --- /dev/null
 +++ b/res/values-ar-rSA/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -114,7 +116,7 @@ index 00000000000..418109ab29c
 +</resources>
 diff --git a/res/values-az-rAZ/pocket_strings.xml b/res/values-az-rAZ/pocket_strings.xml
 new file mode 100644
-index 00000000000..8a2d37f136d
+index 000000000000..8a2d37f136d3
 --- /dev/null
 +++ b/res/values-az-rAZ/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -130,7 +132,7 @@ index 00000000000..8a2d37f136d
 +</resources>
 diff --git a/res/values-be-rBY/pocket_strings.xml b/res/values-be-rBY/pocket_strings.xml
 new file mode 100644
-index 00000000000..2617ab65c28
+index 000000000000..2617ab65c28b
 --- /dev/null
 +++ b/res/values-be-rBY/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -146,7 +148,7 @@ index 00000000000..2617ab65c28
 +</resources>
 diff --git a/res/values-bg-rBG/pocket_strings.xml b/res/values-bg-rBG/pocket_strings.xml
 new file mode 100644
-index 00000000000..0cc5a399d89
+index 000000000000..0cc5a399d896
 --- /dev/null
 +++ b/res/values-bg-rBG/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -162,7 +164,7 @@ index 00000000000..0cc5a399d89
 +</resources>
 diff --git a/res/values-bn-rBD/pocket_strings.xml b/res/values-bn-rBD/pocket_strings.xml
 new file mode 100644
-index 00000000000..9437d4e1a09
+index 000000000000..9437d4e1a097
 --- /dev/null
 +++ b/res/values-bn-rBD/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -178,7 +180,7 @@ index 00000000000..9437d4e1a09
 +</resources>
 diff --git a/res/values-ca-rES/pocket_strings.xml b/res/values-ca-rES/pocket_strings.xml
 new file mode 100644
-index 00000000000..4f8482c7940
+index 000000000000..4f8482c79406
 --- /dev/null
 +++ b/res/values-ca-rES/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -194,7 +196,7 @@ index 00000000000..4f8482c7940
 +</resources>
 diff --git a/res/values-cs-rCZ/pocket_strings.xml b/res/values-cs-rCZ/pocket_strings.xml
 new file mode 100644
-index 00000000000..354de36a55e
+index 000000000000..354de36a55ee
 --- /dev/null
 +++ b/res/values-cs-rCZ/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -210,7 +212,7 @@ index 00000000000..354de36a55e
 +</resources>
 diff --git a/res/values-da-rDK/pocket_strings.xml b/res/values-da-rDK/pocket_strings.xml
 new file mode 100644
-index 00000000000..6825b30992e
+index 000000000000..6825b30992e1
 --- /dev/null
 +++ b/res/values-da-rDK/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -226,7 +228,7 @@ index 00000000000..6825b30992e
 +</resources>
 diff --git a/res/values-de-rDE/pocket_strings.xml b/res/values-de-rDE/pocket_strings.xml
 new file mode 100644
-index 00000000000..28f3935516d
+index 000000000000..28f3935516da
 --- /dev/null
 +++ b/res/values-de-rDE/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -242,7 +244,7 @@ index 00000000000..28f3935516d
 +</resources>
 diff --git a/res/values-el-rGR/pocket_strings.xml b/res/values-el-rGR/pocket_strings.xml
 new file mode 100644
-index 00000000000..c0b7a333d77
+index 000000000000..c0b7a333d776
 --- /dev/null
 +++ b/res/values-el-rGR/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -258,7 +260,7 @@ index 00000000000..c0b7a333d77
 +</resources>
 diff --git a/res/values-es-rES/pocket_strings.xml b/res/values-es-rES/pocket_strings.xml
 new file mode 100644
-index 00000000000..08fd5d1d6aa
+index 000000000000..08fd5d1d6aac
 --- /dev/null
 +++ b/res/values-es-rES/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -274,7 +276,7 @@ index 00000000000..08fd5d1d6aa
 +</resources>
 diff --git a/res/values-es-rVE/pocket_strings.xml b/res/values-es-rVE/pocket_strings.xml
 new file mode 100644
-index 00000000000..08fd5d1d6aa
+index 000000000000..08fd5d1d6aac
 --- /dev/null
 +++ b/res/values-es-rVE/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -290,7 +292,7 @@ index 00000000000..08fd5d1d6aa
 +</resources>
 diff --git a/res/values-et-rEE/pocket_strings.xml b/res/values-et-rEE/pocket_strings.xml
 new file mode 100644
-index 00000000000..7ede5c64ae5
+index 000000000000..7ede5c64ae5d
 --- /dev/null
 +++ b/res/values-et-rEE/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -306,7 +308,7 @@ index 00000000000..7ede5c64ae5
 +</resources>
 diff --git a/res/values-fa-rIR/pocket_strings.xml b/res/values-fa-rIR/pocket_strings.xml
 new file mode 100644
-index 00000000000..4cb1a00eef0
+index 000000000000..4cb1a00eef03
 --- /dev/null
 +++ b/res/values-fa-rIR/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -322,7 +324,7 @@ index 00000000000..4cb1a00eef0
 +</resources>
 diff --git a/res/values-fi-rFI/pocket_strings.xml b/res/values-fi-rFI/pocket_strings.xml
 new file mode 100644
-index 00000000000..3cc9a86f5c1
+index 000000000000..3cc9a86f5c19
 --- /dev/null
 +++ b/res/values-fi-rFI/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -338,7 +340,7 @@ index 00000000000..3cc9a86f5c1
 +</resources>
 diff --git a/res/values-fr-rFR/pocket_strings.xml b/res/values-fr-rFR/pocket_strings.xml
 new file mode 100644
-index 00000000000..0d110b68432
+index 000000000000..0d110b684329
 --- /dev/null
 +++ b/res/values-fr-rFR/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -354,7 +356,7 @@ index 00000000000..0d110b68432
 +</resources>
 diff --git a/res/values-hr-rHR/pocket_strings.xml b/res/values-hr-rHR/pocket_strings.xml
 new file mode 100644
-index 00000000000..c5b97b837fb
+index 000000000000..c5b97b837fbd
 --- /dev/null
 +++ b/res/values-hr-rHR/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -370,7 +372,7 @@ index 00000000000..c5b97b837fb
 +</resources>
 diff --git a/res/values-hu-rHU/pocket_strings.xml b/res/values-hu-rHU/pocket_strings.xml
 new file mode 100644
-index 00000000000..0908684919e
+index 000000000000..0908684919e4
 --- /dev/null
 +++ b/res/values-hu-rHU/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -386,7 +388,7 @@ index 00000000000..0908684919e
 +</resources>
 diff --git a/res/values-in-rID/pocket_strings.xml b/res/values-in-rID/pocket_strings.xml
 new file mode 100644
-index 00000000000..786c3b5276b
+index 000000000000..786c3b5276bb
 --- /dev/null
 +++ b/res/values-in-rID/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -402,7 +404,7 @@ index 00000000000..786c3b5276b
 +</resources>
 diff --git a/res/values-it-rIT/pocket_strings.xml b/res/values-it-rIT/pocket_strings.xml
 new file mode 100644
-index 00000000000..aa48a763f63
+index 000000000000..aa48a763f632
 --- /dev/null
 +++ b/res/values-it-rIT/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -418,7 +420,7 @@ index 00000000000..aa48a763f63
 +</resources>
 diff --git a/res/values-iw-rIL/pocket_strings.xml b/res/values-iw-rIL/pocket_strings.xml
 new file mode 100644
-index 00000000000..7dba99a390b
+index 000000000000..7dba99a390b8
 --- /dev/null
 +++ b/res/values-iw-rIL/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -434,7 +436,7 @@ index 00000000000..7dba99a390b
 +</resources>
 diff --git a/res/values-ja-rJP/pocket_strings.xml b/res/values-ja-rJP/pocket_strings.xml
 new file mode 100644
-index 00000000000..92351ce9b09
+index 000000000000..92351ce9b091
 --- /dev/null
 +++ b/res/values-ja-rJP/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -450,7 +452,7 @@ index 00000000000..92351ce9b09
 +</resources>
 diff --git a/res/values-ko-rKR/pocket_strings.xml b/res/values-ko-rKR/pocket_strings.xml
 new file mode 100644
-index 00000000000..584adda5e26
+index 000000000000..584adda5e266
 --- /dev/null
 +++ b/res/values-ko-rKR/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -466,7 +468,7 @@ index 00000000000..584adda5e26
 +</resources>
 diff --git a/res/values-ku-rTR/pocket_strings.xml b/res/values-ku-rTR/pocket_strings.xml
 new file mode 100644
-index 00000000000..cfe3270acf2
+index 000000000000..cfe3270acf2e
 --- /dev/null
 +++ b/res/values-ku-rTR/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -482,7 +484,7 @@ index 00000000000..cfe3270acf2
 +</resources>
 diff --git a/res/values-nl-rNL/pocket_strings.xml b/res/values-nl-rNL/pocket_strings.xml
 new file mode 100644
-index 00000000000..da1695b2e3d
+index 000000000000..da1695b2e3d6
 --- /dev/null
 +++ b/res/values-nl-rNL/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -498,7 +500,7 @@ index 00000000000..da1695b2e3d
 +</resources>
 diff --git a/res/values-pl-rPL/pocket_strings.xml b/res/values-pl-rPL/pocket_strings.xml
 new file mode 100644
-index 00000000000..1f33be47418
+index 000000000000..1f33be47418b
 --- /dev/null
 +++ b/res/values-pl-rPL/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -514,7 +516,7 @@ index 00000000000..1f33be47418
 +</resources>
 diff --git a/res/values-pt-rBR/pocket_strings.xml b/res/values-pt-rBR/pocket_strings.xml
 new file mode 100644
-index 00000000000..7461583b195
+index 000000000000..7461583b1955
 --- /dev/null
 +++ b/res/values-pt-rBR/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -530,7 +532,7 @@ index 00000000000..7461583b195
 +</resources>
 diff --git a/res/values-pt-rPT/pocket_strings.xml b/res/values-pt-rPT/pocket_strings.xml
 new file mode 100644
-index 00000000000..dabf2262a84
+index 000000000000..dabf2262a84a
 --- /dev/null
 +++ b/res/values-pt-rPT/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -546,7 +548,7 @@ index 00000000000..dabf2262a84
 +</resources>
 diff --git a/res/values-ro-rRO/pocket_strings.xml b/res/values-ro-rRO/pocket_strings.xml
 new file mode 100644
-index 00000000000..fc4fe868fbf
+index 000000000000..fc4fe868fbf8
 --- /dev/null
 +++ b/res/values-ro-rRO/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -562,7 +564,7 @@ index 00000000000..fc4fe868fbf
 +</resources>
 diff --git a/res/values-ru-rRU/pocket_strings.xml b/res/values-ru-rRU/pocket_strings.xml
 new file mode 100644
-index 00000000000..bb8ba6d9fee
+index 000000000000..bb8ba6d9fee5
 --- /dev/null
 +++ b/res/values-ru-rRU/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -578,7 +580,7 @@ index 00000000000..bb8ba6d9fee
 +</resources>
 diff --git a/res/values-sk-rSK/pocket_strings.xml b/res/values-sk-rSK/pocket_strings.xml
 new file mode 100644
-index 00000000000..7c59f0862ff
+index 000000000000..7c59f0862ff7
 --- /dev/null
 +++ b/res/values-sk-rSK/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -594,7 +596,7 @@ index 00000000000..7c59f0862ff
 +</resources>
 diff --git a/res/values-sl-rSI/pocket_strings.xml b/res/values-sl-rSI/pocket_strings.xml
 new file mode 100644
-index 00000000000..af81f2c5565
+index 000000000000..af81f2c5565b
 --- /dev/null
 +++ b/res/values-sl-rSI/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -610,7 +612,7 @@ index 00000000000..af81f2c5565
 +</resources>
 diff --git a/res/values-sr-rCS/pocket_strings.xml b/res/values-sr-rCS/pocket_strings.xml
 new file mode 100644
-index 00000000000..5b1ee742e90
+index 000000000000..5b1ee742e90b
 --- /dev/null
 +++ b/res/values-sr-rCS/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -626,7 +628,7 @@ index 00000000000..5b1ee742e90
 +</resources>
 diff --git a/res/values-sv-rSE/pocket_strings.xml b/res/values-sv-rSE/pocket_strings.xml
 new file mode 100644
-index 00000000000..e851cfc50c9
+index 000000000000..e851cfc50c9e
 --- /dev/null
 +++ b/res/values-sv-rSE/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -642,7 +644,7 @@ index 00000000000..e851cfc50c9
 +</resources>
 diff --git a/res/values-ta-rIN/pocket_strings.xml b/res/values-ta-rIN/pocket_strings.xml
 new file mode 100644
-index 00000000000..cfe3270acf2
+index 000000000000..cfe3270acf2e
 --- /dev/null
 +++ b/res/values-ta-rIN/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -658,7 +660,7 @@ index 00000000000..cfe3270acf2
 +</resources>
 diff --git a/res/values-tr-rTR/pocket_strings.xml b/res/values-tr-rTR/pocket_strings.xml
 new file mode 100644
-index 00000000000..c4471a8f193
+index 000000000000..c4471a8f1933
 --- /dev/null
 +++ b/res/values-tr-rTR/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -674,7 +676,7 @@ index 00000000000..c4471a8f193
 +</resources>
 diff --git a/res/values-uk-rUA/pocket_strings.xml b/res/values-uk-rUA/pocket_strings.xml
 new file mode 100644
-index 00000000000..39674e85a1b
+index 000000000000..39674e85a1b5
 --- /dev/null
 +++ b/res/values-uk-rUA/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -690,7 +692,7 @@ index 00000000000..39674e85a1b
 +</resources>
 diff --git a/res/values-ur-rPK/pocket_strings.xml b/res/values-ur-rPK/pocket_strings.xml
 new file mode 100644
-index 00000000000..301ab2e8f84
+index 000000000000..301ab2e8f84b
 --- /dev/null
 +++ b/res/values-ur-rPK/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -706,7 +708,7 @@ index 00000000000..301ab2e8f84
 +</resources>
 diff --git a/res/values-vi-rVN/pocket_strings.xml b/res/values-vi-rVN/pocket_strings.xml
 new file mode 100644
-index 00000000000..c8b8818d2fa
+index 000000000000..c8b8818d2fa2
 --- /dev/null
 +++ b/res/values-vi-rVN/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -722,7 +724,7 @@ index 00000000000..c8b8818d2fa
 +</resources>
 diff --git a/res/values-zh-rCN/pocket_strings.xml b/res/values-zh-rCN/pocket_strings.xml
 new file mode 100644
-index 00000000000..a70bfe190e1
+index 000000000000..a70bfe190e11
 --- /dev/null
 +++ b/res/values-zh-rCN/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -738,7 +740,7 @@ index 00000000000..a70bfe190e1
 +</resources>
 diff --git a/res/values-zh-rTW/pocket_strings.xml b/res/values-zh-rTW/pocket_strings.xml
 new file mode 100644
-index 00000000000..31e653cc9ba
+index 000000000000..31e653cc9ba9
 --- /dev/null
 +++ b/res/values-zh-rTW/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -754,7 +756,7 @@ index 00000000000..31e653cc9ba
 +</resources>
 diff --git a/res/values/pocket_strings.xml b/res/values/pocket_strings.xml
 new file mode 100644
-index 00000000000..cfe3270acf2
+index 000000000000..cfe3270acf2e
 --- /dev/null
 +++ b/res/values/pocket_strings.xml
 @@ -0,0 +1,10 @@
@@ -769,7 +771,7 @@ index 00000000000..cfe3270acf2
 +    <string name="pocket_judge_summary">Block screen and button inputs when device is in pocket</string>
 +</resources>
 diff --git a/res/xml/display_settings.xml b/res/xml/display_settings.xml
-index 51da40ddd7c..e60448d1a95 100644
+index 90f34c910f23..7975dba8774c 100644
 --- a/res/xml/display_settings.xml
 +++ b/res/xml/display_settings.xml
 @@ -86,6 +86,12 @@
@@ -787,7 +789,7 @@ index 51da40ddd7c..e60448d1a95 100644
      <PreferenceCategory
 diff --git a/src/com/android/settings/display/PocketJudgePreferenceController.java b/src/com/android/settings/display/PocketJudgePreferenceController.java
 new file mode 100644
-index 00000000000..c1e6de3affc
+index 000000000000..c1e6de3affcc
 --- /dev/null
 +++ b/src/com/android/settings/display/PocketJudgePreferenceController.java
 @@ -0,0 +1,43 @@
@@ -835,5 +837,5 @@ index 00000000000..c1e6de3affc
 +    }
 +}
 -- 
-2.43.0
+2.56.0
 

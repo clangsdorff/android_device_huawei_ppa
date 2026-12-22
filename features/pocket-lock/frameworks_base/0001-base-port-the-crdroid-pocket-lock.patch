@@ -1,4 +1,4 @@
-From e144e95e1c2a28e0aecbe306057e85500a8852b1 Mon Sep 17 00:00:00 2001
+From 921af26f6cdba4fcecc0b852a2e8ec14f7461fa7 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 19:44:27 +0000
 Subject: [PATCH 1/2] base: port the crdroid pocket lock
@@ -15,13 +15,16 @@ settings enables it.
 
 prebuilt google apps bake in private framework ids, so what it adds to
 framework-res is prefixed zz_ to sort last and leave those in place.
+
+Assisted-by: LLM
+Signed-off-by: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 ---
  .../android/app/SystemServiceRegistry.java    |  14 +
  core/java/android/content/Context.java        |  10 +
  core/java/android/pocket/IPocketCallback.aidl |  24 +
  core/java/android/pocket/IPocketService.aidl  |  43 +
- core/java/android/pocket/PocketConstants.java |  19 +
- core/java/android/pocket/PocketManager.java   | 238 +++++
+ core/java/android/pocket/PocketConstants.java |  20 +
+ core/java/android/pocket/PocketManager.java   | 239 +++++
  core/java/android/provider/Settings.java      |   8 +
  .../drawable/zz_pocket_mode_illustration.xml  |  19 +
  core/res/res/layout/zz_pocket_lock_view.xml   |  82 ++
@@ -68,7 +71,7 @@ framework-res is prefixed zz_ to sort last and leave those in place.
  .../server/policy/PhoneWindowManager.java     | 125 +++
  .../server/policy/pocket/PocketLock.java      | 195 ++++
  .../java/com/android/server/SystemServer.java |  16 +
- 52 files changed, 2414 insertions(+)
+ 52 files changed, 2416 insertions(+)
  create mode 100644 core/java/android/pocket/IPocketCallback.aidl
  create mode 100644 core/java/android/pocket/IPocketService.aidl
  create mode 100644 core/java/android/pocket/PocketConstants.java
@@ -117,10 +120,10 @@ framework-res is prefixed zz_ to sort last and leave those in place.
  create mode 100644 services/core/java/com/android/server/policy/pocket/PocketLock.java
 
 diff --git a/core/java/android/app/SystemServiceRegistry.java b/core/java/android/app/SystemServiceRegistry.java
-index cc0e7b5cb7fa..e6b27bfe9af7 100644
+index bfc656db7bb7..5a2f57e39bfc 100644
 --- a/core/java/android/app/SystemServiceRegistry.java
 +++ b/core/java/android/app/SystemServiceRegistry.java
-@@ -253,6 +253,8 @@ import android.permission.LegacyPermissionManager;
+@@ -258,6 +258,8 @@ import android.permission.LegacyPermissionManager;
  import android.permission.PermissionCheckerManager;
  import android.permission.PermissionControllerManager;
  import android.permission.PermissionManager;
@@ -129,7 +132,7 @@ index cc0e7b5cb7fa..e6b27bfe9af7 100644
  import android.print.IPrintManager;
  import android.print.PrintManager;
  import android.provider.E2eeContactKeysManager;
-@@ -1232,6 +1234,18 @@ public final class SystemServiceRegistry {
+@@ -1310,6 +1312,18 @@ public final class SystemServiceRegistry {
                      }
                  });
  
@@ -149,10 +152,10 @@ index cc0e7b5cb7fa..e6b27bfe9af7 100644
                  new CachedServiceFetcher<TvInteractiveAppManager>() {
              @Override
 diff --git a/core/java/android/content/Context.java b/core/java/android/content/Context.java
-index f0bd86d90e1b..fa62af048550 100644
+index 9bd3a9ab1d5e..cb936d75a2de 100644
 --- a/core/java/android/content/Context.java
 +++ b/core/java/android/content/Context.java
-@@ -7017,6 +7017,16 @@ public abstract class Context {
+@@ -7035,6 +7035,16 @@ public abstract class Context {
       */
      public static final String DISPLAY_HASH_SERVICE = "display_hash";
  
@@ -160,10 +163,10 @@ index f0bd86d90e1b..fa62af048550 100644
 +     * Use with {@link #getSystemService} to retrieve a
 +     * {@link android.os.PocketManager} for accessing and listening to device pocket state.
 +     *
-+     * @hide
 +     * @see #getSystemService
 +     * @see android.os.PocketManager
 +     */
++    @Hide
 +    public static final String POCKET_SERVICE = "pocket";
 +
      /**
@@ -252,18 +255,19 @@ index 000000000000..783465774207
 \ No newline at end of file
 diff --git a/core/java/android/pocket/PocketConstants.java b/core/java/android/pocket/PocketConstants.java
 new file mode 100644
-index 000000000000..70aa74a7f2a6
+index 000000000000..1d328e7e7ddc
 --- /dev/null
 +++ b/core/java/android/pocket/PocketConstants.java
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,20 @@
 +package android.pocket;
++
++import android.annotation.Hide;
 +
 +/**
 + * This class contains global pocket setup constants.
 + * @author Carlo Savignano
-+ * @hide
 + */
-+
++@Hide
 +public class PocketConstants {
 +
 +    public static final boolean DEBUG = false;
@@ -277,10 +281,10 @@ index 000000000000..70aa74a7f2a6
 +}
 diff --git a/core/java/android/pocket/PocketManager.java b/core/java/android/pocket/PocketManager.java
 new file mode 100644
-index 000000000000..363e28ca0e08
+index 000000000000..43d4ab9e0b45
 --- /dev/null
 +++ b/core/java/android/pocket/PocketManager.java
-@@ -0,0 +1,238 @@
+@@ -0,0 +1,239 @@
 +/**
 + * Copyright (C) 2016 The ParanoidAndroid Project
 + *
@@ -298,6 +302,7 @@ index 000000000000..363e28ca0e08
 + */
 +package android.pocket;
 +
++import android.annotation.Hide;
 +import android.content.Context;
 +import android.os.Handler;
 +import android.os.Looper;
@@ -338,8 +343,8 @@ index 000000000000..363e28ca0e08
 + * }
 + *
 + * @author Carlo Savignano
-+ * @hide
 + */
++@Hide
 +public class PocketManager {
 +
 +    private static final String TAG = PocketManager.class.getSimpleName();
@@ -520,10 +525,10 @@ index 000000000000..363e28ca0e08
 +
 +}
 diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
-index 6c064757f282..98fd3a09b7ec 100644
+index f64282ca923b..8bd0e1927ebd 100644
 --- a/core/java/android/provider/Settings.java
 +++ b/core/java/android/provider/Settings.java
-@@ -5539,6 +5539,14 @@ public final class Settings {
+@@ -5508,6 +5508,14 @@ public final class Settings {
          @Readable
          public static final String SCREEN_OFF_TIMEOUT = "screen_off_timeout";
  
@@ -531,8 +536,8 @@ index 6c064757f282..98fd3a09b7ec 100644
 +         * Whether allowing pocket service to register sensors and dispatch informations.
 +         *   0 = disabled
 +         *   1 = enabled
-+         * @hide
 +         */
++        @Hide
 +        public static final String POCKET_JUDGE = "pocket_judge";
 +
          /**
@@ -1279,13 +1284,13 @@ index 000000000000..f75aacf36d18
 +    <string name="zz_pocket_mode_instruction_step2">2. 長按電源鍵以退出防誤觸模式。</string>
 +</resources>
 diff --git a/core/res/res/values/custom_symbols.xml b/core/res/res/values/custom_symbols.xml
-index 2abef82e807a..6a366dbd9a32 100644
+index 767b1d551f48..15c831c77942 100644
 --- a/core/res/res/values/custom_symbols.xml
 +++ b/core/res/res/values/custom_symbols.xml
-@@ -142,4 +142,17 @@
- 
+@@ -139,4 +139,17 @@
      <!-- Whether OverScroller reports flings to the "flingboost" service -->
      <java-symbol type="bool" name="config_flingBoost" id="0x0111f002" />
+     <java-symbol type="bool" name="config_defaultSpoofPlayStoreFingerprint" id="0x0111f003" />
 +
 +    <!-- Pocket Lock -->
 +    <java-symbol type="layout" name="zz_pocket_lock_view" />
@@ -2516,10 +2521,10 @@ index 000000000000..dc589cc2dc69
 +    }
 +}
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index caf3c586025c..d0074c113fcb 100644
+index 382fb28e9042..2455dbdc5daa 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -189,6 +189,8 @@ import android.os.UserHandle;
+@@ -195,6 +195,8 @@ import android.os.UserHandle;
  import android.os.VibrationAttributes;
  import android.os.Vibrator;
  import android.provider.MediaStore;
@@ -2528,7 +2533,7 @@ index caf3c586025c..d0074c113fcb 100644
  import android.provider.Settings;
  import android.provider.Settings.Secure;
  import android.service.SensorPrivacyToggleSourceProto;
-@@ -256,6 +258,7 @@ import com.android.server.input.InputManagerInternal;
+@@ -265,6 +267,7 @@ import com.android.server.input.InputManagerInternal;
  import com.android.server.inputmethod.InputMethodManagerInternal;
  import com.android.server.pm.UserManagerInternal;
  import com.android.server.policy.keyguard.KeyguardServiceDelegate;
@@ -2536,7 +2541,7 @@ index caf3c586025c..d0074c113fcb 100644
  import com.android.server.statusbar.StatusBarManagerInternal;
  import com.android.server.vr.VrManagerInternal;
  import com.android.server.wallpaper.WallpaperManagerInternal;
-@@ -330,6 +333,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -345,6 +348,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      static final int LONG_PRESS_POWER_GO_TO_VOICE_ASSIST = 4;
      static final int LONG_PRESS_POWER_ASSISTANT = 5; // Settings.Secure.ASSISTANT
      static final int LONG_PRESS_POWER_GO_TO_SLEEP = 6;
@@ -2544,7 +2549,7 @@ index caf3c586025c..d0074c113fcb 100644
  
      // must match: config_veryLongPresOnPowerBehavior in config.xml
      // The config value can be overridden using Settings.Global.POWER_BUTTON_VERY_LONG_PRESS
-@@ -761,6 +765,27 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -782,6 +786,27 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      private SwipeToScreenshotListener mSwipeToScreenshot;
      private ScreenshotHelper mScreenshotHelper;
  
@@ -2572,7 +2577,7 @@ index caf3c586025c..d0074c113fcb 100644
      private class PolicyHandler extends Handler {
  
          private PolicyHandler(Looper looper) {
-@@ -1608,6 +1633,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1601,6 +1626,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                          "Power - Long Press - Go To Sleep (Doze)");
                  sleepDefaultDisplayFromPowerButton(eventTime, 0);
                  break;
@@ -2585,7 +2590,7 @@ index caf3c586025c..d0074c113fcb 100644
          }
      }
  
-@@ -1672,6 +1703,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1665,6 +1696,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              return LONG_PRESS_POWER_SHUT_OFF_NO_CONFIRM;
          }
  
@@ -2596,10 +2601,10 @@ index caf3c586025c..d0074c113fcb 100644
          // If the config indicates the assistant behavior but the device isn't yet provisioned, show
          // global actions instead.
          if (mLongPressOnPowerBehavior == LONG_PRESS_POWER_ASSISTANT &&
-@@ -4627,6 +4662,24 @@ public class PhoneWindowManager implements WindowManagerPolicy {
-         }
+@@ -4735,6 +4770,24 @@ public class PhoneWindowManager implements WindowManagerPolicy {
  
-         final boolean interactive = (policyFlags & FLAG_INTERACTIVE) != 0;
+         final boolean interactive =
+                 (policyFlags & WindowManagerPolicyConstants.FLAG_INTERACTIVE) != 0;
 +
 +        // Pre-basic policy based on interactive and pocket lock state.
 +        if (mIsDeviceInPocket && (!interactive || mPocketLockShowing)) {
@@ -2619,9 +2624,9 @@ index caf3c586025c..d0074c113fcb 100644
 +        }
 +
          final boolean canceled = event.isCanceled();
-         final int displayId = event.getDisplayId();
-         final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
-@@ -5643,6 +5696,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         final boolean isInjected = (policyFlags & WindowManagerPolicyConstants.FLAG_INJECTED) != 0;
+         if (DEBUG_INPUT) {
+@@ -5770,6 +5823,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          setPendingSleepingGroup(displayGroupId);
  
          mKeyguardDelegate.onStartedGoingToSleep(pmSleepReason);
@@ -2632,7 +2637,7 @@ index caf3c586025c..d0074c113fcb 100644
      }
  
      // Called on the PowerManager's Notifier thread.
-@@ -5724,6 +5781,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -5851,6 +5908,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          mKeyguardDelegate.onStartedWakingUp(pmWakeReason, mPowerButtonLaunchGestureTriggered);
  
          mPowerButtonLaunchGestureTriggered = false;
@@ -2643,7 +2648,7 @@ index caf3c586025c..d0074c113fcb 100644
      }
  
      // Called on the PowerManager's Notifier thread.
-@@ -5997,6 +6058,64 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6124,6 +6185,64 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          }
      }
  
@@ -2708,7 +2713,7 @@ index caf3c586025c..d0074c113fcb 100644
      private void handleHideBootMessage() {
          synchronized (mLock) {
              if (!mKeyguardDrawnOnce) {
-@@ -6152,6 +6271,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6273,6 +6392,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          // So it is better not to bind keyguard here.
          mKeyguardDelegate.onSystemReady();
  
@@ -2923,10 +2928,10 @@ index 000000000000..1026179a5ee7
 +
 +}
 diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
-index 561e1d34f6da..188ca29c5529 100644
+index d578ea4fd331..256faf6f2e56 100644
 --- a/services/java/com/android/server/SystemServer.java
 +++ b/services/java/com/android/server/SystemServer.java
-@@ -224,6 +224,8 @@ import com.android.server.os.SchedulingPolicyService;
+@@ -226,6 +226,8 @@ import com.android.server.os.SchedulingPolicyService;
  import com.android.server.os.instrumentation.DynamicInstrumentationManagerService;
  import com.android.server.pdb.PersistentDataBlockService;
  import com.android.server.people.PeopleService;
@@ -2935,7 +2940,7 @@ index 561e1d34f6da..188ca29c5529 100644
  import com.android.server.permission.access.AccessCheckingService;
  import com.android.server.personalcontext.PersonalContextManagerService;
  import com.android.server.pinner.PinnerService;
-@@ -2890,6 +2892,20 @@ public final class SystemServer implements Dumpable {
+@@ -2947,6 +2949,20 @@ public final class SystemServer implements Dumpable {
              mSystemServiceManager.startService(CrossProfileAppsService.class);
              t.traceEnd();
  
@@ -2957,5 +2962,5 @@ index 561e1d34f6da..188ca29c5529 100644
              mSystemServiceManager.startService(PeopleService.class);
              t.traceEnd();
 -- 
-2.43.0
+2.56.0
 
