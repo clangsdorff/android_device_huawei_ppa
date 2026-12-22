@@ -9,6 +9,7 @@
 
 #include <android-base/logging.h>
 #include <hidl/HidlTransportSupport.h>
+#include <unistd.h>
 
 #include <cstdlib>
 
@@ -32,7 +33,8 @@ int main(int /*argc*/, char** argv) {
     status_t status = sensors->registerAsService("default");
     if (status != android::OK) {
         LOG(ERROR) << "Failed to register ISensors/default, status=" << status;
-        return EXIT_FAILURE;
+        // The reader threads block in read() and cannot be joined.
+        _exit(EXIT_FAILURE);
     }
 
     LOG(INFO) << "Registered vendor.huawei.hardware.sensors@1.0::ISensors/default";
