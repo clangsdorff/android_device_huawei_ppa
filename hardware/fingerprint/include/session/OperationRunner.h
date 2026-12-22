@@ -98,6 +98,7 @@ class OperationRunner {
         AlgoImageBuffer frame;
         // The finger was already down when the sensor got armed.
         bool presentAtArm = false;
+        int64_t lastIrqMs = 0;
         int64_t contactSinceMs = 0;
         int32_t phantoms = 0;
         int64_t lastPhantomMs = 0;

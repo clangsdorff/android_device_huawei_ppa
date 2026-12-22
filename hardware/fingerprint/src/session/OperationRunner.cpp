@@ -273,6 +273,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
             break;
         }
 
+        listen.lastIrqMs = LockoutTracker::bootTimeMs();
         mCb->onAcquired(AcquiredInfo::START, 0);
 
         mAlgo->resetAgcState();
@@ -526,7 +527,7 @@ bool OperationRunner::skipScreenOffPress(ListenState* listen, const Cancellation
 void OperationRunner::backoffAfterPhantom(ListenState* listen, const CancellationToken& token,
                                           std::chrono::milliseconds extraDelay) {
     // Keeps a chattering IRQ line from spinning captures back to back.
-    if (LockoutTracker::bootTimeMs() - listen->lastPhantomMs > kPhantomBurstGapMs) {
+    if (listen->lastIrqMs - listen->lastPhantomMs > kPhantomBurstGapMs) {
         listen->phantoms = 0;
     }
     if (++listen->phantoms >= 2) {
@@ -587,8 +588,9 @@ bool OperationRunner::waitForTouch(ListenState* listen, CancellationToken& token
             mCb->onError(Error::HW_UNAVAILABLE, 0);
             return false;
         }
+        listen->lastIrqMs = LockoutTracker::bootTimeMs();
         if (!listen->presentAtArm || listen->contactSinceMs == 0) {
-            listen->contactSinceMs = LockoutTracker::bootTimeMs();
+            listen->contactSinceMs = listen->lastIrqMs;
         }
         if (!skipScreenOffPress(listen, token)) {
             return true;
