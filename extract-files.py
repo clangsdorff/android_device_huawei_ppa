@@ -217,7 +217,11 @@ blob_fixups: blob_fixups_user_type = {
     'vendor/lib64/hw/hwcomposer.kirin710.so': blob_fixup()
         .binary_regex_replace(
             b'\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
-            b'\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00'),
+            b'\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00')
+        .remove_needed('libhidltransport.so')
+        .remove_needed('libhwbinder.so')
+        .replace_needed('libbinder.so', 'libbinder-v29.so')
+        .replace_needed('libui.so', 'libui-v29.so'),
     (
         'vendor/bin/fusion_daemon',
         'vendor/bin/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-service',
@@ -351,11 +355,6 @@ blob_fixups: blob_fixups_user_type = {
         .remove_needed('libhwbinder.so'),
     'vendor/lib64/soundfx/liboffloadvisualizer.so': blob_fixup()
         .remove_needed('libhwbinder.so'),
-    'vendor/lib64/hw/hwcomposer.kirin710.so': blob_fixup()
-        .remove_needed('libhidltransport.so')
-        .remove_needed('libhwbinder.so')
-        .replace_needed('libbinder.so', 'libbinder-v29.so')
-        .replace_needed('libui.so', 'libui-v29.so'),
     'vendor/lib64/libOMX.hisi.media.common.so': blob_fixup()
         .remove_needed('libhwbinder.so')
         .replace_needed('libui.so', 'libui-v29.so'),
