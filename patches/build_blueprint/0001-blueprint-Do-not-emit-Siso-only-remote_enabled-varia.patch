@@ -1,0 +1,28 @@
+From 3cf6e8943c4da24b743747409d0652beab61eddb Mon Sep 17 00:00:00 2001
+From: Saikrishna1504 <saikrishna26918@gmail.com>
+Date: Fri, 4 Dec 2026 18:45:20 +0000
+Subject: [PATCH] blueprint: Do not emit Siso-only remote_enabled variable for
+ ninja
+
+Change-Id: I6e719c87783074803b9466e2df763e83ddd37d01
+Signed-off-by: Saikrishna1504 <saikrishna26918@gmail.com>
+---
+ ninja_defs.go | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/ninja_defs.go b/ninja_defs.go
+index 7d04928e0207..98dab48ad94b 100644
+--- a/ninja_defs.go
++++ b/ninja_defs.go
+@@ -413,7 +413,7 @@ func parseRuleParams(configAny any, scope scope, params *RuleParams) (*ruleDef,
+ 		panic(fmt.Sprintf("unexpected blueprint.RemoteEnabledStatus: %#v", params.Remote))
+ 	}
+ 
+-	if remote {
++	if false && remote {
+ 		r.Variables["remote_enabled"] = simpleNinjaString("true")
+ 		switch params.RemotePlatform {
+ 		case RemotePlatformDefault:
+-- 
+2.56.0
+

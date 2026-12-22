@@ -46,13 +46,14 @@ fastboot -S 256M flash super super.img
 
 # Patches
 
-`patches/<project>/` holds the patches for the synced tree, the directory name is the project path with `/` replaced by `_`. Only framework and app changes are left there. What the 4.14 kernel and the Android 10 vendor need lives in the kernel, the vendor blobs and this tree, so build all three together. The Aperture camera modes live in the `lineage-24.0-huawei` branch of the Aperture fork.
+`patches/<project>/` holds the patches for the synced tree, the directory name is the project path with `/` replaced by `_`. Only framework, app and build system changes are left there. What the 4.14 kernel and the Android 10 vendor need lives in the kernel, the vendor blobs and this tree, so build all three together. The Aperture camera modes live in the `lineage-24.0-huawei` branch of the Aperture fork.
 
 **Credits**
 - LineageOS for `extract-utils` and the device tree layout
 - PixelOS
 - phhusson and TrebleDroid, cawilliamson (treble_restlessos), ponces and ChonDoit for the legacy kernel patches
 - crDroid and ParanoidAndroid for pocket lock
+- Saikrishna1504 (`QPR2-A17-Staging`) for the `build_blueprint` `remote_enabled` patch
 
 **Device & Notes**
 - Device: Huawei P Smart 2021 (PPA-LX2), Kirin 710A (kirin710)
