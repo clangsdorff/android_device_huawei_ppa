@@ -248,7 +248,8 @@ FrameIoStatus SileadSensor::captureSensorFrame(uint32_t mode, const SileadGain& 
 
 IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount,
                                            uint32_t timeoutMs, const std::atomic<bool>& cancelFlag,
-                                           bool* presentAtArm, int64_t idleSilenceMs) {
+                                           bool* presentAtArm, int64_t idleSilenceMs,
+                                           const IdleHook& onIdle) {
     if (presentAtArm) {
         *presentAtArm = false;
     }
@@ -287,11 +288,12 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
 
     const int64_t deadlineMs = timeoutMs ? (steadyNowMs() + timeoutMs) : 0;
     const bool idleWatch = deadlineMs == 0 && idleSilenceMs > 0;
+    uint32_t idleSliceMs = kIdleWaitSliceMs;
     for (;;) {
         if (cancelFlag.load(std::memory_order_acquire)) {
             return IrqWaitResult::Canceled;
         }
-        uint32_t sliceMs = idleWatch ? kIdleWaitSliceMs : 0;
+        uint32_t sliceMs = idleWatch ? idleSliceMs : 0;
         if (deadlineMs > 0) {
             const int64_t rem = deadlineMs - steadyNowMs();
             if (rem <= 0) {
@@ -310,6 +312,10 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
             if (isSilentFor(idleSilenceMs)) {
                 return IrqWaitResult::Timeout;
             }
+            const auto next = onIdle ? onIdle() : std::nullopt;
+            idleSliceMs = next ? std::clamp(static_cast<uint32_t>(next->count()), 1u,
+                                            kIdleWaitSliceMs)
+                               : kIdleWaitSliceMs;
             continue;
         }
         if (res == IrqWaitResult::Canceled) {
@@ -332,9 +338,10 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
 
 IrqWaitResult SileadSensor::waitForFingerDown(uint32_t timeoutMs,
                                               const std::atomic<bool>& cancelFlag,
-                                              bool* presentAtArm, int64_t idleSilenceMs) {
+                                              bool* presentAtArm, int64_t idleSilenceMs,
+                                              const IdleHook& onIdle) {
     return waitForIrqMode(kRegDownInt, static_cast<uint32_t>(std::size(kRegDownInt)), timeoutMs,
-                          cancelFlag, presentAtArm, idleSilenceMs);
+                          cancelFlag, presentAtArm, idleSilenceMs, onIdle);
 }
 
 IrqWaitResult SileadSensor::waitForFingerUp(uint32_t timeoutMs,

@@ -8,11 +8,13 @@
 #include "session/CancellationToken.h"
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
@@ -20,8 +22,11 @@ namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 class WorkerQueue {
   public:
     using CancelHook = std::function<void()>;
+    // Runs on the worker thread whenever the queue is empty. Returns the delay until it wants
+    // to run again, or nothing to sleep until the next task.
+    using IdleHook = std::function<std::optional<std::chrono::milliseconds>()>;
 
-    explicit WorkerQueue(CancelHook onCancelWait);
+    explicit WorkerQueue(CancelHook onCancelWait, IdleHook onIdle = {});
     ~WorkerQueue();
 
     WorkerQueue(const WorkerQueue&) = delete;
@@ -49,9 +54,11 @@ class WorkerQueue {
     };
 
     void workerLoop();
+    void waitForWork(std::unique_lock<std::mutex>& lock);
     void invokeCancelHook();
 
     CancelHook mOnCancelWait;
+    IdleHook mOnIdle;
     std::atomic<bool> mStopping{false};
 
     std::mutex mMutex;

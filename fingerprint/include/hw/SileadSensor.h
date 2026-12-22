@@ -8,9 +8,11 @@
 #include "hw/SileadDevice.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <mutex>
+#include <optional>
 
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 
@@ -43,6 +45,9 @@ struct AgcOutcome {
 
 using AgcEvaluator = std::function<AgcOutcome(const uint8_t* frameBuf, bool isFull, SileadGain* gain)>;
 
+// Called between the slices of a long wait; returns when it wants to run again, if at all.
+using IdleHook = std::function<std::optional<std::chrono::milliseconds>()>;
+
 class SileadSensor {
   public:
     static constexpr uint32_t kPartialWidth = 32;
@@ -68,7 +73,8 @@ class SileadSensor {
     // With timeoutMs == 0 and idleSilenceMs > 0 the wait returns Timeout once the sensor has
     // been silent for idleSilenceMs, so the caller can re-initialize it.
     IrqWaitResult waitForFingerDown(uint32_t timeoutMs, const std::atomic<bool>& cancelFlag,
-                                    bool* presentAtArm = nullptr, int64_t idleSilenceMs = 0);
+                                    bool* presentAtArm = nullptr, int64_t idleSilenceMs = 0,
+                                    const IdleHook& onIdle = {});
     IrqWaitResult waitForFingerUp(uint32_t timeoutMs, const std::atomic<bool>& cancelFlag);
     void cancelPendingWait();
     bool isFingerPresent();
@@ -91,7 +97,7 @@ class SileadSensor {
                                      uint32_t len);
     IrqWaitResult waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount, uint32_t timeoutMs,
                                  const std::atomic<bool>& cancelFlag, bool* presentAtArm,
-                                 int64_t idleSilenceMs);
+                                 int64_t idleSilenceMs, const IdleHook& onIdle);
     CaptureStatus runPartialAgcPhase(SileadGain* gain, const std::atomic<bool>& cancelFlag,
                                      const AgcEvaluator& evaluator);
     CaptureStatus runFullAgcPhase(uint8_t* fullOut5760, SileadGain* gain,

@@ -7,8 +7,10 @@
 
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 
-WorkerQueue::WorkerQueue(CancelHook onCancelWait)
-    : mOnCancelWait(std::move(onCancelWait)), mThread(&WorkerQueue::workerLoop, this) {}
+WorkerQueue::WorkerQueue(CancelHook onCancelWait, IdleHook onIdle)
+    : mOnCancelWait(std::move(onCancelWait)),
+      mOnIdle(std::move(onIdle)),
+      mThread(&WorkerQueue::workerLoop, this) {}
 
 WorkerQueue::~WorkerQueue() {
     stopAndJoin();
@@ -128,15 +130,32 @@ void WorkerQueue::stopAndJoin() {
     }
 }
 
+void WorkerQueue::waitForWork(std::unique_lock<std::mutex>& lock) {
+    const auto hasWork = [this] {
+        return mStopping.load(std::memory_order_acquire) || !mQueue.empty();
+    };
+    while (!hasWork()) {
+        std::optional<std::chrono::milliseconds> delay;
+        if (mOnIdle) {
+            lock.unlock();
+            delay = mOnIdle();
+            lock.lock();
+        }
+        if (delay) {
+            mCv.wait_for(lock, *delay, hasWork);
+        } else {
+            mCv.wait(lock, hasWork);
+        }
+    }
+}
+
 void WorkerQueue::workerLoop() {
     std::function<void()> onClosed;
     for (;;) {
         QueueItem item;
         {
             std::unique_lock<std::mutex> lock(mMutex);
-            mCv.wait(lock, [this] {
-                return mStopping.load(std::memory_order_acquire) || !mQueue.empty();
-            });
+            waitForWork(lock);
             if (mStopping.load(std::memory_order_acquire)) {
                 onClosed = std::move(mOnClosed);
                 mActiveToken.reset();

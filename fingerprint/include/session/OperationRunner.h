@@ -15,6 +15,7 @@
 
 #include <aidl/android/hardware/biometrics/fingerprint/ISessionCallback.h>
 #include <aidl/android/hardware/keymaster/HardwareAuthToken.h>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -55,6 +56,8 @@ class OperationRunner {
     void getAuthenticatorId();
     void invalidateAuthenticatorId();
     void resetLockout(const keymaster::HardwareAuthToken& hat);
+
+    std::optional<std::chrono::milliseconds> onIdle();
 
   private:
     enum class PressOutcome {
@@ -102,6 +105,7 @@ class OperationRunner {
     void backoffAfterPhantom(int32_t consecutive, CancellationToken& token);
     void reloadTemplates(bool reinitAlgo);
     bool checkLockoutBeforeAuth();
+    LockoutStatus pollLockout();
     void persistMeta();
     keymaster::HardwareAuthToken buildAuthToken(int64_t operationId) const;
 

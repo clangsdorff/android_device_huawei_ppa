@@ -31,6 +31,8 @@ constexpr std::chrono::milliseconds kReinitRetryDelay{100};
 // A finger still resting on the key after a screen-off press is the same press.
 constexpr int64_t kScreenOffPressRestWindowMs = 3000;
 constexpr uint32_t kScreenOffPressUpWaitMs = 5000;
+// Thread waits do not advance in suspend, so recheck a timed lockout soon after resume.
+constexpr std::chrono::milliseconds kLockoutPollInterval{1000};
 constexpr int32_t kQualityTh = 20;
 constexpr int32_t kCoverageTh = 60;
 
@@ -121,8 +123,25 @@ void OperationRunner::loadDatabase() {
     }
 }
 
-bool OperationRunner::checkLockoutBeforeAuth() {
+LockoutStatus OperationRunner::pollLockout() {
     const LockoutStatus st = mLockout.check();
+    if (st.expiredNow) {
+        persistMeta();
+        mCb->onLockoutCleared();
+    }
+    return st;
+}
+
+std::optional<std::chrono::milliseconds> OperationRunner::onIdle() {
+    const LockoutStatus st = pollLockout();
+    if (st.mode != LockoutMode::Timed) {
+        return std::nullopt;
+    }
+    return std::min(std::chrono::milliseconds(st.remainingMs), kLockoutPollInterval);
+}
+
+bool OperationRunner::checkLockoutBeforeAuth() {
+    const LockoutStatus st = pollLockout();
     if (st.mode == LockoutMode::Permanent) {
         mCb->onLockoutPermanent();
         return true;
@@ -130,10 +149,6 @@ bool OperationRunner::checkLockoutBeforeAuth() {
     if (st.mode == LockoutMode::Timed) {
         mCb->onLockoutTimed(st.remainingMs);
         return true;
-    }
-    if (st.expiredNow) {
-        persistMeta();
-        mCb->onLockoutCleared();
     }
     return false;
 }
@@ -480,7 +495,8 @@ AlgoImageBuffer OperationRunner::prepareListening() {
 bool OperationRunner::waitForTouch(ListenState* listen, CancellationToken& token) {
     while (!token.isCanceled()) {
         const IrqWaitResult w = mSensor->waitForFingerDown(
-                0, token.flag(), &listen->presentAtArm, listen->idleSilenceMs);
+                0, token.flag(), &listen->presentAtArm, listen->idleSilenceMs,
+                [this] { return onIdle(); });
         if (w == IrqWaitResult::Canceled || token.isCanceled()) {
             break;
         }

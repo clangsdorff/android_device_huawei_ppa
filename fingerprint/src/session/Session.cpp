@@ -39,11 +39,13 @@ Session::Session(int32_t sensorId, int32_t userId, std::shared_ptr<ISessionCallb
                  const ppa::PowerKeyMonitor* powerKeys)
     : mCb(std::move(cb)),
       mRunner(userId, mCb, sensor, algo, powerKeys),
-      mWorker([sensor]() {
-          if (sensor) {
-              sensor->cancelPendingWait();
-          }
-      }) {
+      mWorker(
+              [sensor]() {
+                  if (sensor) {
+                      sensor->cancelPendingWait();
+                  }
+              },
+              [this] { return mRunner.onIdle(); }) {
     LOG(INFO) << "Session opened (sensorId=" << sensorId << ", userId=" << userId << ")";
     mWorker.enqueue([this] { mRunner.loadDatabase(); });
 }
