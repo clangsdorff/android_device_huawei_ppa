@@ -23,7 +23,6 @@ allow cameradaemon sysfs_camera_writable:lnk_file r_file_perms;
 allow cameradaemon hal_camera_hwservice:hwservice_manager { add find };
 allow cameradaemon self:capability sys_nice;
 
-binder_call(cameradaemon, hal_camera_default)
 set_prop(cameradaemon, vendor_camera_prop)
 get_prop(cameradaemon, vendor_huawei_prop)
 
