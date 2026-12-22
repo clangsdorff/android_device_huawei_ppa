@@ -74,8 +74,8 @@ void Session::linkToDeath(AIBinder* binder) {
     auto* cookie = new DeathCookie{ref<Session>()};
     const binder_status_t st = AIBinder_linkToDeath(binder, mDeathRecipient, cookie);
     if (st != STATUS_OK) {
+        // libbinder already released the cookie through onDeathUnlinked().
         LOG(WARNING) << "AIBinder_linkToDeath failed: " << st;
-        delete cookie;
         return;
     }
     mLinkedBinder = binder;
