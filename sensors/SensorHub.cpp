@@ -438,8 +438,21 @@ Result SensorHub::activate(int32_t handle, bool enabled) {
     int rc = 0;
     if (enabled) {
         if (handle == kHandleProximity) {
-            std::lock_guard<std::mutex> plock(proxMutex_);
-            fwkProxActive_ = true;
+            bool restart = false;
+            {
+                std::lock_guard<std::mutex> plock(proxMutex_);
+                fwkProxActive_ = true;
+                if (!state.active) {
+                    restart = internalProxActive_;
+                    if (!restart) {
+                        proxNear_ = false;
+                    }
+                }
+            }
+            // The pocket check consumed the initial sample, reopen to get another one.
+            if (restart) {
+                (void)sendDisable(state.desc.hubType);
+            }
         }
         IoctlPara enablePara{};
         enablePara.shbtype = static_cast<int32_t>(state.desc.hubType);
