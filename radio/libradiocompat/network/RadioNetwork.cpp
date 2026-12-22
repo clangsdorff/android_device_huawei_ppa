@@ -304,7 +304,8 @@ ScopedAStatus RadioNetwork::setSignalStrengthReportingCriteria(
         int32_t serial, const std::vector<aidl::SignalThresholdInfo>& infos) {
     LOG_CALL << serial;
     if (infos.size() == 0) {
-        LOG(ERROR) << "Threshold info array is empty - dropping setSignalStrengthReportingCriteria";
+        LOG(ERROR) << "Threshold info array is empty";
+        respond()->setSignalStrengthReportingCriteriaResponse(notSupported(serial));
         return ok();
     }
     if (infos.size() > 1) {
