@@ -57,6 +57,8 @@ class SileadDevice {
     bool isOpen() const { return mFd.load(std::memory_order_acquire) >= 0; }
 
     bool hwReset(uint8_t delayMs = 5);
+    // Repeats what a HAL restart does to the hardware: supply, reset line and SPI clock.
+    bool powerCycle();
     bool enableIrq();
     bool disableIrq();
     bool clearIrq();
@@ -76,6 +78,7 @@ class SileadDevice {
     bool ioctlNoArg(unsigned long request, const char* name);
 
     std::atomic<int> mFd{-1};
+    std::atomic<bool> mWakelockHeld{false};
     std::mutex mLifecycleMutex;
 };
 

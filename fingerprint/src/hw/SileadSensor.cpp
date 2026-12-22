@@ -171,6 +171,14 @@ bool SileadSensor::initSensor() {
     if (!mDevice || !mDevice->isOpen()) {
         return false;
     }
+    if (resetSensor()) {
+        return true;
+    }
+    LOG(WARNING) << "sensor reset failed, power cycling";
+    return mDevice->powerCycle() && resetSensor();
+}
+
+bool SileadSensor::resetSensor() {
     if (!mDevice->hwReset(5)) {
         return false;
     }

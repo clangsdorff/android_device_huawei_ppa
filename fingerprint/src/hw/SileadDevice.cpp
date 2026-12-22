@@ -98,6 +98,25 @@ bool SileadDevice::hwReset(uint8_t delayMs) {
     return true;
 }
 
+bool SileadDevice::powerCycle() {
+    std::lock_guard<std::mutex> lock(mLifecycleMutex);
+    const int fd = mFd.load(std::memory_order_acquire);
+    if (fd < 0) {
+        return false;
+    }
+    TEMP_FAILURE_RETRY(ioctl(fd, SIFP_IOC_DEINIT));
+    struct fp_dev_conf_t conf {};
+    if (TEMP_FAILURE_RETRY(ioctl(fd, SIFP_IOC_INIT, &conf)) < 0) {
+        LOG(ERROR) << "SIFP_IOC_INIT failed: " << strerror(errno);
+        return false;
+    }
+    // DEINIT relaxes the wakeup source.
+    if (mWakelockHeld.load(std::memory_order_acquire)) {
+        setWakelock(true);
+    }
+    return true;
+}
+
 bool SileadDevice::enableIrq() {
     return ioctlNoArg(SIFP_IOC_ENABLE_IRQ, "SIFP_IOC_ENABLE_IRQ");
 }
@@ -135,6 +154,7 @@ bool SileadDevice::setWakelock(bool hold) {
                      << ") failed: " << strerror(errno);
         return false;
     }
+    mWakelockHeld.store(hold, std::memory_order_release);
     return true;
 }
 

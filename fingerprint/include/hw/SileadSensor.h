@@ -98,6 +98,7 @@ class SileadSensor {
     SileadGain lastGoodGain() const;
 
   private:
+    bool resetSensor();
     bool exitIntModeIfNeeded();
     FrameIoStatus captureSensorFrame(uint32_t mode, const SileadGain& gain, uint8_t* buf,
                                      uint32_t len);
