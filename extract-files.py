@@ -304,8 +304,6 @@ blob_fixups: blob_fixups_user_type = {
     'vendor/lib64/libhivwservice.so': blob_fixup()
         .replace_needed('libbinder.so', 'libbinder-v29.so'),
     (
-        'vendor/bin/hw/android.hardware.gatekeeper@1.0-service',
-        'vendor/bin/hw/android.hardware.keymaster@3.0-service',
         'vendor/bin/hw/vendor.huawei.hardware.gnss@2.0-service',
         'vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so',
         'vendor/lib64/hw/hicam.hal.bz.so',
