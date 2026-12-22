@@ -28,6 +28,8 @@ constexpr int64_t kSensorReinitIntervalMs = 60000;
 constexpr int64_t kIdleSilenceReinitMaxMs = 1800000;
 constexpr int64_t kPostReinitPhantomWindowMs = 2000;
 constexpr int64_t kPhantomBurstGapMs = 3000;
+constexpr int32_t kPhantomBackoffSteps = 5;
+constexpr int32_t kPhantomReinitCount = 10;
 constexpr std::chrono::milliseconds kReinitRetryDelay{100};
 // A finger still resting on the key after a screen-off press is the same press.
 constexpr int64_t kScreenOffPressRestWindowMs = 3000;
@@ -471,9 +473,18 @@ void OperationRunner::backoffAfterPhantom(ListenState* listen, const Cancellatio
     if (LockoutTracker::bootTimeMs() - listen->lastPhantomMs > kPhantomBurstGapMs) {
         listen->phantoms = 0;
     }
-    if (++listen->phantoms >= 2) {
-        token.sleepFor(std::chrono::milliseconds(std::min(listen->phantoms, 5) * 200) +
-                       extraDelay);
+    if (++listen->phantoms % kPhantomReinitCount == 0) {
+        LOG(WARNING) << listen->phantoms << " phantom irqs in a row, re-initializing sensor";
+        mSensor->markNeedsInit();
+    }
+    if (listen->phantoms >= 2) {
+        const int32_t steps = std::min(listen->phantoms, kPhantomBackoffSteps);
+        if (steps == kPhantomBackoffSteps) {
+            // A line that never settles must not keep the AP out of suspend.
+            listen->awake.release();
+        }
+        token.sleepFor(std::chrono::milliseconds(steps * 200) + extraDelay);
+        listen->awake.hold();
     }
     listen->lastPhantomMs = LockoutTracker::bootTimeMs();
 }
