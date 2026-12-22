@@ -73,6 +73,7 @@ class Sensors : public ::vendor::huawei::hardware::sensors::V1_0::ISensors {
 
   private:
     void onAlsLuxUpdate(int32_t lux);
+    int32_t setCameraAlsLocked(bool enabled, int64_t periodNs);
 
     SensorHub hub_;
     std::mutex pollMutex_;

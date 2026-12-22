@@ -53,15 +53,24 @@ Return<Result> Sensors::setOperationMode(OperationMode mode) {
 Return<Result> Sensors::activate(int32_t sensorHandle, bool enabled) {
     if (sensorHandle == kHandleLight) {
         std::lock_guard<std::mutex> lock(alsOwnerMutex_);
-        bool camActive = camAlsActive_;
-        fwkAlsActive_ = enabled;
-        if (camActive) {
+        if (camAlsActive_) {
+            // Reopen so the framework gets an initial sample while the camera holds the sensor.
+            if (enabled && !fwkAlsActive_) {
+                (void)hub_.activate(sensorHandle, false);
+                const Result result = hub_.activate(sensorHandle, true);
+                if (result != Result::OK) {
+                    return result;
+                }
+            }
+            fwkAlsActive_ = enabled;
             return Result::OK;
         }
         if (!enabled) {
             cachedAlsLux_.store(-1, std::memory_order_relaxed);
         }
-        return hub_.activate(sensorHandle, enabled);
+        const Result result = hub_.activate(sensorHandle, enabled);
+        fwkAlsActive_ = enabled && result == Result::OK;
+        return result;
     }
     return hub_.activate(sensorHandle, enabled);
 }
@@ -162,22 +171,24 @@ Return<void> Sensors::getCalibrateType(int32_t /*sensor_type*/, int32_t /*comman
 
 Return<int32_t> Sensors::alsActivate(bool enabled) {
     std::lock_guard<std::mutex> lock(alsOwnerMutex_);
-    bool fwkActive = fwkAlsActive_;
-    camAlsActive_ = enabled;
-    if (fwkActive) {
+    return setCameraAlsLocked(enabled, kCameraAlsPeriodNs);
+}
+
+int32_t Sensors::setCameraAlsLocked(bool enabled, int64_t periodNs) {
+    if (fwkAlsActive_) {
+        camAlsActive_ = enabled;
         return 0;
     }
+    camAlsActive_ = false;
     if (!enabled) {
         cachedAlsLux_.store(-1, std::memory_order_relaxed);
-    }
-    if (enabled) {
-        if (hub_.batch(kHandleLight, kCameraAlsPeriodNs, 0) != Result::OK) {
-            return -EINVAL;
-        }
+    } else if (hub_.batch(kHandleLight, periodNs, 0) != Result::OK) {
+        return -EINVAL;
     }
     if (hub_.activate(kHandleLight, enabled) != Result::OK) {
         return -EINVAL;
     }
+    camAlsActive_ = enabled;
     return 0;
 }
 
@@ -231,24 +242,7 @@ Return<bool> Sensors::SupportSensorFeature(int32_t /*feature*/) {
 Return<int32_t> Sensors::sensorActivate(int32_t handle, bool enabled, int64_t period_ns) {
     if (handle == kHandleLight) {
         std::lock_guard<std::mutex> lock(alsOwnerMutex_);
-        bool fwkActive = fwkAlsActive_;
-        camAlsActive_ = enabled;
-        if (fwkActive) {
-            return 0;
-        }
-        if (!enabled) {
-            cachedAlsLux_.store(-1, std::memory_order_relaxed);
-        }
-        if (enabled) {
-            int64_t period = (period_ns > 0) ? period_ns : kCameraAlsPeriodNs;
-            if (hub_.batch(kHandleLight, period, 0) != Result::OK) {
-                return -EINVAL;
-            }
-        }
-        if (hub_.activate(kHandleLight, enabled) != Result::OK) {
-            return -EINVAL;
-        }
-        return 0;
+        return setCameraAlsLocked(enabled, (period_ns > 0) ? period_ns : kCameraAlsPeriodNs);
     }
 
     if (!hub_.hasHandle(handle)) {
