@@ -28,9 +28,7 @@ namespace keymaster = aidl::android::hardware::keymaster;
 
 struct PostUnlockWork {
     int32_t matchedFid = 0;
-    SileadGain gain;
     bool persistMeta = false;
-    bool waitFingerUp = true;
 };
 
 // All methods are called sequentially on the Session worker thread (except initial load).

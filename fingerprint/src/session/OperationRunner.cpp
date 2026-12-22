@@ -332,7 +332,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
             // libsl_fp_nosec leaves residual enroll state that breaks subsequent auth without reinit.
             reloadTemplates(/*reinitAlgo=*/true);
             mCb->onEnrollmentProgress(newFid, 0);
-            return PostUnlockWork{0, usedGain, false, /*waitFingerUp=*/true};
+            return PostUnlockWork{};
         }
 
         mCb->onEnrollmentProgress(newFid, step.remaining);
@@ -454,14 +454,22 @@ bool OperationRunner::reinitSilentSensor(int64_t silenceMs, CancellationToken& t
 }
 
 bool OperationRunner::isFingerOnSensor(ListenState* listen, const CancellationToken& token) {
+    SileadGain usedGain;
     mAlgo->resetAgcState();
-    const CaptureStatus cap = mSensor->captureWithFastAgc(
-            listen->frame.data(), nullptr, token.flag(), makeAgcEvaluator(), true);
+    const CaptureStatus cap = mSensor->captureWithFastAgc(listen->frame.data(), &usedGain,
+                                                          token.flag(), makeAgcEvaluator(), true);
     mAlgo->resetAgcState();
     if (cap != CaptureStatus::Ok) {
         return false;
     }
-    const AlgoFrameStatus st = mAlgo->probeFingerCoverage(listen->frame.data(), nullptr, nullptr);
+    int32_t cov = -1;
+    int32_t q = -1;
+    const AlgoFrameStatus st = mAlgo->probeFingerCoverage(listen->frame.data(), &cov, &q);
+    LOG(INFO) << "probe cov=" << cov << " q=" << q << " status=" << static_cast<int>(st);
+    // Only cache gain from a well-covered, sharp frame so partial/blurry taps do not drift it.
+    if (cov >= kCoverageTh && q >= kQualityTh) {
+        mSensor->setLastGoodGain(usedGain);
+    }
     return st != AlgoFrameStatus::NoFinger && st != AlgoFrameStatus::Error;
 }
 
@@ -634,8 +642,8 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
             mCb->onAcquired(AcquiredInfo::GOOD, 0);
             mCb->onAuthenticationSucceeded(press.matchedFid, hat);
 
-            return PostUnlockWork{press.matchedFid, press.matchedGain, metaDirty,
-                                  /*waitFingerUp=*/true};
+            mSensor->setLastGoodGain(press.matchedGain);
+            return PostUnlockWork{press.matchedFid, metaDirty};
         }
 
         if (press.outcome == PressOutcome::Mismatch) {
@@ -673,31 +681,18 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
         return std::nullopt;
     }
 
-    const AgcEvaluator agc = makeAgcEvaluator();
     // Verify each detect IRQ with a capture so a stuck-high IRQ line cannot wake-loop the screen.
     while (waitForTouch(&listen, token)) {
-        mAlgo->resetAgcState();
-        SileadGain usedGain;
-        const CaptureStatus cap = mSensor->captureWithFastAgc(listen.frame.data(), &usedGain,
-                                                              token.flag(), agc, true);
-        if (cap == CaptureStatus::Canceled || token.isCanceled()) {
-            mCb->onError(Error::CANCELED, 0);
-            return std::nullopt;
+        const bool finger = isFingerOnSensor(&listen, token);
+        if (token.isCanceled()) {
+            continue;
         }
-        if (cap == CaptureStatus::Ok) {
-            int32_t cov = -1;
-            int32_t q = -1;
-            const AlgoFrameStatus status = mAlgo->probeFingerCoverage(listen.frame.data(), &cov, &q);
-            LOG(INFO) << "detect cov=" << cov << " q=" << q
-                      << " status=" << static_cast<int>(status);
-            if (status != AlgoFrameStatus::NoFinger && status != AlgoFrameStatus::Error) {
-                mCb->onAcquired(AcquiredInfo::START, 0);
-                mCb->onAcquired(AcquiredInfo::GOOD, 0);
-                mCb->onInteractionDetected();
-                return PostUnlockWork{0, usedGain, false, /*waitFingerUp=*/true};
-            }
+        if (finger) {
+            mCb->onAcquired(AcquiredInfo::START, 0);
+            mCb->onAcquired(AcquiredInfo::GOOD, 0);
+            mCb->onInteractionDetected();
+            return PostUnlockWork{};
         }
-        mAlgo->resetAgcState();
 
         LOG(WARNING) << "detect irq without finger, rearming";
         mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
@@ -707,8 +702,6 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
 }
 
 void OperationRunner::finishPostUnlock(const PostUnlockWork& work, WorkerQueue& worker) {
-    mSensor->setLastGoodGain(work.gain);
-
     if (work.matchedFid > 0 || work.persistMeta) {
         auto wakelock = mSensor->acquireWakelock();
         if (work.matchedFid > 0 && !worker.isStopping()) {
@@ -725,11 +718,9 @@ void OperationRunner::finishPostUnlock(const PostUnlockWork& work, WorkerQueue& 
         }
     }
 
-    if (work.waitFingerUp) {
-        worker.runInterruptibleTail([this](const CancellationToken& tail) {
-            mSensor->waitForFingerUp(kFingerUpWaitMs, tail.flag());
-        });
-    }
+    worker.runInterruptibleTail([this](const CancellationToken& tail) {
+        mSensor->waitForFingerUp(kFingerUpWaitMs, tail.flag());
+    });
 }
 
 void OperationRunner::enumerateEnrollments() {
