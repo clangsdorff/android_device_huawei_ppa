@@ -260,27 +260,24 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
         mCb->onAcquired(AcquiredInfo::START, 0);
 
         mAlgo->resetAgcState();
-        SileadGain usedGain;
-        const CaptureStatus cap =
-                mSensor->captureWithFastAgc(listen.frame.data(), &usedGain, token.flag(), agc);
-        if (cap == CaptureStatus::Canceled || token.isCanceled()) {
+        const CaptureResult cap = mSensor->captureWithFastAgc(listen.frame.data(), token.flag(),
+                                                              agc, /*tryDirectFull=*/false);
+        if (cap.status == CaptureStatus::Canceled || token.isCanceled()) {
             failError = Error::CANCELED;
             break;
         }
-        if (cap != CaptureStatus::Ok) {
+        if (cap.status != CaptureStatus::Ok) {
             mAlgo->resetAgcState();
-            if (cap == CaptureStatus::Timeout || cap == CaptureStatus::SpiError) {
-                LOG(WARNING) << "enroll capture failed: status=" << static_cast<int>(cap);
-                mSensor->initSensor();
+            const bool noFinger = cap.status == CaptureStatus::NoFinger;
+            if (!noFinger) {
+                LOG(WARNING) << "enroll capture failed: status=" << static_cast<int>(cap.status);
             }
-            if (cap == CaptureStatus::NoFinger &&
+            if (noFinger &&
                 mSensor->initializedWithin(kPostReinitPhantomWindowMs)) {
                 backoffAfterPhantom(&listen, token);
                 continue;
             }
-            mCb->onAcquired(cap == CaptureStatus::NoFinger ? AcquiredInfo::LIFT_TOO_SOON
-                                                           : AcquiredInfo::INSUFFICIENT,
-                            0);
+            mCb->onAcquired(noFinger ? AcquiredInfo::LIFT_TOO_SOON : AcquiredInfo::INSUFFICIENT, 0);
             if (++badCount >= kEnrollMaxBadFrames) {
                 break;
             }
@@ -312,7 +309,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
 
         badCount = 0;
         listen.touched();
-        mSensor->setLastGoodGain(usedGain);
+        mSensor->setLastGoodGain(cap.gain);
         mCb->onAcquired(AcquiredInfo::GOOD, 0);
 
         if (step.remaining == 0) {
@@ -368,32 +365,27 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
         // finish before finger lift; retries always run FineTune AGC for current skin/pressure.
         const bool tryDirect = (attempt == 0);
         mAlgo->resetAgcState();
-        SileadGain usedGain;
-        bool usedAgc = false;
-        const CaptureStatus cap = mSensor->captureWithFastAgc(
-                imgBuf, &usedGain, token.flag(), agc, tryDirect, &usedAgc,
-                hasSeedGain ? &seedGain : nullptr);
+        const CaptureResult cap =
+                mSensor->captureWithFastAgc(imgBuf, token.flag(), agc, tryDirect,
+                                            hasSeedGain ? &seedGain : nullptr);
         ++res.captures;
-        res.usedAgc = res.usedAgc || usedAgc;
-        res.lastV0c = usedGain.v0c;
-        if (cap == CaptureStatus::Canceled || token.isCanceled()) {
+        res.usedAgc = res.usedAgc || cap.usedAgc;
+        res.gain = cap.gain;
+        if (cap.status == CaptureStatus::Canceled || token.isCanceled()) {
             mAlgo->resetAgcState();
             res.outcome = PressOutcome::Canceled;
             return res;
         }
-        if (cap != CaptureStatus::Ok) {
+        if (cap.status != CaptureStatus::Ok) {
             mAlgo->resetAgcState();
-            if (cap == CaptureStatus::NoFinger) {
+            if (cap.status == CaptureStatus::NoFinger) {
                 res.fingerGone = true;
                 break;
             }
-            if (cap == CaptureStatus::Timeout || cap == CaptureStatus::SpiError) {
-                LOG(WARNING) << "auth capture failed: status=" << static_cast<int>(cap);
-                mSensor->initSensor();
-            }
+            LOG(WARNING) << "auth capture failed: status=" << static_cast<int>(cap.status);
             continue;
         }
-        seedGain = usedGain;
+        seedGain = cap.gain;
         hasSeedGain = true;
 
         const AuthResult ar = mAlgo->authenticateFrame(imgBuf);
@@ -402,7 +394,6 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
         if (ar.status == AlgoFrameStatus::Ok && ar.matchedFid != 0) {
             res.outcome = PressOutcome::Matched;
             res.matchedFid = ar.matchedFid;
-            res.matchedGain = usedGain;
             return res;
         }
         if (ar.status == AlgoFrameStatus::NoFinger) {
@@ -412,7 +403,7 @@ OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,
         }
         // Only cache gain from a well-covered, sharp frame so partial/blurry taps do not drift it.
         if (ar.coverage >= kCoverageTh && ar.quality >= kQualityTh) {
-            mSensor->setLastGoodGain(usedGain);
+            mSensor->setLastGoodGain(cap.gain);
         }
         if (isQualityIssue(ar.status)) {
             badImage = true;
@@ -454,12 +445,11 @@ bool OperationRunner::reinitSilentSensor(int64_t silenceMs, CancellationToken& t
 }
 
 bool OperationRunner::isFingerOnSensor(ListenState* listen, const CancellationToken& token) {
-    SileadGain usedGain;
     mAlgo->resetAgcState();
-    const CaptureStatus cap = mSensor->captureWithFastAgc(listen->frame.data(), &usedGain,
-                                                          token.flag(), makeAgcEvaluator(), true);
+    const CaptureResult cap = mSensor->captureWithFastAgc(
+            listen->frame.data(), token.flag(), makeAgcEvaluator(), /*tryDirectFull=*/true);
     mAlgo->resetAgcState();
-    if (cap != CaptureStatus::Ok) {
+    if (cap.status != CaptureStatus::Ok) {
         return false;
     }
     int32_t cov = -1;
@@ -468,7 +458,7 @@ bool OperationRunner::isFingerOnSensor(ListenState* listen, const CancellationTo
     LOG(INFO) << "probe cov=" << cov << " q=" << q << " status=" << static_cast<int>(st);
     // Only cache gain from a well-covered, sharp frame so partial/blurry taps do not drift it.
     if (cov >= kCoverageTh && q >= kQualityTh) {
-        mSensor->setLastGoodGain(usedGain);
+        mSensor->setLastGoodGain(cap.gain);
     }
     return st != AlgoFrameStatus::NoFinger && st != AlgoFrameStatus::Error;
 }
@@ -617,7 +607,7 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
         LOG(INFO) << "press outcome=" << static_cast<int>(press.outcome)
                   << " fid=" << press.matchedFid << " cov=" << press.coverage
                   << " q=" << press.quality << " captures=" << press.captures
-                  << " agc=" << press.usedAgc << " v0c=0x" << std::hex << press.lastV0c
+                  << " agc=" << press.usedAgc << " v0c=0x" << std::hex << press.gain.v0c
                   << std::dec << " present=" << listen.presentAtArm
                   << " ms=" << (LockoutTracker::bootTimeMs() - t0);
         if (press.outcome == PressOutcome::Canceled) {
@@ -642,7 +632,7 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
             mCb->onAcquired(AcquiredInfo::GOOD, 0);
             mCb->onAuthenticationSucceeded(press.matchedFid, hat);
 
-            mSensor->setLastGoodGain(press.matchedGain);
+            mSensor->setLastGoodGain(press.gain);
             return PostUnlockWork{press.matchedFid, metaDirty};
         }
 

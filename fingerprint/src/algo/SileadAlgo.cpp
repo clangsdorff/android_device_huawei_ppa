@@ -551,7 +551,6 @@ AgcOutcome SileadAlgo::checkAgcFrame(const uint8_t* frameBuf, bool isFull, Silea
 
     // Matches fp_impl_gain_improve_internal (0x2f9ec..0x2fae8)
     AgcOutcome out;
-    out.valid = true;
     if (st.fdt != 0) {
         if (st.imgstate == 0 || st.imgstate == -2) {
             out.noFinger = true;

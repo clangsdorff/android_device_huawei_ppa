@@ -37,8 +37,13 @@ enum class CaptureStatus {
     SpiError,
 };
 
+struct CaptureResult {
+    CaptureStatus status = CaptureStatus::SpiError;
+    SileadGain gain;
+    bool usedAgc = false;
+};
+
 struct AgcOutcome {
-    bool valid = false;
     bool needMore = false;
     bool noFinger = false;
 };
@@ -85,10 +90,10 @@ class SileadSensor {
 
     SileadDevice::ScopedWakelock acquireWakelock();
 
-    CaptureStatus captureWithFastAgc(uint8_t* fullOut5760, SileadGain* outUsedGain,
-                                     const std::atomic<bool>& cancelFlag,
-                                     const AgcEvaluator& evaluator = {},
-                                     bool tryDirectFull = false, bool* outUsedAgc = nullptr,
+    // With tryDirectFull the first frame is a full one at the start gain, and AGC only runs if
+    // its exposure is off. Starts from the last good gain without a seedGain.
+    CaptureResult captureWithFastAgc(uint8_t* fullOut5760, const std::atomic<bool>& cancelFlag,
+                                     const AgcEvaluator& evaluator, bool tryDirectFull,
                                      const SileadGain* seedGain = nullptr);
 
     void setLastGoodGain(const SileadGain& gain);
@@ -97,13 +102,11 @@ class SileadSensor {
 
   private:
     bool resetSensor();
+    bool ensureReady();
+    bool armDownDetect();
     bool exitIntModeIfNeeded();
     FrameIoStatus captureSensorFrame(uint32_t mode, const SileadGain& gain, uint8_t* buf,
                                      uint32_t len);
-    IrqWaitResult waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount, uint32_t timeoutMs,
-                                 const std::atomic<bool>& cancelFlag,
-                                 SileadDevice::ScopedWakelock* awake, bool* presentAtArm,
-                                 int64_t idleSilenceMs, const IdleHook& onIdle);
     CaptureStatus runPartialAgcPhase(SileadGain* gain, const std::atomic<bool>& cancelFlag,
                                      const AgcEvaluator& evaluator);
     CaptureStatus runFullAgcPhase(uint8_t* fullOut5760, SileadGain* gain,

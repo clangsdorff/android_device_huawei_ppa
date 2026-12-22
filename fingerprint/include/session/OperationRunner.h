@@ -70,14 +70,13 @@ class OperationRunner {
     struct PressResult {
         PressOutcome outcome = PressOutcome::NoFinger;
         int32_t matchedFid = 0;
-        SileadGain matchedGain;
+        SileadGain gain;
         AlgoFrameStatus lastQuality = AlgoFrameStatus::QualityFailed;
         bool fingerGone = false;
         int32_t coverage = -1;
         int32_t quality = -1;
         int32_t captures = 0;
         bool usedAgc = false;
-        uint32_t lastV0c = 0;
     };
 
     // The sensor can stop raising down IRQs during one long armed wait; re-init it after
