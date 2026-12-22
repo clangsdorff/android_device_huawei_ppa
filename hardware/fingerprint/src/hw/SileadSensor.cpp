@@ -100,6 +100,8 @@ class ScopedDisarm {
     ~ScopedDisarm() {
         mAwake->hold();
         mDevice->disableIrq();
+        // A handler that was still running put its 1 s timeout on the wakelock.
+        mAwake->hold();
     }
 
     ScopedDisarm(const ScopedDisarm&) = delete;
