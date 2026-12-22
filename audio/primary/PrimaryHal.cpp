@@ -143,7 +143,7 @@ struct Tuning {
     const audio_io_handle_t io;
     const size_t channels;
     std::atomic<bool> speaker = false;
-    bool active = false;
+    std::atomic<bool> active = false;
     SpeakerChain chain;
     std::vector<float> buffer;
 };
@@ -304,6 +304,12 @@ int outSetVolume(audio_stream_out* s, float left, float right) {
     return o->set_volume(o, left, right);
 }
 
+int outStandby(audio_stream* s) {
+    Tuning* t = self<OutStream>(s)->tuning;
+    if (t != nullptr) t->active = false;
+    return cStandby<OutStream>(s);
+}
+
 ssize_t outWrite(audio_stream_out* s, const void* data, size_t bytes) {
     OutStream* w = self<OutStream>(s);
     Tuning* t = w->tuning;
@@ -402,6 +408,7 @@ void wrapOut(OutStream* w) {
     const audio_stream_out* r = w->stock;
     audio_stream_out* s = &w->stream;
     wrapCommon<OutStream>(&s->common, &r->common);
+    SET(s->common.standby, r->common.standby, outStandby);
     SET(s->get_latency, r->get_latency, outGetLatency);
     SET(s->set_volume, r->set_volume, outSetVolume);
     SET(s->write, r->write, outWrite);
