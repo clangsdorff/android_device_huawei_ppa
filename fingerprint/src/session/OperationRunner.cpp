@@ -27,6 +27,7 @@ constexpr std::chrono::milliseconds kDetectRearmDelay{1000};
 constexpr int64_t kSensorReinitIntervalMs = 60000;
 constexpr int64_t kIdleSilenceReinitMaxMs = 1800000;
 constexpr int64_t kPostReinitPhantomWindowMs = 2000;
+constexpr int64_t kPhantomBurstGapMs = 3000;
 constexpr std::chrono::milliseconds kReinitRetryDelay{100};
 // A finger still resting on the key after a screen-off press is the same press.
 constexpr int64_t kScreenOffPressRestWindowMs = 3000;
@@ -229,7 +230,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
 
     const AgcEvaluator agc = makeAgcEvaluator();
     int32_t badCount = 0;
-    int32_t consecutivePhantom = 0;
+    PhantomBurst phantoms;
     Error failError = Error::UNABLE_TO_PROCESS;
     bool framesAdded = false;
 
@@ -271,7 +272,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
             }
             if (cap == CaptureStatus::NoFinger &&
                 mSensor->initializedWithin(kPostReinitPhantomWindowMs)) {
-                backoffAfterPhantom(++consecutivePhantom, token);
+                backoffAfterPhantom(&phantoms, token);
                 continue;
             }
             mCb->onAcquired(cap == CaptureStatus::NoFinger ? AcquiredInfo::LIFT_TOO_SOON
@@ -307,7 +308,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
         }
 
         badCount = 0;
-        consecutivePhantom = 0;
+        phantoms = PhantomBurst{};
         mSensor->setLastGoodGain(usedGain);
         mCb->onAcquired(AcquiredInfo::GOOD, 0);
 
@@ -466,11 +467,16 @@ bool OperationRunner::skipScreenOffPress(bool presentAtArm, CancellationToken& t
     return true;
 }
 
-void OperationRunner::backoffAfterPhantom(int32_t consecutive, CancellationToken& token) {
+void OperationRunner::backoffAfterPhantom(PhantomBurst* burst, const CancellationToken& token,
+                                          std::chrono::milliseconds extraDelay) {
     // Keeps a chattering IRQ line from spinning captures back to back.
-    if (consecutive >= 2) {
-        token.sleepFor(std::chrono::milliseconds(std::min(consecutive, 5) * 200));
+    if (LockoutTracker::bootTimeMs() - burst->lastMs > kPhantomBurstGapMs) {
+        burst->count = 0;
     }
+    if (++burst->count >= 2) {
+        token.sleepFor(std::chrono::milliseconds(std::min(burst->count, 5) * 200) + extraDelay);
+    }
+    burst->lastMs = LockoutTracker::bootTimeMs();
 }
 
 AlgoImageBuffer OperationRunner::prepareListening() {
@@ -566,7 +572,7 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
                 (t0 - listen.lastReinitMs) < kPostReinitPhantomWindowMs;
         if (press.outcome == PressOutcome::NoFinger ||
             (postReinitPhantom && press.outcome == PressOutcome::BadImage)) {
-            backoffAfterPhantom(++listen.phantoms, token);
+            backoffAfterPhantom(&listen.phantoms, token);
             continue;
         }
         listen.touched();
@@ -647,8 +653,7 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
 
         LOG(WARNING) << "detect irq without finger, rearming";
         mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
-        backoffAfterPhantom(++listen.phantoms, token);
-        token.sleepFor(kDetectRearmDelay);
+        backoffAfterPhantom(&listen.phantoms, token, kDetectRearmDelay);
     }
     return std::nullopt;
 }

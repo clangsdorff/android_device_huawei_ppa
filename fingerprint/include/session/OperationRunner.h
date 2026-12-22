@@ -87,18 +87,23 @@ class OperationRunner {
     // do not wake the AP every minute.
     static constexpr int64_t kIdleSilenceReinitMs = 60000;
 
+    struct PhantomBurst {
+        int32_t count = 0;
+        int64_t lastMs = 0;
+    };
+
     struct ListenState {
         explicit ListenState(SileadSensor* sensor) : awake(sensor->acquireWakelock()) {}
 
         void touched() {
-            phantoms = 0;
+            phantoms = PhantomBurst{};
             idleSilenceMs = kIdleSilenceReinitMs;
             lastReinitMs = 0;
         }
 
         SileadDevice::ScopedWakelock awake;
         bool presentAtArm = false;
-        int32_t phantoms = 0;
+        PhantomBurst phantoms;
         int64_t idleSilenceMs = kIdleSilenceReinitMs;
         int64_t lastReinitMs = 0;
     };
@@ -112,7 +117,8 @@ class OperationRunner {
     bool reinitSilentSensor(int64_t silenceMs, CancellationToken& token);
     IrqWaitResult waitForEnrollTouch(SileadDevice::ScopedWakelock* awake,
                                      CancellationToken& token);
-    void backoffAfterPhantom(int32_t consecutive, CancellationToken& token);
+    void backoffAfterPhantom(PhantomBurst* burst, const CancellationToken& token,
+                             std::chrono::milliseconds extraDelay = {});
     void reloadTemplates(bool reinitAlgo);
     bool checkLockoutBeforeAuth();
     LockoutStatus pollLockout();
