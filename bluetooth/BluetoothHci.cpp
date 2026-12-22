@@ -133,7 +133,10 @@ ndk::ScopedAStatus BluetoothHci::initialize(
     const binder_status_t linked =
             AIBinder_linkToDeath(callback->asBinder().get(), mDeathRecipient.get(), this);
     if (linked != STATUS_OK) {
-        LOG(WARNING) << "linkToDeath failed: " << linked;
+        LOG(ERROR) << "linkToDeath failed: " << linked;
+        closeLocked();
+        reportInit(callback, Status::HARDWARE_INITIALIZATION_ERROR);
+        return ndk::ScopedAStatus::ok();
     }
 
     {
