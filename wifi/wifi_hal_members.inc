@@ -1,4 +1,4 @@
-// Every member of wifi_hal_fn in android-17.0.0_r1 hardware_legacy/wifi_hal.h, in header order.
+// Every member of wifi_hal_fn in the 26Q4 hardware_legacy/wifi_hal.h, in header order.
 X(wifi_initialize)
 X(wifi_wait_for_driver_ready)
 X(wifi_cleanup)
@@ -148,3 +148,6 @@ X(wifi_set_scan_mode)
 X(wifi_nan_pairing_end)
 X(wifi_set_mlo_mode)
 X(wifi_virtual_interface_create_with_vendor_data)
+X(wifi_set_sar_boost_mode)
+X(wifi_get_sar_metrics)
+X(wifi_get_current_power_limit)
