@@ -225,12 +225,10 @@ blob_fixups: blob_fixups_user_type = {
     (
         'vendor/bin/fusion_daemon',
         'vendor/bin/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-service',
-        'vendor/bin/hw/vendor.huawei.hardware.wifi@1.1-service',
         'vendor/lib64/hw/hicam.hal.service.so',
         'vendor/lib64/hw/vendor.huawei.hardware.gnss@2.0-impl.so',
         'vendor/lib64/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-impl.so',
         'vendor/lib64/hw/vendor.huawei.hardware.perfgenius@2.0-impl.so',
-        'vendor/lib64/hw/vendor.huawei.hardware.wifi@1.1-impl.so',
         'vendor/lib64/libai_client.so',
         'vendor/lib64/libcamerabuffer.so',
         'vendor/lib64/libgpucommon_vendor_client.so',
@@ -280,15 +278,10 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/lib64/vendor.huawei.hardware.radio.ims@1.2.so',
         'vendor/lib64/vendor.huawei.hardware.radio@2.0.so',
         'vendor/lib64/vendor.huawei.hardware.sensors@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.wifi@1.0.so',
-        'vendor/lib64/vendor.huawei.hardware.wifi@1.1.so',
     ): blob_fixup()
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so'),
-    (
-        'vendor/lib64/hw/android.hardware.keymaster@3.0-impl.so',
-        'vendor/lib64/libkeymaster3device.so',
-    ): blob_fixup()
+    'vendor/lib64/hw/android.hardware.keymaster@3.0-impl.so': blob_fixup()
         .remove_needed('libhidltransport.so')
         .replace_needed('libcrypto.so', 'libcrypto-v29.so'),
     'vendor/bin/hiaiserver': blob_fixup()
@@ -314,10 +307,8 @@ blob_fixups: blob_fixups_user_type = {
         'vendor/bin/hw/android.hardware.gatekeeper@1.0-service',
         'vendor/bin/hw/android.hardware.keymaster@3.0-service',
         'vendor/bin/hw/vendor.huawei.hardware.gnss@2.0-service',
-        'vendor/bin/hw/vendor.huawei.hardware.sensors@1.0-service',
         'vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so',
         'vendor/lib64/hw/hicam.hal.bz.so',
-        'vendor/lib64/hw/vendor.huawei.hardware.sensors@1.0-impl.so',
         'vendor/lib64/libai_framework.so',
         'vendor/lib64/libai_hcs.so',
     ): blob_fixup()
@@ -366,8 +357,6 @@ blob_fixups: blob_fixups_user_type = {
         .add_needed('libcutils_v29_shim.so'),
     'vendor/lib64/libcrypto-v29.so': blob_fixup()
         .fix_soname(),
-    'vendor/lib64/libprotobuf-cpp-lite-v29.so': blob_fixup()
-        .fix_soname(),
     'vendor/lib64/libui-v29.so': blob_fixup()
         .fix_soname()
         .remove_needed('libhidltransport.so')
@@ -393,8 +382,6 @@ blob_fixups: blob_fixups_user_type = {
         .remove_needed('libhidltransport.so')
         .remove_needed('libhwbinder.so')
         .replace_needed('libprotobuf-cpp-full.so', 'libprotobuf-cpp-full-v29.so'),
-    'vendor/lib64/libprotobuf-cpp-full-v29.so': blob_fixup()
-        .fix_soname(),
     'vendor/lib64/libssl-v29.so': blob_fixup()
         .fix_soname()
         .replace_needed('libcrypto.so', 'libcrypto-v29.so'),

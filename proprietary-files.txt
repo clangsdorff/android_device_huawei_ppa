@@ -1,4 +1,4 @@
-# PPA-LX2 (.176) proprietary blobs for crDroid 13.1 (Android 17)
+# PPA-LX2 10.1.1.176 proprietary blobs
 
 # Audio
 vendor/lib64/hw/audio.primary.hisi.so
@@ -68,12 +68,10 @@ odm/lib64/hwcam/pq.kirin710.ppa.c645xba.so
 odm/lib64/hwcam/pq.kirin710.ppa.c648eoy.so
 odm/lib64/hwcam/pq.kirin710.ppa.c648yga.so
 odm/lib64/libMegviiFacepp.so
-odm/lib64/libMegviiUnlock.so
 odm/lib64/libSonyPDLibrary.so
 odm/lib64/libaita_hand_selfie.so
 odm/lib64/libarcsoft_beautyshot.so
 odm/lib64/libarcsoft_nighthawk.so
-odm/lib64/libmegface.so
 odm/lib64/libmegface_facepp.so
 odm/lib64/libmmcamera_ovpdaf_type3_2017c.so
 odm/lib64/libmpbase.so
@@ -91,14 +89,12 @@ vendor/lib64/hwcam/hwcam.services.so
 vendor/bin/fusion_daemon
 vendor/bin/hignss_1102a
 vendor/bin/hw/vendor.huawei.hardware.gnss@2.0-service
-vendor/bin/hw/vendor.huawei.hardware.wifi@1.1-service
 vendor/bin/wpa_supplicant_hisi;DISABLE_CHECKELF
 vendor/bin/mac_addr_normalization
 vendor/bin/start_connectivity_hi1102a
 vendor/lib64/hw/gps.1102a.default.so
 vendor/lib64/hw/gps.hi1102.default.so
 vendor/lib64/hw/vendor.huawei.hardware.gnss@2.0-impl.so
-vendor/lib64/hw/vendor.huawei.hardware.wifi@1.1-impl.so
 
 # Graphics/Mali/HWC
 vendor/bin/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-service
@@ -127,11 +123,6 @@ vendor/lib64/libbalong-ril-1.so
 vendor/lib64/libbalong-ril-2.so
 vendor/lib64/libbalong-ril.so;DISABLE_CHECKELF
 vendor/lib64/libcommril.so
-
-# Sensors/Touch
-vendor/bin/hw/vendor.huawei.hardware.sensors@1.0-service
-vendor/lib64/hw/sensors.default.so;MODULE_SUFFIX=_vendor
-vendor/lib64/hw/vendor.huawei.hardware.sensors@1.0-impl.so
 
 # TEE/KM/GK/DRM
 odm/lib64/liboemcrypto.so;MODULE_SUFFIX=_vendor
@@ -266,9 +257,7 @@ vendor/lib64/libhitrace.so
 vendor/lib64/libhuaweiaudioeffectutil.so
 vendor/lib64/libhuaweicust.so
 vendor/lib64/libhwlog.so
-vendor/lib64/libhwwifi-hal.so
 vendor/lib64/libimonitor.so
-vendor/lib64/libkeymaster3device.so
 vendor/lib64/libmediacomm@2.0-client.so
 vendor/lib64/libmmpa.so
 vendor/lib64/libnvme.so
@@ -284,9 +273,6 @@ vendor/lib64/libsmartpakit.so
 vendor/lib64/libstdc++.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libstp.so
 vendor/lib64/libteec_vendor.so
-vendor/lib64/libwifi-hal.so
-vendor/lib64/libwifi_bcm.so
-vendor/lib64/libwifi_ext.default.so
 vendor/lib64/libwifi_wapi_hisi.so
 vendor/lib64/libxcollie.so
 vendor/lib64/vendor.huawei.hardware.ai@1.0.so
@@ -333,8 +319,6 @@ vendor/lib64/vendor.huawei.hardware.radio.ims@1.1.so
 vendor/lib64/vendor.huawei.hardware.radio.ims@1.2.so
 vendor/lib64/vendor.huawei.hardware.radio@2.0.so
 vendor/lib64/vendor.huawei.hardware.sensors@1.0.so
-vendor/lib64/vendor.huawei.hardware.wifi@1.0.so
-vendor/lib64/vendor.huawei.hardware.wifi@1.1.so
 vendor/lib64/vendor.huawei.hardware.wifi.supplicant@3.0.so;DISABLE_CHECKELF
 vendor/lib64/libsl_fp_nosec.so
 
@@ -1747,8 +1731,6 @@ vendor/etc/hiai/default/ai_server.properties
 vendor/etc/init/vendor.huawei.hardware.gnss@2.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.graphics.mediacomm@2.0-service.rc
 vendor/etc/init/vendor.huawei.hardware.perfgenius@2.0-service.rc
-vendor/etc/init/vendor.huawei.hardware.sensors@1.0-service.rc
-vendor/etc/init/vendor.huawei.hardware.wifi@1.1-service.rc
 vendor/etc/modemConfig/balong/FieldTest.cfg
 vendor/etc/modemConfig/balong/basic_name
 vendor/etc/modemConfig/bbp_sample.cfg
