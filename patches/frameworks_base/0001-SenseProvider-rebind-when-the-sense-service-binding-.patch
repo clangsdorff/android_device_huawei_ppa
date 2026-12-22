@@ -1,7 +1,7 @@
-From d0704bfeb87cf0c779cf2e4b110f6d61800191f0 Mon Sep 17 00:00:00 2001
+From 903b332001e0bfb2979c78fec870b0d8be4f8390 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 16:39:46 +0000
-Subject: [PATCH 1/4] SenseProvider: rebind when the sense service binding dies
+Subject: [PATCH 1/9] SenseProvider: rebind when the sense service binding dies
 
 updating or killing the face unlock app while system_server rebinds
 leaves a dead connection. onBindingDied was not handled, so mIsBinding
@@ -55,5 +55,5 @@ index 165b28744bfe..16147b266d8e 100644
              BaseClientMonitor client = mScheduler.getCurrentClient();
              if (client != null && (client instanceof ErrorConsumer)) {
 -- 
-2.43.0
+2.56.0
 

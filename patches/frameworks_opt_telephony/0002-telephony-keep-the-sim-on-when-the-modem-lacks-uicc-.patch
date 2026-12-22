@@ -1,4 +1,4 @@
-From a24830c6e4c627716cf058c861bbd6fde9a1a52d Mon Sep 17 00:00:00 2001
+From 6eb544e878bdd6ae584c6577dd736b3ce03fc54d Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 12 Dec 2026 12:17:08 +0000
 Subject: [PATCH 2/2] telephony: keep the sim on when the modem lacks uicc
@@ -18,10 +18,10 @@ stored disabled flag when the subscription is updated.
  2 files changed, 18 insertions(+), 2 deletions(-)
 
 diff --git a/src/java/com/android/internal/telephony/GsmCdmaPhone.java b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
-index ef655d72bc..2c0fc4a551 100644
+index 5e143d7edade..390ac69042cc 100644
 --- a/src/java/com/android/internal/telephony/GsmCdmaPhone.java
 +++ b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
-@@ -187,6 +187,7 @@ public class GsmCdmaPhone extends Phone {
+@@ -189,6 +189,7 @@ public class GsmCdmaPhone extends Phone {
      private String mEsn;
      private String mMeid;
      private Boolean mUiccApplicationsEnabled = null;
@@ -29,7 +29,7 @@ index ef655d72bc..2c0fc4a551 100644
      // keeps track of when we have triggered an emergency call due to the ril.test.emergencynumber
      // param being set and we should generate a simulated exit from the modem upon exit of ECbM.
      private boolean mIsTestingEmergencyCallbackMode = false;
-@@ -3127,6 +3128,11 @@ public class GsmCdmaPhone extends Phone {
+@@ -3196,6 +3197,11 @@ public class GsmCdmaPhone extends Phone {
                  if (ar == null) return;
                  if (ar.exception != null) {
                      logd("Received exception on event" + msg.what + " : " + ar.exception);
@@ -41,7 +41,7 @@ index ef655d72bc..2c0fc4a551 100644
                      return;
                  }
  
-@@ -4234,7 +4240,8 @@ public class GsmCdmaPhone extends Phone {
+@@ -4339,7 +4345,8 @@ public class GsmCdmaPhone extends Phone {
       */
      @Override
      public boolean canDisablePhysicalSubscription() {
@@ -52,10 +52,10 @@ index ef655d72bc..2c0fc4a551 100644
  
      @Override
 diff --git a/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java b/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
-index 457f121fae..3c4015d0dc 100644
+index abaaae7d046b..7c120a9bf9b7 100644
 --- a/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
 +++ b/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
-@@ -1865,7 +1865,16 @@ public class SubscriptionManagerService extends ISub.Stub {
+@@ -1951,7 +1951,16 @@ public class SubscriptionManagerService extends ISub.Stub {
                  }
  
                  subInfo = mSubscriptionDatabaseManager.getSubscriptionInfoInternal(subId);
@@ -74,5 +74,5 @@ index 457f121fae..3c4015d0dc 100644
                      // Update the SIM slot index. This will make the subscription active.
                      mSubscriptionDatabaseManager.setSimSlotIndex(subId, phoneId);
 -- 
-2.43.0
+2.56.0
 

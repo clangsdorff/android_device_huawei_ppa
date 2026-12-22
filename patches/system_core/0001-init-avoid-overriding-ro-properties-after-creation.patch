@@ -1,4 +1,4 @@
-From 6b290d930473153dc6d1e7a2ab0e8e11a7ca132d Mon Sep 17 00:00:00 2001
+From 886e0e859523e68de7d9fb6801da01bb0a20c32f Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 01:14:03 +0300
 Subject: [PATCH] init: avoid overriding ro properties after creation
@@ -20,10 +20,10 @@ OverrideProperty when the property already holds the target value.
  1 file changed, 69 insertions(+), 7 deletions(-)
 
 diff --git a/init/property_service.cpp b/init/property_service.cpp
-index 44f1a38..9a85c3c 100644
+index 51f6b8d52ef7..f7da9c217a3d 100644
 --- a/init/property_service.cpp
 +++ b/init/property_service.cpp
-@@ -1156,6 +1156,9 @@ static void property_initialize_ro_vendor_api_level() {
+@@ -1172,6 +1172,9 @@ static void property_initialize_ro_vendor_api_level() {
  }
  
  static void OverrideProperty(const std::string& name, const std::string& value) {
@@ -33,7 +33,7 @@ index 44f1a38..9a85c3c 100644
      std::string error;
      uint32_t res = PropertySetNoSocket(name, value, &error);
      if (res != PROP_SUCCESS) {
-@@ -1164,8 +1167,7 @@ static void OverrideProperty(const std::string& name, const std::string& value)
+@@ -1180,8 +1183,7 @@ static void OverrideProperty(const std::string& name, const std::string& value)
      }
  }
  
@@ -43,7 +43,7 @@ index 44f1a38..9a85c3c 100644
          {"ro.boot.flash.locked", "1"},
          {"ro.boot.vbmeta.device_state", "locked"},
          {"ro.boot.vbmeta.hash_alg", "sha256"},
-@@ -1204,9 +1206,32 @@ static void SetSafetyNetProps() {
+@@ -1222,9 +1224,32 @@ static void SetSafetyNetProps() {
  #ifdef SPOOF_FIRST_API_LEVEL_32
          {"ro.product.first_api_level", "32"},
  #endif
@@ -78,7 +78,7 @@ index 44f1a38..9a85c3c 100644
          OverrideProperty(name, value);
      }
  }
-@@ -1222,6 +1247,36 @@ static void LoadDebugProperties() {
+@@ -1240,6 +1265,36 @@ static void LoadDebugProperties() {
      OverrideProperty("ro.force.debuggable", debug_enabled ? "1" : "0");
  }
  
@@ -115,7 +115,7 @@ index 44f1a38..9a85c3c 100644
  static void LoadReleaseBuildProperties() {
      std::string flavor = android::base::GetProperty("ro.build.flavor", "");
      if (!flavor.empty()) {
-@@ -1335,6 +1390,10 @@ void PropertyLoadBootDefaults() {
+@@ -1353,6 +1408,10 @@ void PropertyLoadBootDefaults() {
      }
  
      initialize_microdroid_properties(&properties);
@@ -126,7 +126,7 @@ index 44f1a38..9a85c3c 100644
      for (const auto& [name, value] : properties) {
          std::string error;
          if (PropertySetNoSocket(name, value, &error) != PROP_SUCCESS) {
-@@ -1500,7 +1559,8 @@ static void ProcessKernelDt() {
+@@ -1523,7 +1582,8 @@ static void ProcessKernelDt() {
          android::base::ReadFileToString(file_name, &dt_file);
          std::replace(dt_file.begin(), dt_file.end(), ',', '.');
  
@@ -136,7 +136,7 @@ index 44f1a38..9a85c3c 100644
      }
  }
  
-@@ -1509,7 +1569,8 @@ constexpr auto ANDROIDBOOT_PREFIX = "androidboot."sv;
+@@ -1532,7 +1592,8 @@ constexpr auto ANDROIDBOOT_PREFIX = "androidboot."sv;
  static void ProcessKernelCmdline() {
      android::fs_mgr::ImportKernelCmdline([&](const std::string& key, const std::string& value) {
          if (StartsWith(key, ANDROIDBOOT_PREFIX)) {
@@ -146,7 +146,7 @@ index 44f1a38..9a85c3c 100644
          }
      });
  }
-@@ -1518,7 +1579,8 @@ static void ProcessKernelCmdline() {
+@@ -1541,7 +1602,8 @@ static void ProcessKernelCmdline() {
  static void ProcessBootconfig() {
      android::fs_mgr::ImportBootconfig([&](const std::string& key, const std::string& value) {
          if (StartsWith(key, ANDROIDBOOT_PREFIX)) {

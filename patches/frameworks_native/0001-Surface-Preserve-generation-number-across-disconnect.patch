@@ -1,4 +1,4 @@
-From 46018f54b42489de960c62c3db9de131abce43ea Mon Sep 17 00:00:00 2001
+From bae95897d9d44f72f32cf6364ba6e2f41a3e8121 Mon Sep 17 00:00:00 2001
 From: Mathias Gluszczynski <admin@krazey.de>
 Date: Sun, 20 Sep 2026 23:16:33 +0200
 Subject: [PATCH] Surface: Preserve generation number across disconnect
@@ -19,22 +19,22 @@ Change-Id: I2cd55414089cc92fc2fe249973c253fb847a1db3
  2 files changed, 23 insertions(+), 1 deletion(-)
 
 diff --git a/libs/gui/Surface.cpp b/libs/gui/Surface.cpp
-index 45e332dfc86..48fc5be55ee 100644
+index 0ae68e994f36..c430858aa84d 100644
 --- a/libs/gui/Surface.cpp
 +++ b/libs/gui/Surface.cpp
-@@ -2428,7 +2428,6 @@ int Surface::disconnect(int api, IGraphicBufferProducer::DisconnectMode mode) {
+@@ -2622,7 +2622,6 @@ int Surface::disconnect(int api, IGraphicBufferProducer::DisconnectMode mode) {
      mEnableFrameTimestamps = false;
      mMaxBufferCount = NUM_BUFFER_SLOTS;
      mLastReplacedFrameId = {};
 -    mGenerationNumber = 0;
      mAutoGenerationUpdate = true;
+     mAllowBufferDropping = false;
  
-     if (api == NATIVE_WINDOW_API_CPU) {
 diff --git a/libs/gui/tests/Surface_test.cpp b/libs/gui/tests/Surface_test.cpp
-index ec8ffb36ee0..1b0e4faba75 100644
+index b8ca8ec2870f..cafc76cd0199 100644
 --- a/libs/gui/tests/Surface_test.cpp
 +++ b/libs/gui/tests/Surface_test.cpp
-@@ -355,6 +355,29 @@ TEST_F(SurfaceTest, SettingGenerationNumber) {
+@@ -361,6 +361,29 @@ TEST_F(SurfaceTest, SettingGenerationNumber) {
      ASSERT_EQ(1U, graphicBuffer->getGenerationNumber());
  }
  
@@ -64,3 +64,6 @@ index ec8ffb36ee0..1b0e4faba75 100644
  TEST_F(SurfaceTest, AutoGenerationUpdate) {
      auto [consumer, surface] = BufferItemConsumer::create(GRALLOC_USAGE_SW_READ_OFTEN);
  
+-- 
+2.56.0
+

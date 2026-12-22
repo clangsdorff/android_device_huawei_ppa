@@ -1,7 +1,7 @@
-From 74629983f5e54850afd2dbd6dc3fa94acb6b30d9 Mon Sep 17 00:00:00 2001
+From 7281e48e8000691602b0c461a1ae64f4c968691e Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 16:12:23 +0000
-Subject: [PATCH 3/4] SystemUI: start the pulse timeout when the screen is on
+Subject: [PATCH 3/9] SystemUI: start the pulse timeout when the screen is on
 
 notification pulses end when the heads up entry times out, but that
 timer starts when the notification is posted. the proximity check and
@@ -18,10 +18,10 @@ when the screen reports on. the decay value itself is unchanged.
  4 files changed, 24 insertions(+)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManager.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManager.kt
-index e5e3f0e5956a..588bd0cdd728 100644
+index 089dd55dd9c4..e8855d709fb2 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManager.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManager.kt
-@@ -68,6 +68,9 @@ interface HeadsUpManager : Dumpable {
+@@ -70,6 +70,9 @@ interface HeadsUpManager : Dumpable {
       */
      fun extendHeadsUp()
  
@@ -31,7 +31,7 @@ index e5e3f0e5956a..588bd0cdd728 100644
      /** Returns when a HUN entry should be removed in milliseconds from now. */
      fun getEarliestRemovalTime(key: String?): Long
  
-@@ -282,6 +285,8 @@ class HeadsUpManagerEmptyImpl @Inject constructor() : HeadsUpManager {
+@@ -289,6 +292,8 @@ class HeadsUpManagerEmptyImpl @Inject constructor() : HeadsUpManager {
  
      override fun extendHeadsUp() {}
  
@@ -41,10 +41,10 @@ index e5e3f0e5956a..588bd0cdd728 100644
  
      override fun getTouchableRegion(): Region? = null
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
-index c9de3c3e841b..89dbde7a1100 100644
+index 440d560390b4..a6af0b4ab24f 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
-@@ -1058,6 +1058,15 @@ public class HeadsUpManagerImpl
+@@ -1178,6 +1178,15 @@ public class HeadsUpManagerImpl
          topEntry.extendPulse();
      }
  
@@ -61,10 +61,10 @@ index c9de3c3e841b..89dbde7a1100 100644
      private HeadsUpEntry getTopHeadsUpEntryPhone() {
          if (SceneContainerFlag.isEnabled()) {
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
-index b2f961e0ce11..5ec7829d255c 100644
+index a902167c843f..a58643b54866 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
-@@ -2266,6 +2266,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
+@@ -2286,6 +2286,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
  
          @Override
          public void onScreenTurnedOn() {
@@ -73,10 +73,10 @@ index b2f961e0ce11..5ec7829d255c 100644
                  // Scrims handled in Compose when the scene framework is enabled.
                  return;
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
-index d51220de2a93..f824e44159ee 100644
+index a74f171c9319..71aad6df0e43 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
-@@ -329,6 +329,9 @@ public final class DozeServiceHost implements DozeHost {
+@@ -330,6 +330,9 @@ public final class DozeServiceHost implements DozeHost {
                  callback.onPulseStarted(); // requestState(DozeMachine.State.DOZE_PULSING)
                  mCentralSurfaces.updateNotificationPanelTouchState();
                  setPulsing(true);
@@ -86,7 +86,7 @@ index d51220de2a93..f824e44159ee 100644
              }
  
              @Override
-@@ -360,6 +363,12 @@ public final class DozeServiceHost implements DozeHost {
+@@ -361,6 +364,12 @@ public final class DozeServiceHost implements DozeHost {
          mCentralSurfaces.updateScrimController();
      }
  
@@ -100,5 +100,5 @@ index d51220de2a93..f824e44159ee 100644
      public void stopDozing() {
          if (mDozingRequested) {
 -- 
-2.43.0
+2.56.0
 
