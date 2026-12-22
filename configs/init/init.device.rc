@@ -76,7 +76,6 @@ on boot
     chown system system /sys/class/graphics/fb0/effect_metadata
     chown system system /sys/class/graphics/fb0/effect_available
     chown system system /sys/class/graphics/fb0/alpm_function
-    chown system system /sys/class/graphics/fb0/alpm_setting
     chown system system /sys/class/graphics/fb0/amoled_vr_mode
     chown system system /sys/class/graphics/fb0/lcd_reg_read
     chown system system /sys/class/graphics/fb0/lcd_bl_mode
@@ -139,7 +138,6 @@ on boot
     chown system system /sys/touchscreen/fingerprint_switch_ctrl
     chown system system /sys/touchscreen/ring_switch_ctrl
     chown system system /sys/touchscreen/power_switch_ctrl
-    chown system system /sys/touchscreen/aod_touch_switch_ctrl
 
     chown system system /sys/firmware/devicetree/base/amba/spi@fa89f000/huawei_thp@10
     chmod 0750 /sys/firmware/devicetree/base/amba/spi@fa89f000/huawei_thp@10
@@ -215,9 +213,6 @@ on boot
     chmod 0600 /dev/haptics
     chown system system /dev/haptics
     chown system system /sys/class/timed_output/vibrator/haptic_test
-    # led alwayson
-    chown system system /sys/class/led_alwayson/led_alwayson/led_status
-    chown system system /sys/class/led_alwayson/led_alwayson/version_mode
     # led config
     chown system system /sys/class/led_config/led_config/led_config_status
 
