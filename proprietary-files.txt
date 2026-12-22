@@ -98,12 +98,11 @@ vendor/lib64/hw/vendor.huawei.hardware.gnss@2.0-impl.so
 
 # Graphics/Mali/HWC
 vendor/bin/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-service
-vendor/lib64/egl/libGLES_mali.so
+vendor/lib64/egl/libGLES_mali.so;SYMLINK=vendor/lib64/hw/vulkan.kirin710.so
 vendor/lib64/hw/gralloc.kirin710.so
 vendor/lib64/hw/hwcomposer.kirin710.so
 vendor/lib64/hw/mediacomm.kirin710.so
 vendor/lib64/hw/vendor.huawei.hardware.graphics.mediacomm@2.0-impl.so
-vendor/lib64/hw/vulkan.kirin710.so
 
 # Media OMX
 vendor/lib64/libOMX.hisi.media.common.so
@@ -270,7 +269,7 @@ vendor/lib64/libpf_oneimage_hisi.so
 vendor/lib64/libril.so
 vendor/lib64/librilutils.so
 vendor/lib64/libsmartpakit.so
-vendor/lib64/libstdc++.so;MODULE_SUFFIX=_vendor
+vendor/lib64/libstdc++.so;MODULE_SUFFIX=_ppa
 vendor/lib64/libstp.so
 vendor/lib64/libteec_vendor.so
 vendor/lib64/libwifi_wapi_hisi.so

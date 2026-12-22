@@ -428,6 +428,10 @@ def lib_fixup_vendor_suffix(lib: str, partition: str, *args, **kwargs):
     return f'{lib}_vendor' if partition in ('vendor', 'odm') else None
 
 
+def lib_fixup_ppa_suffix(lib: str, partition: str, *args, **kwargs):
+    return f'{lib}_ppa' if partition in ('vendor', 'odm') else None
+
+
 def lib_fixup_v29_suffix(lib: str, partition: str, *args, **kwargs):
     return f'{lib}_v29' if partition == 'vendor' else None
 
@@ -438,10 +442,11 @@ lib_fixups: lib_fixups_user_type = {
         'libOMX_Core',
         'libOpenCL',
         'liboemcrypto',
-        'libstdc++',
         'sound_trigger.primary.default',
     ): lib_fixup_vendor_suffix,
     'libbinderthreadstate': lib_fixup_v29_suffix,
+    # bionic owns libstdc++_vendor
+    'libstdc++': lib_fixup_ppa_suffix,
     # not visible to vendor modules, installed from device.mk
     'android.hardware.wifi.supplicant@1.2': lib_fixup_remove,
 }
