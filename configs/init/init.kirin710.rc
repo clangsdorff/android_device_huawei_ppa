@@ -797,12 +797,3 @@ service hiaiserver /vendor/bin/hiaiserver
     class late_start
     user system
     group system root wakelock
-
-service bugreport /system/bin/dumpstate -d -p -B -z \
-        -o /data/user_de/0/com.android.shell/files/bugreports/bugreport
-    user root
-    group root
-    class main
-    disabled
-    oneshot
-    keycodes 114 115 116
