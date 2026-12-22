@@ -28,7 +28,6 @@ namespace keymaster = aidl::android::hardware::keymaster;
 
 struct PostUnlockWork {
     int32_t matchedFid = 0;
-    bool persistMeta = false;
 };
 
 // All methods are called sequentially on the Session worker thread (except initial load).
@@ -56,6 +55,8 @@ class OperationRunner {
     void resetLockout(const keymaster::HardwareAuthToken& hat);
 
     std::optional<std::chrono::milliseconds> onIdle();
+    // Writes what a successful authentication left for later.
+    void flushPending();
 
   private:
     enum class PressOutcome {
@@ -136,6 +137,9 @@ class OperationRunner {
     uint64_t mAuthenticatorId = 0;
     int64_t mSecureUserId = 0;
     std::vector<int32_t> mEnrolledFids;
+
+    std::optional<StoredTemplate> mPendingTemplate;
+    bool mMetaDirty = false;
 };
 
 }  // namespace aidl::android::hardware::biometrics::fingerprint::ppa

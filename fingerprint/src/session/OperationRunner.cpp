@@ -91,9 +91,23 @@ void OperationRunner::persistMeta() {
     meta.permanentLockout = mLockout.isPermanent();
     meta.lockoutUntilBootMs = mLockout.lockoutUntilMs();
     mStore.saveMeta(meta);
+    mMetaDirty = false;
+}
+
+void OperationRunner::flushPending() {
+    if (mPendingTemplate) {
+        if (!mStore.saveTemplate(mPendingTemplate->fid, mPendingTemplate->data)) {
+            LOG(WARNING) << "Template update write failed for fid=" << mPendingTemplate->fid;
+        }
+        mPendingTemplate.reset();
+    }
+    if (mMetaDirty) {
+        persistMeta();
+    }
 }
 
 void OperationRunner::reloadTemplates(bool reinitAlgo) {
+    flushPending();
     const auto templates = mStore.loadAllTemplates();
 
     if (!reinitAlgo && mAlgo->isReady()) {
@@ -140,6 +154,7 @@ LockoutStatus OperationRunner::pollLockout() {
 }
 
 std::optional<std::chrono::milliseconds> OperationRunner::onIdle() {
+    flushPending();
     const LockoutStatus st = pollLockout();
     if (st.mode != LockoutMode::Timed) {
         return std::nullopt;
@@ -610,12 +625,23 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
     while (waitForTouch(&listen, token)) {
         const int64_t t0 = LockoutTracker::bootTimeMs();
         const PressResult press = evaluateAuthPress(listen.frame.data(), token);
+        const int64_t pressMs = LockoutTracker::bootTimeMs() - t0;
+        if (press.outcome == PressOutcome::Matched) {
+            const auto hat = buildAuthToken(operationId);
+            mCb->onAcquired(AcquiredInfo::START, 0);
+            mCb->onAcquired(AcquiredInfo::GOOD, 0);
+            mCb->onAuthenticationSucceeded(press.matchedFid, hat);
+        }
         LOG(INFO) << "press outcome=" << static_cast<int>(press.outcome)
                   << " fid=" << press.matchedFid << " cov=" << press.coverage
                   << " q=" << press.quality << " captures=" << press.captures
                   << " agc=" << press.usedAgc << " v0c=0x" << std::hex << press.gain.v0c
-                  << std::dec << " present=" << listen.presentAtArm
-                  << " ms=" << (LockoutTracker::bootTimeMs() - t0);
+                  << std::dec << " present=" << listen.presentAtArm << " ms=" << pressMs;
+        if (press.outcome == PressOutcome::Matched) {
+            mMetaDirty = mLockout.clear() || mMetaDirty;
+            mSensor->setLastGoodGain(press.gain);
+            return PostUnlockWork{press.matchedFid};
+        }
         if (press.outcome == PressOutcome::Canceled) {
             mCb->onError(Error::CANCELED, 0);
             return std::nullopt;
@@ -630,17 +656,6 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
         }
         listen.touched();
         mCb->onAcquired(AcquiredInfo::START, 0);
-
-        if (press.outcome == PressOutcome::Matched) {
-            const bool metaDirty = mLockout.clear();
-            const auto hat = buildAuthToken(operationId);
-
-            mCb->onAcquired(AcquiredInfo::GOOD, 0);
-            mCb->onAuthenticationSucceeded(press.matchedFid, hat);
-
-            mSensor->setLastGoodGain(press.gain);
-            return PostUnlockWork{press.matchedFid, metaDirty};
-        }
 
         if (press.outcome == PressOutcome::Mismatch) {
             mCb->onAcquired(AcquiredInfo::GOOD, 0);
@@ -698,19 +713,16 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
 }
 
 void OperationRunner::finishPostUnlock(const PostUnlockWork& work, WorkerQueue& worker) {
-    if (work.matchedFid > 0 || work.persistMeta) {
+    if (work.matchedFid > 0 && !worker.isStopping()) {
         auto wakelock = mSensor->acquireWakelock();
-        if (work.matchedFid > 0 && !worker.isStopping()) {
-            std::vector<uint8_t> updatedTpl;
-            if (mAlgo->maybeUpdateTemplate(work.matchedFid, SileadAlgo::kTplStoreThreshold,
-                                           &updatedTpl)) {
-                if (!mStore.saveTemplate(work.matchedFid, updatedTpl)) {
-                    LOG(WARNING) << "Template update write failed for fid=" << work.matchedFid;
-                }
+        // The algo learns from the frame it matched last, so only the write can wait.
+        StoredTemplate updated{work.matchedFid, {}};
+        if (mAlgo->maybeUpdateTemplate(updated.fid, SileadAlgo::kTplStoreThreshold,
+                                       &updated.data)) {
+            if (mPendingTemplate && mPendingTemplate->fid != updated.fid) {
+                flushPending();
             }
-        }
-        if (work.persistMeta) {
-            persistMeta();
+            mPendingTemplate = std::move(updated);
         }
     }
 
@@ -731,6 +743,9 @@ void OperationRunner::removeEnrollments(const std::vector<int32_t>& enrollmentId
             continue;
         }
         mAlgo->removeTemplate(fid);
+        if (mPendingTemplate && mPendingTemplate->fid == fid) {
+            mPendingTemplate.reset();
+        }
         removed.push_back(fid);
         mEnrolledFids.erase(std::remove(mEnrolledFids.begin(), mEnrolledFids.end(), fid),
                             mEnrolledFids.end());

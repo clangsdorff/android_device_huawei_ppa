@@ -195,7 +195,10 @@ ndk::ScopedAStatus Session::close() {
         return ndk::ScopedAStatus::ok();
     }
     unlinkDeathRecipient();
-    mWorker.requestClose([this] { mCb->onSessionClosed(); });
+    mWorker.requestClose([this] {
+        mCb->onSessionClosed();
+        mRunner.flushPending();
+    });
     return ndk::ScopedAStatus::ok();
 }
 
