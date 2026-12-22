@@ -18,8 +18,6 @@ on early-boot
     chown media media /sys/class/graphics/fb0/effect_ce
 
 on boot
-    chown system system /sys/class/leds/lcd_backlight0/brightness
-    chmod 644 /sys/class/leds/lcd_backlight0/brightness
     chown system system /sys/class/graphics/fb0/sbl_ctrl
     chown system system /sys/class/graphics/fb0/lcd_color_temperature
     chown system system /sys/class/graphics/fb0/led_rg_lcd_color_temperature
@@ -63,7 +61,6 @@ on boot
     chown system system /sys/class/graphics/fb0/panel_info
     chown system system /sys/class/graphics/fb0/lcd_scan_mode
     chown system system /sys/class/graphics/fb0/lcd_acm_state
-    chown system system /sys/class/graphics/fb0/amoled_acl
     chown system system /dev/display_sharemem_map
     chmod 660 /dev/display_sharemem_map
     chown system system /sys/class/graphics/fb0/amoled_hbm
@@ -94,7 +91,6 @@ on boot
     # Touchscreen sysfs
     chown system system /sys/touchscreen/ic_ver
     chown system system /sys/touchscreen/hw_reset
-    chown system system /sys/touchscreen/hw_irq_stat
     chown system system /sys/touchscreen/drv_debug
     chown system system /sys/touchscreen/sleep_status
     chown system system /sys/touchscreen/wakeup_gesture_enable
@@ -114,7 +110,6 @@ on boot
     chown system system /sys/touchscreen/roi_enable
     chown system system /sys/touchscreen/roi_data
     chown system system /sys/touchscreen/roi_data_debug
-    chown system system /sys/touchscreen/hw_mmi_index
     chown system system /sys/touchscreen/cyttsp5_device_access.main_ttsp_core/rawdata_check
     chown system system /sys/touchscreen/cyttsp5_device_access.main_ttsp_core/command
     chown system system /sys/touchscreen/cyttsp5_device_access.main_ttsp_core/response
@@ -172,7 +167,6 @@ on boot
     chown system system /sys/class/leds/blue/delay_on
     mkdir /data/vendor/log/fingerprint
     chown system system /data/vendor/log/fingerprint
-    restorecon_recursive /hw_product/bin/fingerprint
     mkdir /data/vendor/fingerprint_dump 0770 system system
     chown system system /data/vendor/fingerprint_dump
     restorecon_recursive /data/vendor/fingerprint_dump
@@ -213,8 +207,6 @@ on boot
     chmod 0600 /dev/haptics
     chown system system /dev/haptics
     chown system system /sys/class/timed_output/vibrator/haptic_test
-    # led config
-    chown system system /sys/class/led_config/led_config/led_config_status
 
     chown system system /sys/firmware/devicetree/base/huawei,lcd_config
     chmod 0750 /sys/firmware/devicetree/base/huawei,lcd_config

@@ -464,9 +464,6 @@ on boot
     chown system system /sys/class/leds/lcd_backlight0/brightness
     chmod 644 /sys/class/leds/lcd_backlight0/brightness
 
-    # pmic_record_log
-    write /sys/kernel/pmic_mntn/pmic_exch 1
-
     # flp ar
     chown radio system /dev/flp
     chmod 0660 /dev/flp
@@ -498,13 +495,11 @@ on boot
     chown system system /sys/devices/platform/huawei_sensor/als_enable
     chown system system /sys/devices/platform/huawei_sensor/als_setdelay
     chown system system /sys/devices/platform/huawei_sensor/sbl_enable
-    chown system system /sys/devices/platform/huawei_sensor/sbl_setdelay
     chown system system /sys/devices/platform/huawei_sensor/sbl_setbacklight
     chown system system /sys/devices/platform/huawei_sensor/ps_calibrate
     chown system system /sys/devices/platform/huawei_sensor/ps_enable
     chown system system /sys/devices/platform/huawei_sensor/ps_setdelay
     chown system system /sys/devices/platform/huawei_sensor/os_enable
-    chown system system /sys/devices/platform/huawei_sensor/os_setdelay
     chown system system /sys/devices/platform/huawei_sensor/lines_enable
     chown system system /sys/devices/platform/huawei_sensor/lines_setdelay
     chown system system /sys/devices/platform/huawei_sensor/gras_enable

@@ -44,8 +44,6 @@ on boot
 	chown root system /proc/audio/rr
 	chmod 0440 /proc/audio/rh
 	chown root system /proc/audio/rh
-	chmod 0660 /proc/hi64xxdbg/hi64xxdebug
-	chown root system /proc/hi64xxdbg/hi64xxdebug
 	chown root system /sys/kernel/debug/hicodec/rr
 	chown root system /sys/kernel/debug/hicodec/rh
 

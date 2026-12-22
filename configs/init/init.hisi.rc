@@ -134,9 +134,6 @@ on early-boot
     chown system system /proc/portcfg
     chown system system /proc/getslice
 
-    # modify c core reset file owner
-    chown radio radio /sys/devices/platform/balong_power/state
-
     # pstore/ramoops previous console log
     chown root log /sys/fs/pstore/console-ramoops-0
     chmod 0660 /sys/fs/pstore/console-ramoops-0
