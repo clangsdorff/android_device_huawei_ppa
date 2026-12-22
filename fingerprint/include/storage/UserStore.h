@@ -16,6 +16,7 @@ struct UserMeta {
     int64_t secureUserId = 0;
     int32_t failedAttempts = 0;
     bool permanentLockout = false;
+    int64_t lockoutUntilBootMs = 0;
 };
 
 struct StoredTemplate {

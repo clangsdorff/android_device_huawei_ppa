@@ -32,13 +32,15 @@ class LockoutTracker {
 
     explicit LockoutTracker(ClockFn clockFn = {});
 
-    void load(int32_t failedAttempts, bool permanentLockout);
+    void load(int32_t failedAttempts, bool permanentLockout, int64_t lockoutUntilMs);
     LockoutStatus check();
     LockoutStatus recordFailure();
     bool clear();
 
     int32_t failedAttempts() const { return mFailedAttempts; }
     bool isPermanent() const { return mPermanent; }
+    // End of the timed lockout on CLOCK_BOOTTIME, 0 without one.
+    int64_t lockoutUntilMs() const { return mLockoutUntilMs; }
 
     static int64_t bootTimeMs();
 

@@ -290,6 +290,7 @@ bool UserStore::loadMeta(UserMeta* outMeta) const {
         outMeta->secureUserId = disk.secureUserId;
         outMeta->failedAttempts = std::max(0, disk.failedAttempts);
         outMeta->permanentLockout = (disk.permanentLockout != 0);
+        outMeta->lockoutUntilBootMs = std::max<int64_t>(0, disk.lockoutUntilBootMs);
         return true;
     }
 
@@ -305,6 +306,7 @@ bool UserStore::loadMeta(UserMeta* outMeta) const {
         outMeta->secureUserId = 0;
         outMeta->failedAttempts = std::max(0, disk.failedAttempts);
         outMeta->permanentLockout = (disk.permanentLockout != 0);
+        outMeta->lockoutUntilBootMs = std::max<int64_t>(0, disk.lockoutUntilBootMs);
         return true;
     }
 
@@ -322,8 +324,7 @@ bool UserStore::saveMeta(const UserMeta& meta) const {
     disk.secureUserId = meta.secureUserId;
     disk.failedAttempts = std::max(0, meta.failedAttempts);
     disk.permanentLockout = meta.permanentLockout ? 1 : 0;
-    // CLOCK_BOOTTIME resets across reboots; never persist timed lockout timestamps.
-    disk.lockoutUntilBootMs = 0;
+    disk.lockoutUntilBootMs = meta.lockoutUntilBootMs;
     disk.checksum = fnv1a(&disk, offsetof(PersistedMetaV2, checksum));
     return atomicWriteFile(metaPath(), &disk, sizeof(disk));
 }

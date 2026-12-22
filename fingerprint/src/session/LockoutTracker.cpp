@@ -20,10 +20,11 @@ int64_t LockoutTracker::bootTimeMs() {
 LockoutTracker::LockoutTracker(ClockFn clockFn)
     : mClock(clockFn ? std::move(clockFn) : ClockFn(&LockoutTracker::bootTimeMs)) {}
 
-void LockoutTracker::load(int32_t failedAttempts, bool permanentLockout) {
+void LockoutTracker::load(int32_t failedAttempts, bool permanentLockout,
+                          int64_t lockoutUntilMs) {
     mFailedAttempts = std::max(0, failedAttempts);
     mPermanent = permanentLockout || (mFailedAttempts >= kPermanentThreshold);
-    mLockoutUntilMs = 0;
+    mLockoutUntilMs = mPermanent ? 0 : lockoutUntilMs;
 }
 
 LockoutStatus LockoutTracker::check() {
@@ -33,6 +34,7 @@ LockoutStatus LockoutTracker::check() {
     if (mLockoutUntilMs > 0) {
         const int64_t now = mClock();
         const int64_t rem = mLockoutUntilMs - now;
+        // More than a full period left means the deadline was stored before a reboot.
         if (rem > 0 && rem <= kTimedDurationMs) {
             return {LockoutMode::Timed, rem, false};
         }

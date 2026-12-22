@@ -83,6 +83,7 @@ void OperationRunner::persistMeta() {
     meta.secureUserId = mSecureUserId;
     meta.failedAttempts = mLockout.failedAttempts();
     meta.permanentLockout = mLockout.isPermanent();
+    meta.lockoutUntilBootMs = mLockout.lockoutUntilMs();
     mStore.saveMeta(meta);
 }
 
@@ -109,9 +110,9 @@ void OperationRunner::loadDatabase() {
 
     UserMeta meta;
     const bool loaded = mStore.loadMeta(&meta);
-    mAuthenticatorId = loaded ? meta.authenticatorId : 0;
-    mSecureUserId = loaded ? meta.secureUserId : 0;
-    mLockout.load(loaded ? meta.failedAttempts : 0, loaded && meta.permanentLockout);
+    mAuthenticatorId = meta.authenticatorId;
+    mSecureUserId = meta.secureUserId;
+    mLockout.load(meta.failedAttempts, meta.permanentLockout, meta.lockoutUntilBootMs);
 
     bool needSave = !loaded;
     if (!mEnrolledFids.empty() && mAuthenticatorId == 0) {
