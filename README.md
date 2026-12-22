@@ -53,6 +53,7 @@ fastboot -S 256M flash super super.img
 - PixelOS
 - phhusson and TrebleDroid, cawilliamson (treble_restlessos), ponces and ChonDoit for the legacy kernel patches
 - crDroid and ParanoidAndroid for pocket lock
+- LuK1337, Luofan Chen and Frost for the AOSP `libradiocompat` IMEI and logical channel fixes
 - Saikrishna1504 (`QPR2-A17-Staging`) for the `build_blueprint` `remote_enabled` patch
 
 **Device & Notes**
