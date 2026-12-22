@@ -730,8 +730,10 @@ void OperationRunner::removeEnrollments(const std::vector<int32_t>& enrollmentId
     std::vector<int32_t> removed;
     removed.reserve(enrollmentIds.size());
     for (int32_t fid : enrollmentIds) {
+        if (!mStore.removeTemplate(fid)) {
+            continue;
+        }
         mAlgo->removeTemplate(fid);
-        mStore.removeTemplate(fid);
         removed.push_back(fid);
         mEnrolledFids.erase(std::remove(mEnrolledFids.begin(), mEnrolledFids.end(), fid),
                             mEnrolledFids.end());
