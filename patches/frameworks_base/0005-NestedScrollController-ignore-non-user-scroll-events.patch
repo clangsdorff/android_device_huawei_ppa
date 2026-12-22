@@ -1,0 +1,54 @@
+From e735311d4a5c8c0d956af862c13928d3cf8bc29f Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 02:33:15 +0000
+Subject: [PATCH 5/9] NestedScrollController: ignore non-user scroll events
+
+NestedScrollControllerNode holds outer swipes whenever a child consumes
+scroll in onPostScroll(), regardless of NestedScrollSource, and only
+releases the lock in onPostFling() or onDetach().
+
+In QuickSettingsScene, Modifier.disableSwipesWhenScrolling() wraps the
+QS HorizontalPager. After a horizontal page drag/fling, the pager's
+snap animation emits onPostScroll events with source=SideEffect.
+Because those events are not followed by a fresh onPostFling, they can
+re-arm childrenConsumedAnyScroll and leave outer Swipe.Up dismissals
+over the tiles stuck until a back gesture or swipe outside the pager.
+
+Ignore non-UserInput events in onPreScroll() and onPostScroll() so only
+active user scrolls hold outer swipes.
+
+Assisted-by: LLM
+Change-Id: If29642c5813f338b68a40591d4538a0cd4585624
+Signed-off-by: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+---
+ .../com/android/compose/gesture/NestedScrollController.kt  | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/packages/SystemUI/compose/core/src/com/android/compose/gesture/NestedScrollController.kt b/packages/SystemUI/compose/core/src/com/android/compose/gesture/NestedScrollController.kt
+index 6d49f320b813..d604f24e8358 100644
+--- a/packages/SystemUI/compose/core/src/com/android/compose/gesture/NestedScrollController.kt
++++ b/packages/SystemUI/compose/core/src/com/android/compose/gesture/NestedScrollController.kt
+@@ -197,7 +197,9 @@ internal class NestedScrollControllerNode(
+     }
+ 
+     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+-        availableOnPreScroll = available
++        if (source == NestedScrollSource.UserInput) {
++            availableOnPreScroll = available
++        }
+         return Offset.Zero
+     }
+ 
+@@ -206,6 +208,9 @@ internal class NestedScrollControllerNode(
+         available: Offset,
+         source: NestedScrollSource,
+     ): Offset {
++        if (source != NestedScrollSource.UserInput) {
++            return Offset.Zero
++        }
+         val consumedIncludingPreScroll = availableOnPreScroll - available
+         if (
+             hasConsumedScrollInBounds(consumedIncludingPreScroll.x) ||
+-- 
+2.56.0
+

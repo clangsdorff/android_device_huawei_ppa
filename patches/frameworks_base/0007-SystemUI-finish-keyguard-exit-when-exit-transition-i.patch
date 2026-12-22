@@ -1,0 +1,208 @@
+From 7fd430dce483e3f5b230dbec8ca05fb9aba26d72 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 09:41:31 +0000
+Subject: [PATCH 7/9] SystemUI: finish keyguard exit when exit transition is
+ skipped
+
+With SceneContainer enabled and legacy keyguard shell transitions,
+a fingerprint wake-and-unlock overlapping screen-off can race between
+setSurfaceBehindVisibility(true) and setLockscreenShowing(true):
+
+1. setLockscreenShowing(true) clears WM's mKeyguardGoingAway via
+   ATMS#setLockScreenShown(true) and posts
+   endKeyguardGoingAwayAnimation asynchronously onto the main executor.
+   A follow-up setSurfaceBehindVisibility(true) sees stale
+   isKeyguardGoingAway=true and skips ATMS#keyguardGoingAway().
+2. When SceneContainer then settles on Scenes.Gone and calls
+   ATMS#setLockScreenShown(false, false), WM unlocks via a plain WAKE
+   transition without TRANSIT_FLAG_KEYGUARD_GOING_AWAY.
+   ExitTransition.startAnimation() and
+   KeyguardViewMediator#onKeyguardExitFinished() never run, so the
+   unlock sound never plays and KeyguardViewMediator stays stuck with
+   mShowing=true, mHiding=true, mWakeAndUnlocking=true.
+
+Clear isKeyguardGoingAway synchronously (guarded by a generation
+counter) when cancelling going-away on setLockscreenShowing(true), and
+when ATMS#setLockScreenShown(false) completes without a started remote
+exit transition, finish KeyguardViewMediator's pending exit so the
+unlock sound plays and keyguard state resets.
+
+Assisted-by: LLM
+Change-Id: I7b9f8004a0e5f67817222b1e4f898a5cc0fae7f7
+Signed-off-by: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+---
+ ...wManagerLockscreenVisibilityManagerTest.kt |  3 +
+ .../keyguard/KeyguardViewMediator.java        | 11 +++
+ ...indowManagerLockscreenVisibilityManager.kt | 69 +++++++++++++++----
+ 3 files changed, 69 insertions(+), 14 deletions(-)
+
+diff --git a/packages/SystemUI/multivalentTests/src/com/android/systemui/keyguard/ui/binder/WindowManagerLockscreenVisibilityManagerTest.kt b/packages/SystemUI/multivalentTests/src/com/android/systemui/keyguard/ui/binder/WindowManagerLockscreenVisibilityManagerTest.kt
+index 84a061de3548..57774cfbbf4c 100644
+--- a/packages/SystemUI/multivalentTests/src/com/android/systemui/keyguard/ui/binder/WindowManagerLockscreenVisibilityManagerTest.kt
++++ b/packages/SystemUI/multivalentTests/src/com/android/systemui/keyguard/ui/binder/WindowManagerLockscreenVisibilityManagerTest.kt
+@@ -33,6 +33,7 @@ import com.android.systemui.SysuiTestCase
+ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+ import com.android.systemui.flags.DisableSceneContainer
+ import com.android.systemui.flags.EnableSceneContainer
++import com.android.systemui.keyguard.KeyguardViewMediator
+ import com.android.systemui.keyguard.WindowManagerLockscreenVisibilityManager
+ import com.android.systemui.keyguard.domain.interactor.KeyguardDismissTransitionInteractor
+ import com.android.systemui.keyguard.domain.interactor.KeyguardShowWhileAwakeInteractor
+@@ -86,6 +87,7 @@ class WindowManagerLockscreenVisibilityManagerTest : SysuiTestCase() {
+     @Mock private lateinit var deviceEntryInteractor: DeviceEntryInteractor
+     @Mock private lateinit var trustManager: TrustManager
+     @Mock private lateinit var notificationShadeWindowController: NotificationShadeWindowController
++    @Mock private lateinit var keyguardViewMediator: KeyguardViewMediator
+ 
+     @Before
+     fun setUp() {
+@@ -108,6 +110,7 @@ class WindowManagerLockscreenVisibilityManagerTest : SysuiTestCase() {
+                 deviceEntryInteractor = { deviceEntryInteractor },
+                 trustManager = trustManager,
+                 notificationShadeWindowController = { notificationShadeWindowController },
++                keyguardViewMediator = { keyguardViewMediator },
+             )
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java b/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java
+index d5e3c232e7dc..92f94e46a0db 100644
+--- a/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java
++++ b/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java
+@@ -3788,6 +3788,17 @@ public class KeyguardViewMediator implements CoreStartable,
+         }
+     }
+ 
++    void finishKeyguardExitIfStillHiding(String reason) {
++        synchronized (this) {
++            if (!mShowing || (!mHiding && !mWakeAndUnlocking)) {
++                return;
++            }
++            mHiding = false;
++            onKeyguardExitFinished(reason);
++        }
++        finishSurfaceBehindRemoteAnimation(false /* showKeyguard */);
++    }
++
+     private void onKeyguardExitFinished(String reason) {
+         if (DEBUG) Log.d(TAG, "onKeyguardExitFinished()");
+         // only play "unlock" noises if not on a call (since the incall UI
+diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/WindowManagerLockscreenVisibilityManager.kt b/packages/SystemUI/src/com/android/systemui/keyguard/WindowManagerLockscreenVisibilityManager.kt
+index 1e3cbf497f82..1d1c83549bac 100644
+--- a/packages/SystemUI/src/com/android/systemui/keyguard/WindowManagerLockscreenVisibilityManager.kt
++++ b/packages/SystemUI/src/com/android/systemui/keyguard/WindowManagerLockscreenVisibilityManager.kt
+@@ -61,6 +61,7 @@ constructor(
+     private val deviceEntryInteractor: Lazy<DeviceEntryInteractor>,
+     private val trustManager: TrustManager,
+     private val notificationShadeWindowController: Lazy<NotificationShadeWindowController>,
++    private val keyguardViewMediator: Lazy<KeyguardViewMediator>,
+ ) {
+ 
+     /**
+@@ -135,6 +136,8 @@ constructor(
+     /** Params for the going away animation, including the callback to use once it is complete. */
+     private var goingAwayRemoteAnimationParams: SurfaceTransition.Params? = null
+ 
++    @Volatile private var goingAwayGeneration = 0
++
+     private val enableNewKeyguardShellTransitions: Boolean =
+         WmFlags.ensureKeyguardDoesTransitionStartingBugFix()
+ 
+@@ -166,6 +169,7 @@ constructor(
+                 return
+             }
+ 
++            val generation = ++goingAwayGeneration
+             isKeyguardGoingAway = true
+             Log.d(TAG, "Enqueuing ATMS#keyguardGoingAway() on uiBgExecutor")
+             uiBgExecutor.execute {
+@@ -175,7 +179,11 @@ constructor(
+                 try {
+                     activityTaskManagerService.keyguardGoingAway(0)
+                 } catch (e: RemoteException) {
+-                    isKeyguardGoingAway = false
++                    executor.execute {
++                        if (goingAwayGeneration == generation) {
++                            isKeyguardGoingAway = false
++                        }
++                    }
+                     Log.e(TAG, "Remote exception", e)
+                 }
+             }
+@@ -352,6 +360,20 @@ constructor(
+             return
+         }
+ 
++        val cancelledGoingAway =
++            SceneContainerFlag.isEnabled &&
++                SysuiFlags.endGoingAwayTransitionOnLockscreenShown() &&
++                lockscreenShowing &&
++                isKeyguardGoingAway
++        val cancelledParams =
++            if (cancelledGoingAway) {
++                goingAwayGeneration++
++                isKeyguardGoingAway = false
++                goingAwayRemoteAnimationParams.also { goingAwayRemoteAnimationParams = null }
++            } else {
++                null
++            }
++
+         this.isLockscreenShowing = lockscreenShowing
+         this.isAodVisible = aodVisible
+         Log.d(
+@@ -370,21 +392,40 @@ constructor(
+                 startKeyguardTransition(lockscreenShowing, aodVisible)
+             } else {
+                 try {
+-                    if (
+-                        SceneContainerFlag.isEnabled &&
+-                            SysuiFlags.endGoingAwayTransitionOnLockscreenShown()
+-                    )
+-                        if (lockscreenShowing && isKeyguardGoingAway) {
+-                            Log.d(
+-                                TAG,
+-                                "Re-showing lockscreen while keyguard is going away -" +
+-                                    " end going away animation.",
+-                            )
+-                            // If we're showing lockscreen explicitly while keyguard is going away,
+-                            // cancel the going away animation since we're no longer going away.
+-                            endKeyguardGoingAwayAnimation()
++                    if (cancelledGoingAway) {
++                        Log.d(
++                            TAG,
++                            "Re-showing lockscreen while keyguard is going away -" +
++                                " end going away animation.",
++                        )
++                        executor.execute {
++                            Log.d(TAG, "Finishing remote animation.")
++                            cancelledParams?.invokeCallback()
++                            keyguardSurfaceBehindAnimator.notifySurfaceReleased()
+                         }
++                    }
+                     activityTaskManagerService.setLockScreenShown(lockscreenShowing, aodVisible)
++                    if (SceneContainerFlag.isEnabled && !lockscreenShowing) {
++                        val expectedGeneration = goingAwayGeneration
++                        executor.execute {
++                            // WM can unlock without invoking ExitTransition after a concurrent
++                            // setLockScreenShown(true) clears mKeyguardGoingAway.
++                            if (goingAwayRemoteAnimationParams == null) {
++                                keyguardViewMediator
++                                    .get()
++                                    .finishKeyguardExitIfStillHiding(
++                                        "setLockScreenShown(false) without exit transition"
++                                    )
++                                if (
++                                    goingAwayGeneration == expectedGeneration &&
++                                        isKeyguardGoingAway
++                                ) {
++                                    isKeyguardGoingAway = false
++                                    keyguardSurfaceBehindAnimator.notifySurfaceReleased()
++                                }
++                            }
++                        }
++                    }
+                 } catch (e: RemoteException) {
+                     Log.e(TAG, "Remote exception", e)
+                 }
+-- 
+2.56.0
+

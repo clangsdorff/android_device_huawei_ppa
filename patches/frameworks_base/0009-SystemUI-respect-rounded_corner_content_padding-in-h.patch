@@ -1,0 +1,45 @@
+From d75f28bc7e1484a660735c3feb12d5d7f40a52e6 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:32:09 +0000
+Subject: [PATCH 9/9] SystemUI: respect rounded_corner_content_padding in
+ header
+
+ShadeHeader.Dimensions.MinHorizontalPadding only considered
+max(LocalScreenCornerRadius / 2, 16dp), ignoring
+rounded_corner_content_padding. On devices whose physical corner radius
+is smaller than the status bar inset, CollapsedShadeHeader ends up
+closer to the screen edges than the home status bar unless the rounded
+corner radius itself is artificially inflated.
+
+Include rounded_corner_content_padding in the maxOf() so overlays can
+align the shade header with the status bar without distorting screen
+corners.
+
+Assisted-by: LLM
+Change-Id: Ic205295f83a2de4fbab525f998d9e52351c074df
+Signed-off-by: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+---
+ .../android/systemui/shade/ui/composable/ShadeHeader.kt    | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt b/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt
+index 2551eddbe818..75fbd27056b3 100644
+--- a/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt
++++ b/packages/SystemUI/compose/features/src/com/android/systemui/shade/ui/composable/ShadeHeader.kt
+@@ -184,7 +184,12 @@ object ShadeHeader {
+         val MinHorizontalPadding: Dp
+             @Composable
+             @ReadOnlyComposable
+-            get() = maxOf(LocalScreenCornerRadius.current / 2f, 16.dp)
++            get() =
++                maxOf(
++                    LocalScreenCornerRadius.current / 2f,
++                    dimensionResource(R.dimen.rounded_corner_content_padding),
++                    16.dp,
++                )
+     }
+ 
+     object Colors {
+-- 
+2.56.0
+

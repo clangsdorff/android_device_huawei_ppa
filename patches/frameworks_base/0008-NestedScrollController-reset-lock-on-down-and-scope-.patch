@@ -1,0 +1,242 @@
+From 75fa999f961c99af5a20c745dbca14822dbc05f4 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:24:17 +0000
+Subject: [PATCH 8/9] NestedScrollController: reset lock on down and scope QS
+
+Horizontal drags on the QS HorizontalPager or media carousel still
+trigger NestedScrollControllerNode with source=UserInput, and if a
+gesture ends without a matching onPostFling(), the outer Swipe.Up lock
+stays armed over the QS panel.
+
+Reset the lock on a new initial pointer-down and on pointer cancel in
+NestedScrollControllerNode, add an optional orientation filter to
+nestedScrollController() and disableSwipesWhenScrolling(), and scope
+QuickSettingsScene to Orientation.Vertical so horizontal drags no
+longer block vertical QS dismissals.
+
+Assisted-by: LLM
+Change-Id: I21fe1e06ec7c3c226ef5799bd92595e3c3fc19af
+Signed-off-by: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+---
+ .../compose/gesture/NestedScrollController.kt | 66 +++++++++++++++----
+ .../qs/ui/composable/QuickSettingsScene.kt    |  2 +-
+ .../animation/scene/SceneTransitionLayout.kt  |  3 +-
+ .../animation/scene/content/Content.kt        |  8 ++-
+ 4 files changed, 63 insertions(+), 16 deletions(-)
+
+diff --git a/packages/SystemUI/compose/core/src/com/android/compose/gesture/NestedScrollController.kt b/packages/SystemUI/compose/core/src/com/android/compose/gesture/NestedScrollController.kt
+index d604f24e8358..3a0b999b3a5b 100644
+--- a/packages/SystemUI/compose/core/src/com/android/compose/gesture/NestedScrollController.kt
++++ b/packages/SystemUI/compose/core/src/com/android/compose/gesture/NestedScrollController.kt
+@@ -16,6 +16,7 @@
+ 
+ package com.android.compose.gesture
+ 
++import androidx.compose.foundation.gestures.Orientation
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.ReadOnlyComposable
+ import androidx.compose.runtime.mutableStateSetOf
+@@ -24,11 +25,16 @@ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+ import androidx.compose.ui.input.nestedscroll.nestedScrollModifierNode
++import androidx.compose.ui.input.pointer.PointerEvent
++import androidx.compose.ui.input.pointer.PointerEventPass
+ import androidx.compose.ui.node.DelegatingNode
+ import androidx.compose.ui.node.ModifierNodeElement
++import androidx.compose.ui.node.PointerInputModifierNode
+ import androidx.compose.ui.platform.LocalLayoutDirection
++import androidx.compose.ui.unit.IntSize
+ import androidx.compose.ui.unit.LayoutDirection
+ import androidx.compose.ui.unit.Velocity
++import androidx.compose.ui.util.fastAny
+ import androidx.compose.ui.util.fastForEach
+ 
+ /**
+@@ -59,8 +65,9 @@ import androidx.compose.ui.util.fastForEach
+ fun Modifier.nestedScrollController(
+     state: NestedScrollControlState,
+     bounds: NestedScrollableBound = NestedScrollableBound.Any,
++    orientation: Orientation? = null,
+ ): Modifier {
+-    return this then NestedScrollControllerElement(listOf(state), bounds)
++    return this then NestedScrollControllerElement(listOf(state), bounds, orientation)
+ }
+ 
+ /**
+@@ -73,8 +80,9 @@ fun Modifier.nestedScrollController(
+ fun Modifier.nestedScrollController(
+     states: List<NestedScrollControlState>,
+     bounds: NestedScrollableBound = NestedScrollableBound.Any,
++    orientation: Orientation? = null,
+ ): Modifier {
+-    return this then NestedScrollControllerElement(states, bounds)
++    return this then NestedScrollControllerElement(states, bounds, orientation)
+ }
+ 
+ /**
+@@ -153,6 +161,7 @@ enum class NestedScrollableBound {
+ private data class NestedScrollControllerElement(
+     private val states: List<NestedScrollControlState>,
+     private val bounds: NestedScrollableBound,
++    private val orientation: Orientation?,
+ ) : ModifierNodeElement<NestedScrollControllerNode>() {
+ 
+     init {
+@@ -162,18 +171,19 @@ private data class NestedScrollControllerElement(
+     }
+ 
+     override fun create(): NestedScrollControllerNode {
+-        return NestedScrollControllerNode(states, bounds)
++        return NestedScrollControllerNode(states, bounds, orientation)
+     }
+ 
+     override fun update(node: NestedScrollControllerNode) {
+-        node.update(states, bounds)
++        node.update(states, bounds, orientation)
+     }
+ }
+ 
+ internal class NestedScrollControllerNode(
+     private var states: List<NestedScrollControlState>,
+     private var bounds: NestedScrollableBound,
+-) : DelegatingNode(), NestedScrollConnection {
++    private var orientation: Orientation?,
++) : DelegatingNode(), NestedScrollConnection, PointerInputModifierNode {
+     private var childrenConsumedAnyScroll = false
+     private var availableOnPreScroll = Offset.Zero
+ 
+@@ -182,10 +192,32 @@ internal class NestedScrollControllerNode(
+     }
+ 
+     override fun onDetach() {
+-        releaseAllOuterScroll()
++        resetOuterScrollLock()
++    }
++
++    override fun onPointerEvent(
++        pointerEvent: PointerEvent,
++        pass: PointerEventPass,
++        bounds: IntSize,
++    ) {
++        if (pass == PointerEventPass.Initial) {
++            val anyPressed = pointerEvent.changes.fastAny { it.pressed }
++            val anyPreviouslyPressed = pointerEvent.changes.fastAny { it.previousPressed }
++            if (anyPressed && !anyPreviouslyPressed) {
++                resetOuterScrollLock()
++            }
++        }
++    }
++
++    override fun onCancelPointerInput() {
++        resetOuterScrollLock()
+     }
+ 
+-    fun update(newStates: List<NestedScrollControlState>, bounds: NestedScrollableBound) {
++    fun update(
++        newStates: List<NestedScrollControlState>,
++        bounds: NestedScrollableBound,
++        orientation: Orientation?,
++    ) {
+         if (newStates != states) {
+             val wasHolding = isHoldingOuterScroll()
+             releaseAllOuterScroll()
+@@ -194,6 +226,7 @@ internal class NestedScrollControllerNode(
+         }
+ 
+         this.bounds = bounds
++        this.orientation = orientation
+     }
+ 
+     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+@@ -212,10 +245,15 @@ internal class NestedScrollControllerNode(
+             return Offset.Zero
+         }
+         val consumedIncludingPreScroll = availableOnPreScroll - available
+-        if (
+-            hasConsumedScrollInBounds(consumedIncludingPreScroll.x) ||
+-                hasConsumedScrollInBounds(consumedIncludingPreScroll.y)
+-        ) {
++        val consumedInOrientation =
++            when (orientation) {
++                Orientation.Horizontal -> hasConsumedScrollInBounds(consumedIncludingPreScroll.x)
++                Orientation.Vertical -> hasConsumedScrollInBounds(consumedIncludingPreScroll.y)
++                null ->
++                    hasConsumedScrollInBounds(consumedIncludingPreScroll.x) ||
++                        hasConsumedScrollInBounds(consumedIncludingPreScroll.y)
++            }
++        if (consumedInOrientation) {
+             childrenConsumedAnyScroll = true
+         }
+ 
+@@ -229,9 +267,13 @@ internal class NestedScrollControllerNode(
+     }
+ 
+     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
++        resetOuterScrollLock()
++        return super.onPostFling(consumed, available)
++    }
++
++    private fun resetOuterScrollLock() {
+         childrenConsumedAnyScroll = false
+         releaseAllOuterScroll()
+-        return super.onPostFling(consumed, available)
+     }
+ 
+     private fun holdAllOuterScroll() {
+diff --git a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsScene.kt b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsScene.kt
+index 8da8e1ef199a..db1928d3d790 100644
+--- a/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsScene.kt
++++ b/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsScene.kt
+@@ -460,7 +460,7 @@ private fun ContentScope.QuickSettingsContent(
+             Box(modifier = Modifier.fillMaxSize().weight(1f)) {
+                 Column(
+                     modifier =
+-                        Modifier.disableSwipesWhenScrolling()
++                        Modifier.disableSwipesWhenScrolling(orientation = Orientation.Vertical)
+                             .verticalScroll(scrollState, enabled = isScrollable)
+                             .clipScrollableContainer(Orientation.Horizontal)
+                             .fillMaxWidth()
+diff --git a/packages/SystemUI/compose/scene/src/com/android/compose/animation/scene/SceneTransitionLayout.kt b/packages/SystemUI/compose/scene/src/com/android/compose/animation/scene/SceneTransitionLayout.kt
+index 0894a74778cf..e4b6408d9303 100644
+--- a/packages/SystemUI/compose/scene/src/com/android/compose/animation/scene/SceneTransitionLayout.kt
++++ b/packages/SystemUI/compose/scene/src/com/android/compose/animation/scene/SceneTransitionLayout.kt
+@@ -320,7 +320,8 @@ interface BaseContentScope : ElementStateScope {
+      * gesture.
+      */
+     fun Modifier.disableSwipesWhenScrolling(
+-        bounds: NestedScrollableBound = NestedScrollableBound.Any
++        bounds: NestedScrollableBound = NestedScrollableBound.Any,
++        orientation: Orientation? = null,
+     ): Modifier
+ 
+     /**
+diff --git a/packages/SystemUI/compose/scene/src/com/android/compose/animation/scene/content/Content.kt b/packages/SystemUI/compose/scene/src/com/android/compose/animation/scene/content/Content.kt
+index 484792398b3b..b6588af7ba58 100644
+--- a/packages/SystemUI/compose/scene/src/com/android/compose/animation/scene/content/Content.kt
++++ b/packages/SystemUI/compose/scene/src/com/android/compose/animation/scene/content/Content.kt
+@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
+ import androidx.compose.foundation.LocalOverscrollFactory
+ import androidx.compose.foundation.OverscrollEffect
+ import androidx.compose.foundation.OverscrollFactory
++import androidx.compose.foundation.gestures.Orientation
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.BoxScope
+ import androidx.compose.runtime.Composable
+@@ -397,8 +398,11 @@ internal class ContentScopeImpl(
+         )
+     }
+ 
+-    override fun Modifier.disableSwipesWhenScrolling(bounds: NestedScrollableBound): Modifier {
+-        return nestedScrollController(nestedScrollControlStates, bounds)
++    override fun Modifier.disableSwipesWhenScrolling(
++        bounds: NestedScrollableBound,
++        orientation: Orientation?,
++    ): Modifier {
++        return nestedScrollController(nestedScrollControlStates, bounds, orientation)
+     }
+ 
+     @Composable
+-- 
+2.56.0
+

@@ -1,0 +1,95 @@
+From 979018bd1db3b6245f3e8c202a4eabc0bf717a2b Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 05:46:00 +0300
+Subject: [PATCH 6/9] LightRevealScrim: wait for screen on and keep root
+ visible
+
+During fingerprint wake-and-unlock with SceneContainer enabled, two
+races break or skip the LightRevealScrim animation:
+
+1. LightRevealScrimInteractor starts revealAmountAnimator immediately
+   on startedKeyguardTransitionStep while the display is still in
+   SCREEN_TURNING_ON, while revealAmount drops updates whenever
+   screenIsShowingContent() is false. On panels that take ~250ms to
+   turn on, the first half of the reveal is lost or jumps straight to
+   1.0f.
+2. SceneInteractor snaps to Idle(Gone) and sets SceneWindowRootView
+   INVISIBLE before the reveal animation finishes, hiding the scrim
+   entirely.
+
+Wait for ScreenPowerState.SCREEN_ON before starting a reveal-in
+animation (using collectLatest so a new transition back to sleep
+cancels the wait), and keep SceneContainerViewModel.isVisible true
+while lightRevealScrim.revealAmount is below 1f.
+
+Assisted-by: LLM
+Change-Id: I436260b2b88cff436c11aaa45cb3be9e37ea15b3
+Signed-off-by: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+---
+ .../domain/interactor/LightRevealScrimInteractor.kt | 13 +++++++++++--
+ .../scene/ui/viewmodel/SceneContainerViewModel.kt   |  7 ++++++-
+ 2 files changed, 17 insertions(+), 3 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/LightRevealScrimInteractor.kt b/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/LightRevealScrimInteractor.kt
+index 8a95cc3946ba..3ea86db0c665 100644
+--- a/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/LightRevealScrimInteractor.kt
++++ b/packages/SystemUI/src/com/android/systemui/keyguard/domain/interactor/LightRevealScrimInteractor.kt
+@@ -39,7 +39,9 @@ import javax.inject.Inject
+ import kotlinx.coroutines.CoroutineDispatcher
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.flow.Flow
++import kotlinx.coroutines.flow.collectLatest
+ import kotlinx.coroutines.flow.filter
++import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.flow.flatMapLatest
+ import kotlinx.coroutines.flow.flowOf
+ import kotlinx.coroutines.flow.flowOn
+@@ -65,7 +67,7 @@ constructor(
+ 
+     private fun listenForStartedKeyguardTransitionStep() {
+         scope.launch {
+-            transitionInteractor.startedKeyguardTransitionStep.collect {
++            transitionInteractor.startedKeyguardTransitionStep.collectLatest {
+                 scrimLogger.d(TAG, "listenForStartedKeyguardTransitionStep", it)
+                 val animationDuration =
+                     if (it.to == KeyguardState.AOD && isLastSleepDueToFold) {
+@@ -80,8 +82,15 @@ constructor(
+                         DEFAULT_REVEAL_DURATION
+                     }
+ 
++                val reveal = willBeRevealedInState(it.to)
++                if (reveal && !screenIsShowingContent()) {
++                    powerInteractor.get().screenPowerState.first { state ->
++                        state == ScreenPowerState.SCREEN_ON
++                    }
++                }
++
+                 repository.startRevealAmountAnimator(
+-                    willBeRevealedInState(it.to),
++                    reveal,
+                     duration = animationDuration,
+                 )
+             }
+diff --git a/packages/SystemUI/src/com/android/systemui/scene/ui/viewmodel/SceneContainerViewModel.kt b/packages/SystemUI/src/com/android/systemui/scene/ui/viewmodel/SceneContainerViewModel.kt
+index 689ccc5124c1..843e2609fbd4 100644
+--- a/packages/SystemUI/src/com/android/systemui/scene/ui/viewmodel/SceneContainerViewModel.kt
++++ b/packages/SystemUI/src/com/android/systemui/scene/ui/viewmodel/SceneContainerViewModel.kt
+@@ -109,9 +109,14 @@ constructor(
+     val lockscreenNotificationsShadeViewModel =
+         lockscreenNotificationsShadeViewModelFactory.create()
+ 
++    private val isLightRevealScrimVisible: Boolean by
++        lightRevealScrim.revealAmount
++            .map { it < 1f }
++            .hydratedStateOf(initialValue = false)
++
+     /** Whether the container is visible. */
+     val isVisible: Boolean
+-        get() = sceneInteractor.isVisible
++        get() = sceneInteractor.isVisible || isLightRevealScrimVisible
+ 
+     val hapticsViewModel: SceneContainerHapticsViewModel = hapticsViewModelFactory.create()
+ 
+-- 
+2.56.0
+

@@ -1,0 +1,37 @@
+From 01bddd579b2e732079030cbe3ed0316ca99aa19f Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 02:27:00 +0300
+Subject: [PATCH 4/9] NotificationScrollViewModel: animate ambient pulse
+ without AOD
+
+With SceneContainerFlag enabled, shouldAnimatePulse gates ambient
+notification pulse animations on keyguardInteractor.isAodAvailable. On
+non-AOD LCD devices (config_dozeAlwaysOnDisplayAvailable=false),
+isAodAvailable is always false, so NotificationScrollViewBinder calls
+view.setPulsing(isPulsing, false) with animation disabled.
+
+Always return true when SceneContainerFlag is enabled so incoming
+ambient notification pulses animate on LCD devices as well.
+
+Assisted-by: LLM
+Signed-off-by: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+---
+ .../stack/ui/viewmodel/NotificationScrollViewModel.kt           | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ui/viewmodel/NotificationScrollViewModel.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ui/viewmodel/NotificationScrollViewModel.kt
+index 6a571476f7ce..45d0b4c35496 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ui/viewmodel/NotificationScrollViewModel.kt
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ui/viewmodel/NotificationScrollViewModel.kt
+@@ -624,7 +624,7 @@ constructor(
+         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) {
+             MutableStateFlow(false)
+         } else {
+-            keyguardInteractor.get().isAodAvailable
++            MutableStateFlow(true)
+         }
+     }
+ 
+-- 
+2.56.0
+
