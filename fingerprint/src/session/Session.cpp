@@ -126,7 +126,9 @@ ndk::ScopedAStatus Session::enroll(const keymaster::HardwareAuthToken& hat,
     auto token = std::make_shared<ppa::CancellationToken>();
     *out = ndk::SharedRefBase::make<CancellationSignalImpl>(ref<Session>(), token);
     mWorker.enqueueCancelable(token, [this, hat](const std::shared_ptr<ppa::CancellationToken>& t) {
-        mRunner.enroll(hat, *t);
+        if (auto post = mRunner.enroll(hat, *t)) {
+            mRunner.finishPostUnlock(*post, mWorker);
+        }
     });
     return ndk::ScopedAStatus::ok();
 }

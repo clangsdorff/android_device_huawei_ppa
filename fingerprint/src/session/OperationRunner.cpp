@@ -177,45 +177,45 @@ IrqWaitResult OperationRunner::waitForEnrollTouch(CancellationToken& token) {
     }
 }
 
-void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, CancellationToken& token) {
+std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareAuthToken& hat,
+                                                      CancellationToken& token) {
     if (token.isCanceled()) {
         mCb->onError(Error::CANCELED, 0);
-        return;
+        return std::nullopt;
     }
     if (static_cast<int32_t>(mEnrolledFids.size()) >= kMaxEnrollments) {
         mCb->onError(Error::NO_SPACE, 0);
-        return;
+        return std::nullopt;
     }
     if (mActiveChallenges.find(hat.challenge) == mActiveChallenges.end() || hat.mac.empty()) {
         LOG(ERROR) << "enroll rejected: invalid challenge or empty HAT";
         mCb->onError(Error::UNABLE_TO_PROCESS, 0);
-        return;
+        return std::nullopt;
     }
 
     // Boot-time setup alone can leave the sensor silent; re-init before waiting for IRQs.
     if (!mSensor->initSensor()) {
         LOG(ERROR) << "Failed to reset sensor before enroll";
         mCb->onError(Error::HW_UNAVAILABLE, 0);
-        return;
+        return std::nullopt;
     }
 
     auto imgBuf = mAlgo->allocImageBuffer();
     if (!imgBuf) {
         mCb->onError(Error::UNABLE_TO_PROCESS, 0);
-        return;
+        return std::nullopt;
     }
 
     const int32_t newFid = UserStore::allocateNextFid(mEnrolledFids);
     if (newFid <= 0) {
         mCb->onError(Error::NO_SPACE, 0);
-        return;
+        return std::nullopt;
     }
 
     const AgcEvaluator agc = makeAgcEvaluator();
     int32_t badCount = 0;
     int32_t consecutivePhantom = 0;
     Error failError = Error::UNABLE_TO_PROCESS;
-    bool completed = false;
     bool framesAdded = false;
 
     for (;;) {
@@ -318,11 +318,8 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
                 persistMeta();
                 // libsl_fp_nosec leaves residual enroll state that breaks subsequent auth without reinit.
                 reloadTemplates(/*reinitAlgo=*/true);
-                completed = true;
                 mCb->onEnrollmentProgress(newFid, 0);
-                wakelock.release();
-                mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
-                break;
+                return PostUnlockWork{0, usedGain, false, /*waitFingerUp=*/true};
             }
 
             mCb->onEnrollmentProgress(newFid, step.remaining);
@@ -331,13 +328,12 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
         mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
     }
 
-    if (!completed) {
-        mAlgo->enrollFinish(newFid, false, nullptr);
-        mCb->onError(failError, 0);
-        if (framesAdded) {
-            reloadTemplates(/*reinitAlgo=*/true);
-        }
+    mAlgo->enrollFinish(newFid, false, nullptr);
+    mCb->onError(failError, 0);
+    if (framesAdded) {
+        reloadTemplates(/*reinitAlgo=*/true);
     }
+    return std::nullopt;
 }
 
 OperationRunner::PressResult OperationRunner::evaluateAuthPress(uint8_t* imgBuf,

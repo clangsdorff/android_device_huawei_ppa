@@ -44,7 +44,8 @@ class OperationRunner {
 
     void generateChallenge();
     void revokeChallenge(int64_t challenge);
-    void enroll(const keymaster::HardwareAuthToken& hat, CancellationToken& token);
+    std::optional<PostUnlockWork> enroll(const keymaster::HardwareAuthToken& hat,
+                                         CancellationToken& token);
     std::optional<PostUnlockWork> authenticate(int64_t operationId, CancellationToken& token);
     std::optional<PostUnlockWork> detectInteraction(CancellationToken& token);
     void finishPostUnlock(const PostUnlockWork& work, WorkerQueue& worker);
