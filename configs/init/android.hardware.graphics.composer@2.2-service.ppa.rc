@@ -1,6 +1,7 @@
 service vendor.hwcomposer-2-2 /vendor/bin/hw/android.hardware.graphics.composer@2.2-service
     override
     class hal animation
+    interface android.hardware.graphics.composer@2.1::IComposer default
     interface android.hardware.graphics.composer@2.2::IComposer default
     user system
     group graphics drmrpc
