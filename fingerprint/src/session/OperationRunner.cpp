@@ -465,14 +465,17 @@ bool OperationRunner::isFingerOnSensor(ListenState* listen, const CancellationTo
     return st != AlgoFrameStatus::NoFinger && st != AlgoFrameStatus::Error;
 }
 
-void OperationRunner::waitForLift(ListenState* listen, const CancellationToken& token) {
+void OperationRunner::waitForLift(ListenState* listen, const CancellationToken& token,
+                                  bool untilGone) {
     uint32_t pollMs = SileadSensor::kFingerUpPollMs;
-    // The INT line can stay high without a finger, so ask the plate before waiting on.
-    while (mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag(), pollMs) ==
-                   IrqWaitResult::Timeout &&
-           isFingerOnSensor(listen, token)) {
+    for (;;) {
         if (LockoutTracker::bootTimeMs() - listen->contactSinceMs >= kRestAwakeMs) {
             listen->awake.release();
+        }
+        const IrqWaitResult up = mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag(), pollMs);
+        // The INT line can stay high without a finger, so ask the plate before waiting on.
+        if (up != IrqWaitResult::Timeout || !untilGone || !isFingerOnSensor(listen, token)) {
+            break;
         }
         pollMs = kRestPollMs;
     }
@@ -495,7 +498,7 @@ bool OperationRunner::skipScreenOffPress(ListenState* listen, const Cancellation
     }
 
     LOG(INFO) << "ignoring touch from screen-off power press (resting=" << resting << ")";
-    waitForLift(listen, token);
+    waitForLift(listen, token, /*untilGone=*/true);
     // Canceled before the lift: the next operation still meets the same press.
     mLockPressResting = token.isCanceled();
     return true;
@@ -601,7 +604,6 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
     }
 
     while (waitForTouch(&listen, token)) {
-        bool skipFingerUpWait = false;
         const int64_t t0 = LockoutTracker::bootTimeMs();
         const PressResult press = evaluateAuthPress(listen.frame.data(), token);
         LOG(INFO) << "press outcome=" << static_cast<int>(press.outcome)
@@ -636,7 +638,6 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
                                   /*waitFingerUp=*/true};
         }
 
-        skipFingerUpWait = press.fingerGone;
         if (press.outcome == PressOutcome::Mismatch) {
             mCb->onAcquired(AcquiredInfo::GOOD, 0);
             mCb->onAuthenticationFailed();
@@ -654,8 +655,9 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
             mCb->onAcquired(mapAlgoErrorToAcquired(press.lastQuality), 0);
         }
 
-        if (!skipFingerUpWait) {
-            mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
+        if (!press.fingerGone) {
+            // One touch is one attempt; a finger that never got a usable image may try again.
+            waitForLift(&listen, token, press.outcome == PressOutcome::Mismatch);
         }
     }
     return std::nullopt;

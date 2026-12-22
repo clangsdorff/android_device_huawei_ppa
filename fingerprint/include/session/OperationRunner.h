@@ -115,7 +115,8 @@ class OperationRunner {
     bool waitForTouch(ListenState* listen, CancellationToken& token);
     bool skipScreenOffPress(ListenState* listen, const CancellationToken& token);
     bool isFingerOnSensor(ListenState* listen, const CancellationToken& token);
-    void waitForLift(ListenState* listen, const CancellationToken& token);
+    // Gives up after one round unless untilGone is set.
+    void waitForLift(ListenState* listen, const CancellationToken& token, bool untilGone);
     bool reinitSilentSensor(int64_t silenceMs, CancellationToken& token);
     IrqWaitResult waitForEnrollTouch(ListenState* listen, CancellationToken& token);
     void backoffAfterPhantom(ListenState* listen, const CancellationToken& token,
