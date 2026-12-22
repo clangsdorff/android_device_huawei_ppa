@@ -8,7 +8,8 @@
 # vendor/langsdorff/patches are applied after these when the directory exists.
 #
 #   apply.sh          apply, skip patches whose subject is already in the project
-#   apply.sh --reset  detach the patched projects to the manifest revision first
+#   apply.sh --reset  detach the patched projects (features included) to the
+#                     manifest revision first, run features/apply.sh again after it
 #
 
 set -e
@@ -18,7 +19,7 @@ dir=$(cd "$(dirname "$0")" && pwd)
 extra="$top/vendor/langsdorff/patches"
 
 projects=()
-for p in "$dir"/*/ "$extra"/*/; do
+for p in "$dir"/*/ "$extra"/*/ "$dir"/../features/*/*/; do
     [ -d "$p" ] || continue
     proj=$(basename "$p" | tr _ /)
     [[ " ${projects[*]} " == *" $proj "* ]] || projects+=("$proj")

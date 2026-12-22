@@ -20,7 +20,7 @@ repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 ./device/huawei/ppa/patches/apply.sh
 ./device/huawei/ppa/features/apply.sh
 ```
-Use `apply.sh --reset` after a patch in `patches/` was changed or removed, it detaches the patched projects to the manifest revision before applying.
+Use `patches/apply.sh --reset` after a patch in `patches/` or `features/` was changed or removed, it detaches the patched projects to the manifest revision before applying. Run `features/apply.sh` again after it.
 
 4. Build:
 ```
