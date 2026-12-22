@@ -117,7 +117,7 @@ vendor/bin/hw/vendor.huawei.hardware.perfgenius@2.0-service
 vendor/lib64/hw/vendor.huawei.hardware.perfgenius@2.0-impl.so
 
 # RIL/Modem
-vendor/bin/hw/rild;MODULE_SUFFIX=_vendor
+vendor/bin/hw/rild
 vendor/bin/oeminfo_nvm_server
 vendor/lib64/libbalong-ril-1.so
 vendor/lib64/libbalong-ril-2.so
@@ -127,11 +127,11 @@ vendor/lib64/libcommril.so
 # TEE/KM/GK/DRM
 odm/lib64/liboemcrypto.so;MODULE_SUFFIX=_vendor
 vendor/apex/com.google.android.widevine.nonupdatable.apex
-vendor/bin/hw/android.hardware.gatekeeper@1.0-service;MODULE_SUFFIX=_vendor
-vendor/bin/hw/android.hardware.keymaster@3.0-service;MODULE_SUFFIX=_vendor
+vendor/bin/hw/android.hardware.gatekeeper@1.0-service
+vendor/bin/hw/android.hardware.keymaster@3.0-service
 vendor/bin/teecd
-vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so;MODULE_SUFFIX=_vendor
-vendor/lib64/hw/android.hardware.keymaster@3.0-impl.so;MODULE_SUFFIX=_vendor
+vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so
+vendor/lib64/hw/android.hardware.keymaster@3.0-impl.so
 vendor/lib64/hw/gatekeeper.kirin710.so
 vendor/lib64/hw/keystore.kirin710.so
 
@@ -267,8 +267,8 @@ vendor/lib64/libperfhub.so
 vendor/lib64/libperfhub_service.so
 vendor/lib64/libpf_customize_hisi.so
 vendor/lib64/libpf_oneimage_hisi.so
-vendor/lib64/libril.so;MODULE_SUFFIX=_vendor
-vendor/lib64/librilutils.so;MODULE_SUFFIX=_vendor
+vendor/lib64/libril.so
+vendor/lib64/librilutils.so
 vendor/lib64/libsmartpakit.so
 vendor/lib64/libstdc++.so;MODULE_SUFFIX=_vendor
 vendor/lib64/libstp.so
