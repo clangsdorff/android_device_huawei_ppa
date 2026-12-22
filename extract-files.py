@@ -362,7 +362,8 @@ blob_fixups: blob_fixups_user_type = {
         .replace_needed('libui.so', 'libui-v29.so')
         .call(omx_vdec_buffer_usage),
     'vendor/lib64/libbinder-v29.so': blob_fixup()
-        .fix_soname(),
+        .fix_soname()
+        .add_needed('libcutils_v29_shim.so'),
     'vendor/lib64/libcrypto-v29.so': blob_fixup()
         .fix_soname(),
     'vendor/lib64/libprotobuf-cpp-lite-v29.so': blob_fixup()
@@ -429,6 +430,10 @@ blob_fixups: blob_fixups_user_type = {
         .fix_soname(),
     'vendor/lib64/libdcamera_effect.so': blob_fixup()
         .add_needed('liblog.so'),
+    'vendor/lib64/libxcollie.so': blob_fixup()
+        .replace_needed('libbase.so', 'libbase-v29.so'),
+    'vendor/etc/init/vendor.huawei.hardware.graphics.mediacomm@2.0-service.rc': blob_fixup()
+        .regex_replace(r'2\.0-service vendor/bin', '2.0-service /vendor/bin'),
 }  # fmt: skip
 
 

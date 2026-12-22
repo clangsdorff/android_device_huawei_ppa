@@ -345,6 +345,7 @@ system/lib64/vndk-29/libui.so:vendor/lib64/libui-v29.so;FIX_SONAME
 system/lib64/vndk-29/libbinder.so:vendor/lib64/libbinder-v29.so;FIX_SONAME
 system/lib64/vndk-29/libtinyxml2.so:vendor/lib64/libtinyxml2-v29.so;FIX_SONAME
 system/lib64/libyuv.so:vendor/lib64/libyuv-v29.so;FIX_SONAME
+system/lib64/vndk-sp-29/libbase.so:vendor/lib64/libbase-v29.so;FIX_SONAME
 system/lib64/vndk-sp-29/libbinderthreadstate.so:vendor/lib64/libbinderthreadstate.so;MODULE_SUFFIX=_v29
 
 # Firmware, Configs, and HAL Init Scripts
@@ -1578,6 +1579,7 @@ odm/hw_odm/PPAH-L02/ncfg/TMO_USA.bin:odm/hw_odm/PPAH-L22/ncfg/TMO_USA.bin
 odm/hw_odm/PPAH-L02/ncfg/hw/gcf/COMMON.bin:odm/hw_odm/PPAH-L22/ncfg/hw/gcf/COMMON.bin
 odm/hw_odm/PPAH-L02/ncfg/version.txt:odm/hw_odm/PPAH-L22/ncfg/version.txt
 odm/phone.prop
+vendor/etc/DroidSansFallbackTui.ttf
 vendor/etc/camera/bshutter/default/algo.xml
 vendor/etc/camera/bshutter/default/info.xml
 vendor/etc/camera/calibrate/CameraCali.xml
@@ -1756,6 +1758,7 @@ vendor/etc/modemConfig/modemtool_ca.crt
 vendor/etc/modemConfig/modemtool_client.pem
 vendor/etc/modemConfig/observe_config_encryt.xml
 vendor/etc/modemConfig/ssi_sample.cfg
+vendor/etc/native_packages.xml
 vendor/etc/perfgenius_config.xml
 vendor/etc/perfgenius_event_policy.xml
 vendor/etc/perfgenius_scenario_policy.xml
