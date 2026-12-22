@@ -101,10 +101,11 @@ struct HisiPlaneInfo64 {
 };
 
 struct HisiMediaImage64 {
-    uint64_t mType;
+    uint32_t mType;
+    uint64_t mNumPlanes;
     uint64_t mWidth;
     uint64_t mHeight;
-    uint64_t mNumPlanes;
+    uint64_t mBitDepth;
     HisiPlaneInfo64 mPlane[3];
 };
 
@@ -116,14 +117,12 @@ struct HisiDescribeColorFormatParams64 {
     OMX_U32 nFrameHeight;
     OMX_U32 nStride;
     OMX_U32 nSliceHeight;
-    OMX_U32 nReserved;
     OMX_BOOL bUsingNativeBuffers;
-    OMX_U32 nPad;
     HisiMediaImage64 sMediaImage;
 };
 
-static_assert(offsetof(HisiDescribeColorFormatParams64, bUsingNativeBuffers) == 32);
-static_assert(offsetof(HisiDescribeColorFormatParams64, sMediaImage) == 40);
+static_assert(offsetof(HisiDescribeColorFormatParams64, bUsingNativeBuffers) == 28);
+static_assert(offsetof(HisiDescribeColorFormatParams64, sMediaImage) == 32);
 static_assert(sizeof(HisiDescribeColorFormatParams64) == kHisiDescribeColorSize);
 
 void portDefAospToHisi(const AospPortDef32* src, HisiPortDef64* dst) {
@@ -277,7 +276,7 @@ void describeColorHisiToAosp(const HisiDescribeColorFormatParams64* src,
     dst->sMediaImage.mWidth = static_cast<uint32_t>(src->sMediaImage.mWidth);
     dst->sMediaImage.mHeight = static_cast<uint32_t>(src->sMediaImage.mHeight);
     dst->sMediaImage.mNumPlanes = static_cast<uint32_t>(src->sMediaImage.mNumPlanes);
-    dst->sMediaImage.mBitDepth = 8;
+    dst->sMediaImage.mBitDepth = static_cast<uint32_t>(src->sMediaImage.mBitDepth);
     for (size_t i = 0; i < 3; ++i) {
         dst->sMediaImage.mPlane[i].mOffset = static_cast<uint32_t>(src->sMediaImage.mPlane[i].mOffset);
         dst->sMediaImage.mPlane[i].mColInc = static_cast<int32_t>(src->sMediaImage.mPlane[i].mColInc);
