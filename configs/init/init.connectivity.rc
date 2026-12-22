@@ -7,8 +7,8 @@ on post-fs-data
     mkdir /data/vendor/wifi/wpa 0770 wifi wifi
     mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
     chown wifi wifi /data/vendor/wifi
-    chown wifi wifi /data/vendor/wpa/wifi/p2p_supplicant.conf
-    chmod 0660 /data/vendor/wpa/wifi/p2p_supplicant.conf
+    chown wifi wifi /data/vendor/wifi/wpa/p2p_supplicant.conf
+    chmod 0660 /data/vendor/wifi/wpa/p2p_supplicant.conf
     restorecon_recursive /data/vendor/wifi
 
 service macaddr /vendor/bin/mac_addr_normalization
