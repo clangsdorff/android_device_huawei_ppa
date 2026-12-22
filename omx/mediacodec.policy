@@ -22,6 +22,7 @@ read: 1
 close: 1
 writev: 1
 dup: 1
+fcntl: 1
 ppoll: 1
 mmap: 1
 getrandom: 1
