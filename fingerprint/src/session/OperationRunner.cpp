@@ -288,8 +288,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
             if (!noFinger) {
                 LOG(WARNING) << "enroll capture failed: status=" << static_cast<int>(cap.status);
             }
-            if (noFinger &&
-                mSensor->initializedWithin(kPostReinitPhantomWindowMs)) {
+            if (noFinger && mSensor->initializedWithin(kPostReinitPhantomWindowMs)) {
                 backoffAfterPhantom(&listen, token);
                 continue;
             }
@@ -530,11 +529,7 @@ void OperationRunner::backoffAfterPhantom(ListenState* listen, const Cancellatio
     if (LockoutTracker::bootTimeMs() - listen->lastPhantomMs > kPhantomBurstGapMs) {
         listen->phantoms = 0;
     }
-    if (++listen->phantoms % kPhantomReinitCount == 0) {
-        LOG(WARNING) << listen->phantoms << " phantom irqs in a row, re-initializing sensor";
-        mSensor->markNeedsInit();
-    }
-    if (listen->phantoms >= 2) {
+    if (++listen->phantoms >= 2) {
         const int32_t steps = std::min(listen->phantoms, kPhantomBackoffSteps);
         if (steps == kPhantomBackoffSteps) {
             // A line that never settles must not keep the AP out of suspend.
@@ -544,6 +539,11 @@ void OperationRunner::backoffAfterPhantom(ListenState* listen, const Cancellatio
         listen->awake.hold();
     }
     listen->lastPhantomMs = LockoutTracker::bootTimeMs();
+    if (listen->phantoms % kPhantomReinitCount == 0) {
+        LOG(WARNING) << listen->phantoms << " phantom irqs in a row, re-initializing sensor";
+        mSensor->markNeedsInit();
+        listen->lastReinitMs = listen->lastPhantomMs;
+    }
 }
 
 bool OperationRunner::prepareListening(ListenState* listen) {

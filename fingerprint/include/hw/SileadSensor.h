@@ -76,7 +76,7 @@ class SileadSensor {
     // True when neither an init nor a down IRQ happened within silenceMs.
     bool isSilentFor(int64_t silenceMs) const;
     bool initializedWithin(int64_t windowMs) const;
-    // The next waitForFingerDown() re-initializes the sensor before arming.
+    // The next wait or capture re-initializes the sensor first.
     void markNeedsInit() { mNeedsInit.store(true, std::memory_order_release); }
 
     // With timeoutMs == 0 and idleSilenceMs > 0 the wait returns Timeout once the sensor has
