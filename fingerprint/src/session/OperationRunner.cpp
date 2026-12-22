@@ -127,6 +127,7 @@ void OperationRunner::reloadTemplates(bool reinitAlgo) {
 
 void OperationRunner::loadDatabase() {
     reloadTemplates(/*reinitAlgo=*/false);
+    mStore.purgeRemovedUsers();
 
     UserMeta meta;
     const bool loaded = mStore.loadMeta(&meta);

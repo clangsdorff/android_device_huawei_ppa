@@ -29,9 +29,14 @@ class UserStore {
     static constexpr const char* kBaseDir = "/data/vendor/silead";
     static constexpr const char* kFpDir = "/data/vendor/silead/fp";
 
-    explicit UserStore(int32_t userId, std::string fpRootDir = kFpDir);
+    // vold creates and deletes this directory together with the user.
+    static constexpr const char* kUserDataDir = "/data/vendor_de";
+
+    explicit UserStore(int32_t userId, std::string fpRootDir = kFpDir,
+                       std::string userDataDir = kUserDataDir);
 
     bool ensureDirs() const;
+    void purgeRemovedUsers() const;
 
     std::vector<StoredTemplate> loadAllTemplates() const;
     bool saveTemplate(int32_t fid, const std::vector<uint8_t>& data) const;
@@ -53,6 +58,7 @@ class UserStore {
 
     int32_t mUserId;
     std::string mFpRootDir;
+    std::string mUserDataDir;
 };
 
 }  // namespace aidl::android::hardware::biometrics::fingerprint::ppa

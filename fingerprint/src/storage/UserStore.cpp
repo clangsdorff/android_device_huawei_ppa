@@ -74,8 +74,8 @@ bool mkdirIfMissing(const std::string& path, mode_t mode) {
     return false;
 }
 
-bool parseTemplateFilename(const char* name, int32_t* outFid) {
-    if (!name || name[0] != 'f' || !std::isdigit(static_cast<unsigned char>(name[1]))) {
+bool parseNumberedName(const char* name, char prefix, const char* suffix, int32_t* outNumber) {
+    if (name[0] != prefix || !std::isdigit(static_cast<unsigned char>(name[1]))) {
         return false;
     }
     int64_t val = 0;
@@ -87,17 +87,17 @@ bool parseTemplateFilename(const char* name, int32_t* outFid) {
         }
         ++p;
     }
-    if (val <= 0 || std::strcmp(p, ".dat") != 0) {
+    if (val <= 0 || std::strcmp(p, suffix) != 0) {
         return false;
     }
-    *outFid = static_cast<int32_t>(val);
+    *outNumber = static_cast<int32_t>(val);
     return true;
 }
 
 }  // namespace
 
-UserStore::UserStore(int32_t userId, std::string fpRootDir)
-    : mUserId(userId), mFpRootDir(std::move(fpRootDir)) {}
+UserStore::UserStore(int32_t userId, std::string fpRootDir, std::string userDataDir)
+    : mUserId(userId), mFpRootDir(std::move(fpRootDir)), mUserDataDir(std::move(userDataDir)) {}
 
 std::string UserStore::userDir() const {
     return mFpRootDir + "/u" + std::to_string(mUserId);
@@ -218,7 +218,7 @@ std::vector<StoredTemplate> UserStore::loadAllTemplates() const {
             continue;
         }
         int32_t fid = 0;
-        if (!parseTemplateFilename(ent->d_name, &fid)) {
+        if (!parseNumberedName(ent->d_name, 'f', ".dat", &fid)) {
             continue;
         }
         std::vector<uint8_t> bytes;
@@ -231,6 +231,35 @@ std::vector<StoredTemplate> UserStore::loadAllTemplates() const {
     std::sort(result.begin(), result.end(),
               [](const StoredTemplate& a, const StoredTemplate& b) { return a.fid < b.fid; });
     return result;
+}
+
+void UserStore::purgeRemovedUsers() const {
+    const auto isRemoved = [this](int32_t userId) {
+        const std::string path = mUserDataDir + "/" + std::to_string(userId);
+        return access(path.c_str(), F_OK) < 0 && errno == ENOENT;
+    };
+    DIR* root = isRemoved(mUserId) ? nullptr : opendir(mFpRootDir.c_str());
+    if (!root) {
+        return;
+    }
+    while (struct dirent* ent = readdir(root)) {
+        int32_t userId = 0;
+        if (!parseNumberedName(ent->d_name, 'u', "", &userId) || !isRemoved(userId)) {
+            continue;
+        }
+        const std::string path = mFpRootDir + "/" + ent->d_name;
+        if (DIR* dir = opendir(path.c_str())) {
+            while (struct dirent* file = readdir(dir)) {
+                unlinkat(dirfd(dir), file->d_name, 0);
+            }
+            closedir(dir);
+        }
+        LOG(INFO) << "Removing templates of deleted user " << userId;
+        if (rmdir(path.c_str()) < 0) {
+            LOG(ERROR) << "rmdir(" << path << ") failed: " << strerror(errno);
+        }
+    }
+    closedir(root);
 }
 
 bool UserStore::saveTemplate(int32_t fid, const std::vector<uint8_t>& data) const {
