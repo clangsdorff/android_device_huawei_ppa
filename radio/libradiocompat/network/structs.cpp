@@ -349,7 +349,8 @@ static aidl::CellInfoGsm toAidl(const V1_5::CellInfoGsm& info) {
 static aidl::WcdmaSignalStrength toAidl(const V1_2::WcdmaSignalStrength& sig) {
     int32_t rssi = normalizeRssiAsu(sig.base.signalStrength);
     int32_t rscp = normalizeWcdmaRscpAsu(static_cast<int32_t>(sig.rscp));
-    if (rssi == INT32_MAX && rscp != INT32_MAX) {
+    // 255 is the HIDL "unknown" rscp, it must not turn into a full-scale rssi
+    if (rssi == INT32_MAX && rscp >= 0 && rscp <= 96) {
         rssi = std::clamp((rscp - 7) / 2, 0, 31);
     }
     return {
