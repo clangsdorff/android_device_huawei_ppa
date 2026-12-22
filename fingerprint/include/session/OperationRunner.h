@@ -98,7 +98,9 @@ class OperationRunner {
 
         SileadDevice::ScopedWakelock awake;
         AlgoImageBuffer frame;
+        // The finger was already down when the sensor got armed.
         bool presentAtArm = false;
+        int64_t contactSinceMs = 0;
         int32_t phantoms = 0;
         int64_t lastPhantomMs = 0;
         int64_t idleSilenceMs = kIdleSilenceReinitMs;
@@ -111,7 +113,9 @@ class OperationRunner {
     bool prepareListening(ListenState* listen);
     // Returns false after it reported why listening ended.
     bool waitForTouch(ListenState* listen, CancellationToken& token);
-    bool skipScreenOffPress(bool presentAtArm, CancellationToken& token);
+    bool skipScreenOffPress(ListenState* listen, const CancellationToken& token);
+    bool isFingerOnSensor(ListenState* listen, const CancellationToken& token);
+    void waitForLift(ListenState* listen, const CancellationToken& token);
     bool reinitSilentSensor(int64_t silenceMs, CancellationToken& token);
     IrqWaitResult waitForEnrollTouch(ListenState* listen, CancellationToken& token);
     void backoffAfterPhantom(ListenState* listen, const CancellationToken& token,
@@ -128,6 +132,7 @@ class OperationRunner {
     const PowerKeyMonitor* mPowerKeys;
     UserStore mStore;
     LockoutTracker mLockout;
+    bool mLockPressResting = false;
 
     std::unordered_set<int64_t> mActiveChallenges;
     uint64_t mAuthenticatorId = 0;

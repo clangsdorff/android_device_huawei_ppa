@@ -51,11 +51,11 @@ constexpr sil_reg_pair kRegExitInt[] = {
 constexpr uint32_t kMaxPartialAgcSteps = 5;
 constexpr uint32_t kMaxFullAgcSteps = 3;
 constexpr uint32_t kMaxPartialNoFingerSteps = 3;
-// At 25 ms a finger still resting on the plate was reported as lifted.
-constexpr uint32_t kFingerUpPollMs = 50;
 // Slice length for idle down-int waits; the arm stays in place between slices.
 constexpr uint32_t kIdleWaitSliceMs = 5000;
 constexpr uint32_t kFingerUpLowSamples = 2;
+// A resting finger raises the down IRQ within this time after arming, not at the arm itself.
+constexpr int64_t kPresentAtArmMs = 100;
 
 constexpr int32_t kDirectMinMean = 72;
 constexpr int32_t kDirectMaxMean = 184;
@@ -273,6 +273,7 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
         return IrqWaitResult::Error;
     }
     ScopedDisarm disarm(mDevice, awake);
+    const int64_t armedMs = bootNowMs();
 
     // Re-check cancelFlag because SIFP_IOC_ENABLE_IRQ clears kernel sil_wait_cancel.
     if (cancelFlag.load(std::memory_order_acquire)) {
@@ -334,7 +335,11 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
 
         // enable_irq can replay a stale edge latched while disabled; verify line is high.
         if (!mDevice->getIrqStatus(&high) || high) {
-            mLastDownIrqMs.store(bootNowMs(), std::memory_order_release);
+            const int64_t nowMs = bootNowMs();
+            mLastDownIrqMs.store(nowMs, std::memory_order_release);
+            if (presentAtArm) {
+                *presentAtArm = nowMs - armedMs < kPresentAtArmMs;
+            }
             return IrqWaitResult::Irq;
         }
     }
@@ -350,7 +355,8 @@ IrqWaitResult SileadSensor::waitForFingerDown(uint32_t timeoutMs,
 }
 
 IrqWaitResult SileadSensor::waitForFingerUp(uint32_t timeoutMs,
-                                            const std::atomic<bool>& cancelFlag) {
+                                            const std::atomic<bool>& cancelFlag,
+                                            uint32_t pollMs) {
     if (!mDevice || !mDevice->isOpen()) {
         return IrqWaitResult::Error;
     }
@@ -370,12 +376,13 @@ IrqWaitResult SileadSensor::waitForFingerUp(uint32_t timeoutMs,
             return IrqWaitResult::Error;
         }
         // IRQ is disabled here, so this only sleeps unless the wait gets canceled.
-        const IrqWaitResult r = mDevice->waitIrq(kFingerUpPollMs, SIL_WAIT_F_CLEAR_IRQ);
+        const uint32_t waitMs = arm ? pollMs : kFingerUpPollMs;
+        const IrqWaitResult r = mDevice->waitIrq(waitMs, SIL_WAIT_F_CLEAR_IRQ);
         if (r == IrqWaitResult::Error) {
             return r;
         }
         if (r != IrqWaitResult::Timeout && !cancelFlag.load(std::memory_order_acquire)) {
-            usleep(kFingerUpPollMs * 1000);
+            usleep(waitMs * 1000);
         }
         if (cancelFlag.load(std::memory_order_acquire)) {
             return IrqWaitResult::Canceled;

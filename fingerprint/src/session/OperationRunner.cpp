@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <chrono>
 #include <ios>
+#include <limits>
 #include <random>
 
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
@@ -33,7 +34,9 @@ constexpr int32_t kPhantomReinitCount = 10;
 constexpr std::chrono::milliseconds kReinitRetryDelay{100};
 // A finger still resting on the key after a screen-off press is the same press.
 constexpr int64_t kScreenOffPressRestWindowMs = 3000;
-constexpr uint32_t kScreenOffPressUpWaitMs = 5000;
+// Past this a resting finger only gets polled while something else keeps the AP awake.
+constexpr int64_t kRestAwakeMs = 10000;
+constexpr uint32_t kRestPollMs = 250;
 // Thread waits do not advance in suspend, so recheck a timed lockout soon after resume.
 constexpr std::chrono::milliseconds kLockoutPollInterval{1000};
 constexpr int32_t kQualityTh = 20;
@@ -450,20 +453,51 @@ bool OperationRunner::reinitSilentSensor(int64_t silenceMs, CancellationToken& t
     return false;
 }
 
-bool OperationRunner::skipScreenOffPress(bool presentAtArm, CancellationToken& token) {
+bool OperationRunner::isFingerOnSensor(ListenState* listen, const CancellationToken& token) {
+    mAlgo->resetAgcState();
+    const CaptureStatus cap = mSensor->captureWithFastAgc(
+            listen->frame.data(), nullptr, token.flag(), makeAgcEvaluator(), true);
+    mAlgo->resetAgcState();
+    if (cap != CaptureStatus::Ok) {
+        return false;
+    }
+    const AlgoFrameStatus st = mAlgo->probeFingerCoverage(listen->frame.data(), nullptr, nullptr);
+    return st != AlgoFrameStatus::NoFinger && st != AlgoFrameStatus::Error;
+}
+
+void OperationRunner::waitForLift(ListenState* listen, const CancellationToken& token) {
+    uint32_t pollMs = SileadSensor::kFingerUpPollMs;
+    // The INT line can stay high without a finger, so ask the plate before waiting on.
+    while (mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag(), pollMs) ==
+                   IrqWaitResult::Timeout &&
+           isFingerOnSensor(listen, token)) {
+        if (LockoutTracker::bootTimeMs() - listen->contactSinceMs >= kRestAwakeMs) {
+            listen->awake.release();
+        }
+        pollMs = kRestPollMs;
+    }
+    listen->awake.hold();
+}
+
+bool OperationRunner::skipScreenOffPress(ListenState* listen, const CancellationToken& token) {
     if (!mPowerKeys) {
         return false;
     }
     const int64_t now = LockoutTracker::bootTimeMs();
+    const int64_t restWindowMs = mLockPressResting ? std::numeric_limits<int64_t>::max()
+                                                   : kScreenOffPressRestWindowMs;
     const bool pressing = mPowerKeys->isScreenOffPressActive(now);
     const bool resting =
-            presentAtArm && mPowerKeys->hadScreenOffPressWithin(now, kScreenOffPressRestWindowMs);
+            listen->presentAtArm && mPowerKeys->hadScreenOffPressWithin(now, restWindowMs);
     if (!pressing && !resting) {
+        mLockPressResting = false;
         return false;
     }
 
     LOG(INFO) << "ignoring touch from screen-off power press (resting=" << resting << ")";
-    mSensor->waitForFingerUp(kScreenOffPressUpWaitMs, token.flag());
+    waitForLift(listen, token);
+    // Canceled before the lift: the next operation still meets the same press.
+    mLockPressResting = token.isCanceled();
     return true;
 }
 
@@ -530,7 +564,10 @@ bool OperationRunner::waitForTouch(ListenState* listen, CancellationToken& token
             mCb->onError(Error::HW_UNAVAILABLE, 0);
             return false;
         }
-        if (!skipScreenOffPress(listen->presentAtArm, token)) {
+        if (!listen->presentAtArm || listen->contactSinceMs == 0) {
+            listen->contactSinceMs = LockoutTracker::bootTimeMs();
+        }
+        if (!skipScreenOffPress(listen, token)) {
             return true;
         }
     }

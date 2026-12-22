@@ -58,6 +58,9 @@ class SileadSensor {
     static constexpr uint32_t kFullHeight = 160;
     static constexpr uint32_t kFullLen = kFullWidth * kFullHeight;
 
+    // At 25 ms a finger still resting on the plate was reported as lifted.
+    static constexpr uint32_t kFingerUpPollMs = 50;
+
     explicit SileadSensor(SileadDevice* device);
 
     bool initSensor();
@@ -77,7 +80,8 @@ class SileadSensor {
                                     SileadDevice::ScopedWakelock* awake,
                                     bool* presentAtArm = nullptr, int64_t idleSilenceMs = 0,
                                     const IdleHook& onIdle = {});
-    IrqWaitResult waitForFingerUp(uint32_t timeoutMs, const std::atomic<bool>& cancelFlag);
+    IrqWaitResult waitForFingerUp(uint32_t timeoutMs, const std::atomic<bool>& cancelFlag,
+                                  uint32_t pollMs = kFingerUpPollMs);
     void cancelPendingWait();
     bool isFingerPresent();
 
