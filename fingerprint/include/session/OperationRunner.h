@@ -40,7 +40,7 @@ class OperationRunner {
     OperationRunner(int32_t userId, std::shared_ptr<ISessionCallback> cb, SileadSensor* sensor,
                     SileadAlgo* algo, const PowerKeyMonitor* powerKeys);
 
-    void reloadDatabase(bool reinitAlgo = false);
+    void loadDatabase();
 
     void generateChallenge();
     void revokeChallenge(int64_t challenge);
@@ -90,6 +90,7 @@ class OperationRunner {
     bool reinitSilentSensor(int64_t silenceMs, CancellationToken& token);
     IrqWaitResult waitForEnrollTouch(CancellationToken& token);
     void backoffAfterPhantom(int32_t consecutive, CancellationToken& token);
+    void reloadTemplates(bool reinitAlgo);
     bool checkLockoutBeforeAuth();
     void persistMeta();
     keymaster::HardwareAuthToken buildAuthToken(int64_t operationId) const;

@@ -45,7 +45,7 @@ Session::Session(int32_t sensorId, int32_t userId, std::shared_ptr<ISessionCallb
           }
       }) {
     LOG(INFO) << "Session opened (sensorId=" << sensorId << ", userId=" << userId << ")";
-    mWorker.enqueue([this] { mRunner.reloadDatabase(); });
+    mWorker.enqueue([this] { mRunner.loadDatabase(); });
 }
 
 Session::~Session() {

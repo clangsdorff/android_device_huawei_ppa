@@ -88,25 +88,26 @@ void OperationRunner::persistMeta() {
     mStore.saveMeta(meta);
 }
 
-void OperationRunner::reloadDatabase(bool reinitAlgo) {
-    mStore.ensureDirs();
+void OperationRunner::reloadTemplates(bool reinitAlgo) {
     const auto templates = mStore.loadAllTemplates();
 
-    if (reinitAlgo) {
-        if (!mAlgo->reinit()) {
-            LOG(ERROR) << "Failed to reinitialize SileadAlgo after enrollment";
-            mAlgo->clearTemplates();
-        }
-    } else {
+    if (!reinitAlgo && mAlgo->isReady()) {
         mAlgo->clearTemplates();
+    } else if (!mAlgo->reinit()) {
+        LOG(ERROR) << "Failed to reinitialize SileadAlgo";
     }
 
     mEnrolledFids.clear();
     for (const auto& tpl : templates) {
-        if (mAlgo->loadTemplate(tpl.fid, tpl.data)) {
+        // Without the algo keep the stored fingers listed, the framework deletes missing ones.
+        if (!mAlgo->isReady() || mAlgo->loadTemplate(tpl.fid, tpl.data)) {
             mEnrolledFids.push_back(tpl.fid);
         }
     }
+}
+
+void OperationRunner::loadDatabase() {
+    reloadTemplates(/*reinitAlgo=*/false);
 
     UserMeta meta;
     const bool loaded = mStore.loadMeta(&meta);
@@ -305,7 +306,7 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
                     break;
                 }
                 if (!mStore.saveTemplate(newFid, tplBytes)) {
-                    reloadDatabase(/*reinitAlgo=*/true);
+                    reloadTemplates(/*reinitAlgo=*/true);
                     break;
                 }
 
@@ -315,7 +316,7 @@ void OperationRunner::enroll(const keymaster::HardwareAuthToken& hat, Cancellati
                 }
                 persistMeta();
                 // libsl_fp_nosec leaves residual enroll state that breaks subsequent auth without reinit.
-                reloadDatabase(/*reinitAlgo=*/true);
+                reloadTemplates(/*reinitAlgo=*/true);
                 completed = true;
                 mCb->onEnrollmentProgress(newFid, 0);
                 wakelock.release();
@@ -476,6 +477,11 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
         return std::nullopt;
     }
     if (checkLockoutBeforeAuth()) {
+        return std::nullopt;
+    }
+    if (!mAlgo->isReady()) {
+        // The framework opens a new session on this error, which initializes the algo again.
+        mCb->onError(Error::HW_UNAVAILABLE, 0);
         return std::nullopt;
     }
     if (mAlgo->templateCount() <= 0) {
