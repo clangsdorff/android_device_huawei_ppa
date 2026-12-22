@@ -1,7 +1,7 @@
 # PixelOS device tree for Huawei P Smart 2021 (PPA-LX2)
 
 **Status**
-- PixelOS 17 (Android 17) on the stock EMUI 10.1.1.176 vendor and the 4.14 kernel.
+- PixelOS 17 QPR2 (Android 17) on the stock EMUI 10.1.1.176 vendor and the 4.14 kernel.
 - Most HALs are the stock Kirin 710A blobs. Audio uses the wrapper and service in `audio/` over the stock primary HAL, gralloc mapper in `gralloc/`, fingerprint the Silead HAL in `fingerprint/`, bluetooth the HCI HAL in `bluetooth/`, and radio the AIDL compat service in `radio/`. Allocator and composer use the AOSP impls.
 - SELinux is enforcing.
 
@@ -9,7 +9,7 @@
 
 1. Sync PixelOS:
 ```
-repo init -u https://github.com/PixelOS-AOSP/android_manifest.git -b seventeen --git-lfs
+repo init -u https://github.com/PixelOS-AOSP/android_manifest.git -b seventeen-qpr2 --git-lfs
 ```
 2. Copy `local_manifests/ppa.xml` to `.repo/local_manifests/ppa.xml` and sync:
 ```
@@ -25,7 +25,7 @@ Use `apply.sh --reset` after a patch in `patches/` was changed or removed, it de
 4. Build:
 ```
 source build/envsetup.sh
-lunch custom_ppa-cp2a-userdebug
+lunch custom_ppa-cp4a-userdebug
 m bootimage superimage
 ```
 
