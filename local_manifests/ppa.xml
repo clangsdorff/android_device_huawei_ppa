@@ -7,6 +7,10 @@
   <remote  name="gitlab-tejas101k"
            fetch="https://gitlab.com/tejas101k" />
 
+  <remote  name="lineageos"
+           fetch="https://github.com/LineageOS"
+           revision="lineage-24.0" />
+
   <!-- Device -->
   <project name="android_device_huawei_ppa" path="device/huawei/ppa" remote="langsdorff" revision="main" />
 
@@ -14,14 +18,14 @@
   <project name="proprietary_vendor_huawei_ppa" path="vendor/huawei/ppa" remote="langsdorff" revision="main" />
 
   <!-- IMS, not in the pixelos manifest -->
-  <project name="LineageOS/android_hardware_lineage_generic-ims" path="hardware/lineage/generic-ims" remote="lineageos" revision="lineage-24.0" />
+  <project name="android_hardware_lineage_generic-ims" path="hardware/lineage/generic-ims" remote="lineageos" />
 
   <!-- ImsMedia, aosp lacks the setTestMode native that libimsmedia registers -->
   <remove-project name="platform/packages/modules/ImsMedia" />
-  <project name="LineageOS/android_packages_modules_ImsMedia" path="packages/modules/ImsMedia" remote="lineageos" revision="lineage-24.0" />
+  <project name="android_packages_modules_ImsMedia" path="packages/modules/ImsMedia" remote="lineageos" />
 
   <!-- Camera, aperture with the huawei modes -->
-  <remove-project name="LineageOS/android_packages_apps_Aperture" />
+  <remove-project name="PixelOS-External/android_packages_apps_Aperture" />
   <project name="android_packages_apps_Aperture" path="packages/apps/Aperture" remote="langsdorff" revision="lineage-24.0-huawei" />
 
   <!-- Kernel -->
