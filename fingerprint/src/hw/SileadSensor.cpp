@@ -57,6 +57,7 @@ constexpr uint32_t kFingerUpLowSamples = 2;
 // A resting finger raises the down IRQ within this time after arming, not at the arm itself.
 constexpr int64_t kPresentAtArmMs = 100;
 
+constexpr int32_t kMaxV0cCorrection = 6;
 constexpr int32_t kDirectMinMean = 72;
 constexpr int32_t kDirectMaxMean = 184;
 constexpr int32_t kGoodMinMean = 92;
@@ -139,6 +140,10 @@ FrameStats computeFrameStats(const uint8_t* buf, uint32_t len) {
                       static_cast<int32_t>((brightCount * 100u) / len)};
 }
 
+int32_t v0cDistance(const SileadGain& a, const SileadGain& b) {
+    return static_cast<int32_t>(a.v0c) - static_cast<int32_t>(b.v0c);
+}
+
 uint32_t adjustV0cProportional(uint32_t v0c, int32_t mean) {
     // Reg 0xff08000c packs hi=0x66 and lo=DC offset (~14.6 gray levels per step at gain 0x44).
     constexpr int32_t kTargetMean = 128;
@@ -147,7 +152,7 @@ uint32_t adjustV0cProportional(uint32_t v0c, int32_t mean) {
     if (delta == 0 && std::abs(err) > 16) {
         delta = (err > 0) ? 1 : -1;
     }
-    delta = std::clamp(delta, -6, 6);
+    delta = std::clamp(delta, -kMaxV0cCorrection, kMaxV0cCorrection);
 
     const int32_t hi = static_cast<int32_t>((v0c >> 8) & 0xffu);
     const int32_t lo = std::clamp(static_cast<int32_t>(v0c & 0xffu) + delta, 0x10, 0xe8);
@@ -520,7 +525,7 @@ CaptureResult SileadSensor::captureWithFastAgc(uint8_t* fullOut5760,
         }
         if (stats.mean < kDirectMinMean ||
             (stats.mean > kDirectMaxMean && !isBlankAirFrame(stats))) {
-            res.gain.v0c = adjustV0cProportional(res.gain.v0c, stats.mean);
+            res.gain = correctStartGain(res.gain, stats.mean);
         }
     }
 
@@ -532,14 +537,31 @@ CaptureResult SileadSensor::captureWithFastAgc(uint8_t* fullOut5760,
     return res;
 }
 
+SileadGain SileadSensor::correctStartGain(const SileadGain& gain, int32_t mean) const {
+    SileadGain corrected = gain;
+    corrected.v0c = adjustV0cProportional(gain.v0c, mean);
+    std::lock_guard<std::mutex> lock(mGainMutex);
+    // Two enrolled fingers can sit 11 steps apart, more than one correction can bridge.
+    const int32_t step = v0cDistance(corrected, gain);
+    if (mOtherGoodGain && std::abs(step) == kMaxV0cCorrection &&
+        v0cDistance(*mOtherGoodGain, corrected) * step > 0) {
+        return *mOtherGoodGain;
+    }
+    return corrected;
+}
+
 void SileadSensor::setLastGoodGain(const SileadGain& gain) {
     std::lock_guard<std::mutex> lock(mGainMutex);
+    if (std::abs(v0cDistance(gain, mLastGoodGain)) > kMaxV0cCorrection) {
+        mOtherGoodGain = mLastGoodGain;
+    }
     mLastGoodGain = gain;
 }
 
 void SileadSensor::resetLastGoodGain() {
     std::lock_guard<std::mutex> lock(mGainMutex);
     mLastGoodGain = SileadGain{};
+    mOtherGoodGain.reset();
 }
 
 SileadGain SileadSensor::lastGoodGain() const {

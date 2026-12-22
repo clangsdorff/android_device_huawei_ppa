@@ -107,6 +107,7 @@ class SileadSensor {
     bool ensureReady();
     bool armDownDetect();
     bool exitIntModeIfNeeded();
+    SileadGain correctStartGain(const SileadGain& gain, int32_t mean) const;
     FrameIoStatus captureSensorFrame(uint32_t mode, const SileadGain& gain, uint8_t* buf,
                                      uint32_t len);
     CaptureStatus runPartialAgcPhase(SileadGain* gain, const std::atomic<bool>& cancelFlag,
@@ -122,6 +123,7 @@ class SileadSensor {
     std::atomic<int64_t> mLastDownIrqMs{0};
     mutable std::mutex mGainMutex;
     SileadGain mLastGoodGain;
+    std::optional<SileadGain> mOtherGoodGain;
 };
 
 }  // namespace aidl::android::hardware::biometrics::fingerprint::ppa
