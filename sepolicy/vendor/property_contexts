@@ -8,7 +8,6 @@ vendor.huawei.                                                      u:object_r:v
 odm.thp.                                                            u:object_r:vendor_huawei_prop:s0
 ro.vendor.user_hota_update                                          u:object_r:vendor_huawei_prop:s0
 ro.vendor.config.                                                   u:object_r:vendor_huawei_prop:s0
-persist.vendor.irqbalance.                                          u:object_r:vendor_huawei_prop:s0
 hwlog.                                                              u:object_r:vendor_huawei_prop:s0
 ro.userlock                                                         u:object_r:vendor_huawei_prop:s0
 persist.sys.huawei.debug.on                                         u:object_r:vendor_huawei_prop:s0

@@ -24,11 +24,3 @@ get_prop(tee, hwservicemanager_prop)
 dontaudit tee default_prop:file r_file_perms;
 dontaudit tee kmsg_device:chr_file { getattr write };
 dontaudit tee self:capability { dac_read_search sys_ptrace };
-
-type tlogcat, domain;
-type tlogcat_exec, exec_type, vendor_file_type, file_type;
-init_daemon_domain(tlogcat)
-allow tlogcat teelog_device:chr_file r_file_perms;
-allow tlogcat teecd_data_file:dir create_dir_perms;
-allow tlogcat teecd_data_file:file create_file_perms;
-allow tlogcat hisi_log_device:chr_file rw_file_perms;

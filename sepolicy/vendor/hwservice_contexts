@@ -13,5 +13,4 @@ vendor.huawei.hardware.radio.chr::IRadioChr                            u:object_
 vendor.huawei.hardware.radio.deprecated::IOemHook                      u:object_r:hal_telephony_hwservice:s0
 vendor.huawei.hardware.radio.ims::IRadioIms                            u:object_r:hal_telephony_hwservice:s0
 vendor.huawei.hardware.sensors::ISensors                               u:object_r:hal_sensors_hwservice:s0
-vendor.huawei.hardware.wifi::IHwWifiExt                                u:object_r:hal_wifi_hwservice:s0
 vendor.huawei.hardware.wifi.supplicant::ISupplicant                     u:object_r:hal_wifi_supplicant_hwservice:s0

@@ -29,13 +29,4 @@ allow rild sysfs_vendor_display:dir search;
 allow rild sysfs_vendor_display:file w_file_perms;
 dontaudit rild { config_prop default_prop system_prop }:file r_file_perms;
 dontaudit rild shell_data_file:dir search;
-
-type pmom_cat, domain;
-type pmom_cat_exec, exec_type, vendor_file_type, file_type;
-init_daemon_domain(pmom_cat)
-allow pmom_cat pmom_device:chr_file r_file_perms;
-allow pmom_cat modem_log_file:dir create_dir_perms;
-allow pmom_cat modem_log_file:file create_file_perms;
-allow pmom_cat vendor_data_file:dir create_dir_perms;
-allow pmom_cat vendor_data_file:file create_file_perms;
 set_prop(rild, rild_vendor_prop)

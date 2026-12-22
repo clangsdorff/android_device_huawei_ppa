@@ -22,10 +22,3 @@ get_prop(oeminfo_nvm, vendor_huawei_prop)
 
 dontaudit oeminfo_nvm self:capability dac_override;
 dontaudit oeminfo_nvm default_prop:file r_file_perms;
-
-type hwemerffu, domain;
-type hwemerffu_exec, exec_type, vendor_file_type, file_type;
-init_daemon_domain(hwemerffu)
-allow hwemerffu proc_bootdevice:dir r_dir_perms;
-allow hwemerffu proc_bootdevice:file r_file_perms;
-allow hwemerffu block_device:dir search;
