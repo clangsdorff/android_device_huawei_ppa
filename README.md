@@ -2,7 +2,7 @@
 
 **Status**
 - PixelOS 17 QPR2 (Android 17) on the stock EMUI 10.1.1.176 vendor and the 4.14 kernel.
-- Most HALs are the stock Kirin 710A blobs. Audio uses the wrapper and service in `audio/` over the stock primary HAL, gralloc mapper in `gralloc/`, fingerprint the Silead HAL in `fingerprint/`, bluetooth the HCI HAL in `bluetooth/`, and radio the AIDL compat service in `radio/`. Allocator and composer use the AOSP impls.
+- Most HALs are the stock Kirin 710A blobs. Audio uses the wrapper and service in `hardware/audio/` over the stock primary HAL, gralloc mapper in `hardware/gralloc/`, fingerprint the Silead HAL in `hardware/fingerprint/`, bluetooth the HCI HAL in `hardware/bluetooth/`, and radio the AIDL compat service in `hardware/radio/`. Allocator and composer use the AOSP impls.
 - SELinux is enforcing.
 
 # Building
