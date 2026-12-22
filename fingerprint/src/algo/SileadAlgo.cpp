@@ -344,22 +344,6 @@ int32_t SileadAlgo::templateCount() {
     return n > 0 ? n : 0;
 }
 
-std::vector<int32_t> SileadAlgo::enrolledFids() {
-    std::lock_guard<std::mutex> lock(mMutex);
-    std::vector<int32_t> out;
-    if (!mAlgoActive || !mSym) {
-        return out;
-    }
-    uint32_t fids[kMaxFids] = {};
-    const int32_t n = mSym->getTplFids(fids, kMaxFids);
-    for (int32_t i = 0; i < n && i < static_cast<int32_t>(kMaxFids); ++i) {
-        if (fids[i] != 0) {
-            out.push_back(static_cast<int32_t>(fids[i]));
-        }
-    }
-    return out;
-}
-
 AlgoFrameStatus SileadAlgo::probeFingerCoverage(const uint8_t* frame5760, int32_t* outCoverage,
                                                 int32_t* outQuality) {
     std::lock_guard<std::mutex> lock(mMutex);
@@ -415,17 +399,14 @@ AuthResult SileadAlgo::authenticateFrame(const uint8_t* frame5760) {
     res.quality = static_cast<int32_t>(iq);
 
     if (res.coverage < kNoFingerCoverage) {
-        res.rc = qr;
         res.status = AlgoFrameStatus::NoFinger;
         return res;
     }
     if (qr == kErrQualityCoverageFailed) {
-        res.rc = qr;
         res.status = AlgoFrameStatus::QualityCoverageFailed;
         return res;
     }
     if (qr < 0 && qr != kErrCoverageFailed && qr != kErrQualityFailed) {
-        res.rc = qr;
         res.status = AlgoFrameStatus::QualityFailed;
         return res;
     }
@@ -435,7 +416,6 @@ AuthResult SileadAlgo::authenticateFrame(const uint8_t* frame5760) {
     int32_t authQuality = res.quality;
     const int32_t r = mSym->auth(frame5760, &fid, &authCoverage, &authQuality);
 
-    res.rc = r;
     if (r >= 0 && fid != 0) {
         res.status = AlgoFrameStatus::Ok;
         res.matchedFid = static_cast<int32_t>(fid);

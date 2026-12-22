@@ -125,10 +125,6 @@ bool SileadDevice::disableIrq() {
     return ioctlNoArg(SIFP_IOC_DISABLE_IRQ, "SIFP_IOC_DISABLE_IRQ");
 }
 
-bool SileadDevice::clearIrq() {
-    return ioctlNoArg(SIFP_IOC_CLR_IRQ, "SIFP_IOC_CLR_IRQ");
-}
-
 bool SileadDevice::getIrqStatus(bool* high) {
     const int fd = mFd.load(std::memory_order_acquire);
     if (fd < 0 || !high) {

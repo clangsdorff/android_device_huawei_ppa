@@ -211,17 +211,6 @@ bool SileadSensor::initSensorIfStale(int64_t minIntervalMs) {
     return initSensor();
 }
 
-bool SileadSensor::enterNormalMode() {
-    if (!mDevice || !mDevice->isOpen()) {
-        return false;
-    }
-    if (!mDevice->execRegs(kRegNormal, static_cast<uint32_t>(std::size(kRegNormal)), 0)) {
-        return false;
-    }
-    mInIntMode.store(false, std::memory_order_release);
-    return true;
-}
-
 bool SileadSensor::exitIntModeIfNeeded() {
     if (!mInIntMode.load(std::memory_order_acquire)) {
         return true;
@@ -414,11 +403,6 @@ void SileadSensor::cancelPendingWait() {
     if (mDevice) {
         mDevice->cancelWait();
     }
-}
-
-bool SileadSensor::isFingerPresent() {
-    bool high = false;
-    return mDevice && mDevice->getIrqStatus(&high) && high;
 }
 
 SileadDevice::ScopedWakelock SileadSensor::acquireWakelock() {

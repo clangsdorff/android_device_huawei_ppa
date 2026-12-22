@@ -32,7 +32,6 @@ enum class AlgoFrameStatus {
 struct AuthResult {
     AlgoFrameStatus status = AlgoFrameStatus::Error;
     int32_t matchedFid = 0;
-    int32_t rc = 0;
     int32_t coverage = -1;
     int32_t quality = -1;
 };
@@ -107,7 +106,6 @@ class SileadAlgo {
     bool reinit();
 
     int32_t templateCount();
-    std::vector<int32_t> enrolledFids();
 
     AuthResult authenticateFrame(const uint8_t* frame5760);
     AlgoFrameStatus probeFingerCoverage(const uint8_t* frame5760, int32_t* outCoverage,

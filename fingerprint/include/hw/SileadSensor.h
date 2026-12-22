@@ -71,7 +71,6 @@ class SileadSensor {
     bool initializedWithin(int64_t windowMs) const;
     // The next waitForFingerDown() re-initializes the sensor before arming.
     void markNeedsInit() { mNeedsInit.store(true, std::memory_order_release); }
-    bool enterNormalMode();
 
     // With timeoutMs == 0 and idleSilenceMs > 0 the wait returns Timeout once the sensor has
     // been silent for idleSilenceMs, so the caller can re-initialize it. Releases awake only
@@ -83,7 +82,6 @@ class SileadSensor {
     IrqWaitResult waitForFingerUp(uint32_t timeoutMs, const std::atomic<bool>& cancelFlag,
                                   uint32_t pollMs = kFingerUpPollMs);
     void cancelPendingWait();
-    bool isFingerPresent();
 
     SileadDevice::ScopedWakelock acquireWakelock();
 

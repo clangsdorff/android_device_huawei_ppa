@@ -61,7 +61,6 @@ class SileadDevice {
     bool powerCycle();
     bool enableIrq();
     bool disableIrq();
-    bool clearIrq();
     bool getIrqStatus(bool* high);
     bool setWakelock(bool hold);
     ScopedWakelock acquireWakelock() { return ScopedWakelock(this); }
