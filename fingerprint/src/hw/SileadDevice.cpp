@@ -17,34 +17,21 @@
 namespace aidl::android::hardware::biometrics::fingerprint::ppa {
 
 SileadDevice::ScopedWakelock::ScopedWakelock(SileadDevice* device) : mDevice(device) {
-    if (mDevice && !mDevice->setWakelock(true)) {
-        mDevice = nullptr;
-    }
+    hold();
 }
 
 SileadDevice::ScopedWakelock::~ScopedWakelock() {
     release();
 }
 
-SileadDevice::ScopedWakelock::ScopedWakelock(ScopedWakelock&& other) noexcept
-    : mDevice(other.mDevice) {
-    other.mDevice = nullptr;
-}
-
-SileadDevice::ScopedWakelock& SileadDevice::ScopedWakelock::operator=(
-        ScopedWakelock&& other) noexcept {
-    if (this != &other) {
-        release();
-        mDevice = other.mDevice;
-        other.mDevice = nullptr;
-    }
-    return *this;
+void SileadDevice::ScopedWakelock::hold() {
+    mHeld = mDevice && mDevice->setWakelock(true);
 }
 
 void SileadDevice::ScopedWakelock::release() {
-    if (mDevice) {
+    if (mHeld) {
         mDevice->setWakelock(false);
-        mDevice = nullptr;
+        mHeld = false;
     }
 }
 

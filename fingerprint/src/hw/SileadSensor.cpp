@@ -84,20 +84,22 @@ bool isBlankAirFrame(const FrameStats& s) {
     return s.mean >= 242 && s.contrast < 6 && s.span() < 30;
 }
 
-class ScopedIrqDisable {
+// With the down IRQ disarmed no touch can wake a suspended AP, so take the wakelock back first.
+class ScopedDisarm {
   public:
-    explicit ScopedIrqDisable(SileadDevice* device) : mDevice(device) {}
-    ~ScopedIrqDisable() {
-        if (mDevice) {
-            mDevice->disableIrq();
-        }
+    ScopedDisarm(SileadDevice* device, SileadDevice::ScopedWakelock* awake)
+        : mDevice(device), mAwake(awake) {}
+    ~ScopedDisarm() {
+        mAwake->hold();
+        mDevice->disableIrq();
     }
 
-    ScopedIrqDisable(const ScopedIrqDisable&) = delete;
-    ScopedIrqDisable& operator=(const ScopedIrqDisable&) = delete;
+    ScopedDisarm(const ScopedDisarm&) = delete;
+    ScopedDisarm& operator=(const ScopedDisarm&) = delete;
 
   private:
     SileadDevice* mDevice;
+    SileadDevice::ScopedWakelock* mAwake;
 };
 
 FrameStats computeFrameStats(const uint8_t* buf, uint32_t len) {
@@ -248,6 +250,7 @@ FrameIoStatus SileadSensor::captureSensorFrame(uint32_t mode, const SileadGain& 
 
 IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount,
                                            uint32_t timeoutMs, const std::atomic<bool>& cancelFlag,
+                                           SileadDevice::ScopedWakelock* awake,
                                            bool* presentAtArm, int64_t idleSilenceMs,
                                            const IdleHook& onIdle) {
     if (presentAtArm) {
@@ -269,7 +272,7 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
     if (!mDevice->enableIrq()) {
         return IrqWaitResult::Error;
     }
-    ScopedIrqDisable irqGuard(mDevice);
+    ScopedDisarm disarm(mDevice, awake);
 
     // Re-check cancelFlag because SIFP_IOC_ENABLE_IRQ clears kernel sil_wait_cancel.
     if (cancelFlag.load(std::memory_order_acquire)) {
@@ -286,6 +289,7 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
                                                           : IrqWaitResult::Irq;
     }
 
+    awake->release();
     const int64_t deadlineMs = timeoutMs ? (steadyNowMs() + timeoutMs) : 0;
     const bool idleWatch = deadlineMs == 0 && idleSilenceMs > 0;
     uint32_t idleSliceMs = kIdleWaitSliceMs;
@@ -338,10 +342,11 @@ IrqWaitResult SileadSensor::waitForIrqMode(const sil_reg_pair* regs, uint32_t re
 
 IrqWaitResult SileadSensor::waitForFingerDown(uint32_t timeoutMs,
                                               const std::atomic<bool>& cancelFlag,
+                                              SileadDevice::ScopedWakelock* awake,
                                               bool* presentAtArm, int64_t idleSilenceMs,
                                               const IdleHook& onIdle) {
     return waitForIrqMode(kRegDownInt, static_cast<uint32_t>(std::size(kRegDownInt)), timeoutMs,
-                          cancelFlag, presentAtArm, idleSilenceMs, onIdle);
+                          cancelFlag, awake, presentAtArm, idleSilenceMs, onIdle);
 }
 
 IrqWaitResult SileadSensor::waitForFingerUp(uint32_t timeoutMs,

@@ -176,10 +176,12 @@ void OperationRunner::revokeChallenge(int64_t challenge) {
     mCb->onChallengeRevoked(challenge);
 }
 
-IrqWaitResult OperationRunner::waitForEnrollTouch(CancellationToken& token) {
+IrqWaitResult OperationRunner::waitForEnrollTouch(SileadDevice::ScopedWakelock* awake,
+                                                  CancellationToken& token) {
     const int64_t deadlineMs = LockoutTracker::bootTimeMs() + kEnrollTimeoutMs;
     for (;;) {
-        const IrqWaitResult w = mSensor->waitForFingerDown(kEnrollSilenceReinitMs, token.flag());
+        const IrqWaitResult w =
+                mSensor->waitForFingerDown(kEnrollSilenceReinitMs, token.flag(), awake);
         if (w != IrqWaitResult::Timeout || LockoutTracker::bootTimeMs() >= deadlineMs) {
             return w;
         }
@@ -205,6 +207,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
         return std::nullopt;
     }
 
+    auto awake = mSensor->acquireWakelock();
     // Boot-time setup alone can leave the sensor silent; re-init before waiting for IRQs.
     if (!mSensor->initSensor()) {
         LOG(ERROR) << "Failed to reset sensor before enroll";
@@ -236,7 +239,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
             break;
         }
 
-        const IrqWaitResult w = waitForEnrollTouch(token);
+        const IrqWaitResult w = waitForEnrollTouch(&awake, token);
         if (w == IrqWaitResult::Canceled || token.isCanceled()) {
             failError = Error::CANCELED;
             break;
@@ -250,93 +253,85 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
             break;
         }
 
-        {
-            auto wakelock = mSensor->acquireWakelock();
-            mCb->onAcquired(AcquiredInfo::START, 0);
+        mCb->onAcquired(AcquiredInfo::START, 0);
 
+        mAlgo->resetAgcState();
+        SileadGain usedGain;
+        const CaptureStatus cap =
+                mSensor->captureWithFastAgc(imgBuf.data(), &usedGain, token.flag(), agc);
+        if (cap == CaptureStatus::Canceled || token.isCanceled()) {
+            failError = Error::CANCELED;
+            break;
+        }
+        if (cap != CaptureStatus::Ok) {
             mAlgo->resetAgcState();
-            SileadGain usedGain;
-            const CaptureStatus cap =
-                    mSensor->captureWithFastAgc(imgBuf.data(), &usedGain, token.flag(), agc);
-            if (cap == CaptureStatus::Canceled || token.isCanceled()) {
-                failError = Error::CANCELED;
+            if (cap == CaptureStatus::Timeout || cap == CaptureStatus::SpiError) {
+                LOG(WARNING) << "enroll capture failed: status=" << static_cast<int>(cap);
+                mSensor->initSensor();
+            }
+            if (cap == CaptureStatus::NoFinger &&
+                mSensor->initializedWithin(kPostReinitPhantomWindowMs)) {
+                backoffAfterPhantom(++consecutivePhantom, token);
+                continue;
+            }
+            mCb->onAcquired(cap == CaptureStatus::NoFinger ? AcquiredInfo::LIFT_TOO_SOON
+                                                           : AcquiredInfo::INSUFFICIENT,
+                            0);
+            if (++badCount >= kEnrollMaxBadFrames) {
                 break;
             }
-            if (cap != CaptureStatus::Ok) {
-                mAlgo->resetAgcState();
-                if (cap == CaptureStatus::Timeout || cap == CaptureStatus::SpiError) {
-                    LOG(WARNING) << "enroll capture failed: status=" << static_cast<int>(cap);
-                    mSensor->initSensor();
-                }
-                if (cap == CaptureStatus::NoFinger &&
-                    mSensor->initializedWithin(kPostReinitPhantomWindowMs)) {
-                    wakelock.release();
-                    backoffAfterPhantom(++consecutivePhantom, token);
-                    continue;
-                }
-                mCb->onAcquired(cap == CaptureStatus::NoFinger ? AcquiredInfo::LIFT_TOO_SOON
-                                                               : AcquiredInfo::INSUFFICIENT,
-                                0);
-                if (++badCount >= kEnrollMaxBadFrames) {
-                    break;
-                }
-                if (badCount >= 2) {
-                    mSensor->resetLastGoodGain();
-                }
-                wakelock.release();
-                mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
-                continue;
+            if (badCount >= 2) {
+                mSensor->resetLastGoodGain();
             }
-
-            const EnrollStepResult step = mAlgo->enrollAddFrame(imgBuf.data());
-            framesAdded = true;
-            if (step.status == AlgoFrameStatus::DuplicateFinger) {
-                mCb->onAcquired(AcquiredInfo::IMMOBILE, 0);
-                wakelock.release();
-                mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
-                continue;
-            }
-            if (step.status != AlgoFrameStatus::Ok) {
-                mCb->onAcquired(mapAlgoErrorToAcquired(step.status), 0);
-                if (++badCount >= kEnrollMaxBadFrames) {
-                    break;
-                }
-                if (badCount >= 2) {
-                    mSensor->resetLastGoodGain();
-                }
-                wakelock.release();
-                mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
-                continue;
-            }
-
-            badCount = 0;
-            consecutivePhantom = 0;
-            mSensor->setLastGoodGain(usedGain);
-            mCb->onAcquired(AcquiredInfo::GOOD, 0);
-
-            if (step.remaining == 0) {
-                std::vector<uint8_t> tplBytes;
-                if (!mAlgo->enrollFinish(newFid, true, &tplBytes)) {
-                    break;
-                }
-                if (!mStore.saveTemplate(newFid, tplBytes)) {
-                    break;
-                }
-
-                mAuthenticatorId = static_cast<uint64_t>(randomNonZero64());
-                if (hat.userId != 0) {
-                    mSecureUserId = hat.userId;
-                }
-                persistMeta();
-                // libsl_fp_nosec leaves residual enroll state that breaks subsequent auth without reinit.
-                reloadTemplates(/*reinitAlgo=*/true);
-                mCb->onEnrollmentProgress(newFid, 0);
-                return PostUnlockWork{0, usedGain, false, /*waitFingerUp=*/true};
-            }
-
-            mCb->onEnrollmentProgress(newFid, step.remaining);
+            mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
+            continue;
         }
 
+        const EnrollStepResult step = mAlgo->enrollAddFrame(imgBuf.data());
+        framesAdded = true;
+        if (step.status == AlgoFrameStatus::DuplicateFinger) {
+            mCb->onAcquired(AcquiredInfo::IMMOBILE, 0);
+            mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
+            continue;
+        }
+        if (step.status != AlgoFrameStatus::Ok) {
+            mCb->onAcquired(mapAlgoErrorToAcquired(step.status), 0);
+            if (++badCount >= kEnrollMaxBadFrames) {
+                break;
+            }
+            if (badCount >= 2) {
+                mSensor->resetLastGoodGain();
+            }
+            mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
+            continue;
+        }
+
+        badCount = 0;
+        consecutivePhantom = 0;
+        mSensor->setLastGoodGain(usedGain);
+        mCb->onAcquired(AcquiredInfo::GOOD, 0);
+
+        if (step.remaining == 0) {
+            std::vector<uint8_t> tplBytes;
+            if (!mAlgo->enrollFinish(newFid, true, &tplBytes)) {
+                break;
+            }
+            if (!mStore.saveTemplate(newFid, tplBytes)) {
+                break;
+            }
+
+            mAuthenticatorId = static_cast<uint64_t>(randomNonZero64());
+            if (hat.userId != 0) {
+                mSecureUserId = hat.userId;
+            }
+            persistMeta();
+            // libsl_fp_nosec leaves residual enroll state that breaks subsequent auth without reinit.
+            reloadTemplates(/*reinitAlgo=*/true);
+            mCb->onEnrollmentProgress(newFid, 0);
+            return PostUnlockWork{0, usedGain, false, /*waitFingerUp=*/true};
+        }
+
+        mCb->onEnrollmentProgress(newFid, step.remaining);
         mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
     }
 
@@ -496,7 +491,7 @@ AlgoImageBuffer OperationRunner::prepareListening() {
 bool OperationRunner::waitForTouch(ListenState* listen, CancellationToken& token) {
     while (!token.isCanceled()) {
         const IrqWaitResult w = mSensor->waitForFingerDown(
-                0, token.flag(), &listen->presentAtArm, listen->idleSilenceMs,
+                0, token.flag(), &listen->awake, &listen->presentAtArm, listen->idleSilenceMs,
                 [this] { return onIdle(); });
         if (w == IrqWaitResult::Canceled || token.isCanceled()) {
             break;
@@ -546,68 +541,64 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
         return std::nullopt;
     }
 
+    ListenState listen(mSensor);
     auto imgBuf = prepareListening();
     if (!imgBuf) {
         return std::nullopt;
     }
 
-    ListenState listen;
     while (waitForTouch(&listen, token)) {
         bool skipFingerUpWait = false;
-        {
-            auto wakelock = mSensor->acquireWakelock();
-            const int64_t t0 = LockoutTracker::bootTimeMs();
-            const PressResult press = evaluateAuthPress(imgBuf.data(), token);
-            LOG(INFO) << "press outcome=" << static_cast<int>(press.outcome)
-                      << " fid=" << press.matchedFid << " cov=" << press.coverage
-                      << " q=" << press.quality << " captures=" << press.captures
-                      << " agc=" << press.usedAgc << " v0c=0x" << std::hex << press.lastV0c
-                      << std::dec << " present=" << listen.presentAtArm
-                      << " ms=" << (LockoutTracker::bootTimeMs() - t0);
-            if (press.outcome == PressOutcome::Canceled) {
-                mCb->onError(Error::CANCELED, 0);
+        const int64_t t0 = LockoutTracker::bootTimeMs();
+        const PressResult press = evaluateAuthPress(imgBuf.data(), token);
+        LOG(INFO) << "press outcome=" << static_cast<int>(press.outcome)
+                  << " fid=" << press.matchedFid << " cov=" << press.coverage
+                  << " q=" << press.quality << " captures=" << press.captures
+                  << " agc=" << press.usedAgc << " v0c=0x" << std::hex << press.lastV0c
+                  << std::dec << " present=" << listen.presentAtArm
+                  << " ms=" << (LockoutTracker::bootTimeMs() - t0);
+        if (press.outcome == PressOutcome::Canceled) {
+            mCb->onError(Error::CANCELED, 0);
+            return std::nullopt;
+        }
+        const bool postReinitPhantom =
+                listen.lastReinitMs > 0 &&
+                (t0 - listen.lastReinitMs) < kPostReinitPhantomWindowMs;
+        if (press.outcome == PressOutcome::NoFinger ||
+            (postReinitPhantom && press.outcome == PressOutcome::BadImage)) {
+            backoffAfterPhantom(++listen.phantoms, token);
+            continue;
+        }
+        listen.touched();
+        mCb->onAcquired(AcquiredInfo::START, 0);
+
+        if (press.outcome == PressOutcome::Matched) {
+            const bool metaDirty = mLockout.clear();
+            const auto hat = buildAuthToken(operationId);
+
+            mCb->onAcquired(AcquiredInfo::GOOD, 0);
+            mCb->onAuthenticationSucceeded(press.matchedFid, hat);
+
+            return PostUnlockWork{press.matchedFid, press.matchedGain, metaDirty,
+                                  /*waitFingerUp=*/true};
+        }
+
+        skipFingerUpWait = press.fingerGone;
+        if (press.outcome == PressOutcome::Mismatch) {
+            mCb->onAcquired(AcquiredInfo::GOOD, 0);
+            mCb->onAuthenticationFailed();
+            const LockoutStatus ls = mLockout.recordFailure();
+            persistMeta();
+            if (ls.mode == LockoutMode::Permanent) {
+                mCb->onLockoutPermanent();
                 return std::nullopt;
             }
-            const bool postReinitPhantom =
-                    listen.lastReinitMs > 0 &&
-                    (t0 - listen.lastReinitMs) < kPostReinitPhantomWindowMs;
-            if (press.outcome == PressOutcome::NoFinger ||
-                (postReinitPhantom && press.outcome == PressOutcome::BadImage)) {
-                wakelock.release();
-                backoffAfterPhantom(++listen.phantoms, token);
-                continue;
+            if (ls.mode == LockoutMode::Timed) {
+                mCb->onLockoutTimed(ls.remainingMs);
+                return std::nullopt;
             }
-            listen = ListenState{};
-            mCb->onAcquired(AcquiredInfo::START, 0);
-
-            if (press.outcome == PressOutcome::Matched) {
-                const bool metaDirty = mLockout.clear();
-                const auto hat = buildAuthToken(operationId);
-
-                mCb->onAcquired(AcquiredInfo::GOOD, 0);
-                mCb->onAuthenticationSucceeded(press.matchedFid, hat);
-
-                return PostUnlockWork{press.matchedFid, press.matchedGain, metaDirty,
-                                      /*waitFingerUp=*/true};
-            }
-
-            skipFingerUpWait = press.fingerGone;
-            if (press.outcome == PressOutcome::Mismatch) {
-                mCb->onAcquired(AcquiredInfo::GOOD, 0);
-                mCb->onAuthenticationFailed();
-                const LockoutStatus ls = mLockout.recordFailure();
-                persistMeta();
-                if (ls.mode == LockoutMode::Permanent) {
-                    mCb->onLockoutPermanent();
-                    return std::nullopt;
-                }
-                if (ls.mode == LockoutMode::Timed) {
-                    mCb->onLockoutTimed(ls.remainingMs);
-                    return std::nullopt;
-                }
-            } else {
-                mCb->onAcquired(mapAlgoErrorToAcquired(press.lastQuality), 0);
-            }
+        } else {
+            mCb->onAcquired(mapAlgoErrorToAcquired(press.lastQuality), 0);
         }
 
         if (!skipFingerUpWait) {
@@ -622,40 +613,37 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
         mCb->onError(Error::CANCELED, 0);
         return std::nullopt;
     }
+    ListenState listen(mSensor);
     auto imgBuf = prepareListening();
     if (!imgBuf) {
         return std::nullopt;
     }
 
     const AgcEvaluator agc = makeAgcEvaluator();
-    ListenState listen;
     // Verify each detect IRQ with a capture so a stuck-high IRQ line cannot wake-loop the screen.
     while (waitForTouch(&listen, token)) {
-        {
-            auto wakelock = mSensor->acquireWakelock();
-            mAlgo->resetAgcState();
-            SileadGain usedGain;
-            const CaptureStatus cap = mSensor->captureWithFastAgc(imgBuf.data(), &usedGain,
-                                                                  token.flag(), agc, true);
-            if (cap == CaptureStatus::Canceled || token.isCanceled()) {
-                mCb->onError(Error::CANCELED, 0);
-                return std::nullopt;
-            }
-            if (cap == CaptureStatus::Ok) {
-                int32_t cov = -1;
-                int32_t q = -1;
-                const AlgoFrameStatus status = mAlgo->probeFingerCoverage(imgBuf.data(), &cov, &q);
-                LOG(INFO) << "detect cov=" << cov << " q=" << q
-                          << " status=" << static_cast<int>(status);
-                if (status != AlgoFrameStatus::NoFinger && status != AlgoFrameStatus::Error) {
-                    mCb->onAcquired(AcquiredInfo::START, 0);
-                    mCb->onAcquired(AcquiredInfo::GOOD, 0);
-                    mCb->onInteractionDetected();
-                    return PostUnlockWork{0, usedGain, false, /*waitFingerUp=*/true};
-                }
-            }
-            mAlgo->resetAgcState();
+        mAlgo->resetAgcState();
+        SileadGain usedGain;
+        const CaptureStatus cap = mSensor->captureWithFastAgc(imgBuf.data(), &usedGain,
+                                                              token.flag(), agc, true);
+        if (cap == CaptureStatus::Canceled || token.isCanceled()) {
+            mCb->onError(Error::CANCELED, 0);
+            return std::nullopt;
         }
+        if (cap == CaptureStatus::Ok) {
+            int32_t cov = -1;
+            int32_t q = -1;
+            const AlgoFrameStatus status = mAlgo->probeFingerCoverage(imgBuf.data(), &cov, &q);
+            LOG(INFO) << "detect cov=" << cov << " q=" << q
+                      << " status=" << static_cast<int>(status);
+            if (status != AlgoFrameStatus::NoFinger && status != AlgoFrameStatus::Error) {
+                mCb->onAcquired(AcquiredInfo::START, 0);
+                mCb->onAcquired(AcquiredInfo::GOOD, 0);
+                mCb->onInteractionDetected();
+                return PostUnlockWork{0, usedGain, false, /*waitFingerUp=*/true};
+            }
+        }
+        mAlgo->resetAgcState();
 
         LOG(WARNING) << "detect irq without finger, rearming";
         mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());

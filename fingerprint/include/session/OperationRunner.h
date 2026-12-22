@@ -88,6 +88,15 @@ class OperationRunner {
     static constexpr int64_t kIdleSilenceReinitMs = 60000;
 
     struct ListenState {
+        explicit ListenState(SileadSensor* sensor) : awake(sensor->acquireWakelock()) {}
+
+        void touched() {
+            phantoms = 0;
+            idleSilenceMs = kIdleSilenceReinitMs;
+            lastReinitMs = 0;
+        }
+
+        SileadDevice::ScopedWakelock awake;
         bool presentAtArm = false;
         int32_t phantoms = 0;
         int64_t idleSilenceMs = kIdleSilenceReinitMs;
@@ -101,7 +110,8 @@ class OperationRunner {
     bool waitForTouch(ListenState* listen, CancellationToken& token);
     bool skipScreenOffPress(bool presentAtArm, CancellationToken& token);
     bool reinitSilentSensor(int64_t silenceMs, CancellationToken& token);
-    IrqWaitResult waitForEnrollTouch(CancellationToken& token);
+    IrqWaitResult waitForEnrollTouch(SileadDevice::ScopedWakelock* awake,
+                                     CancellationToken& token);
     void backoffAfterPhantom(int32_t consecutive, CancellationToken& token);
     void reloadTemplates(bool reinitAlgo);
     bool checkLockoutBeforeAuth();

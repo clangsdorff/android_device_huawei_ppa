@@ -36,13 +36,14 @@ class SileadDevice {
 
         ScopedWakelock(const ScopedWakelock&) = delete;
         ScopedWakelock& operator=(const ScopedWakelock&) = delete;
-        ScopedWakelock(ScopedWakelock&& other) noexcept;
-        ScopedWakelock& operator=(ScopedWakelock&& other) noexcept;
 
+        // Also needed while held: a down IRQ puts a 1 s timeout on the same wakeup source.
+        void hold();
         void release();
 
       private:
         SileadDevice* mDevice = nullptr;
+        bool mHeld = false;
     };
 
     SileadDevice() = default;

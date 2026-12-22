@@ -71,8 +71,10 @@ class SileadSensor {
     bool enterNormalMode();
 
     // With timeoutMs == 0 and idleSilenceMs > 0 the wait returns Timeout once the sensor has
-    // been silent for idleSilenceMs, so the caller can re-initialize it.
+    // been silent for idleSilenceMs, so the caller can re-initialize it. Releases awake only
+    // while the down IRQ is armed.
     IrqWaitResult waitForFingerDown(uint32_t timeoutMs, const std::atomic<bool>& cancelFlag,
+                                    SileadDevice::ScopedWakelock* awake,
                                     bool* presentAtArm = nullptr, int64_t idleSilenceMs = 0,
                                     const IdleHook& onIdle = {});
     IrqWaitResult waitForFingerUp(uint32_t timeoutMs, const std::atomic<bool>& cancelFlag);
@@ -96,7 +98,8 @@ class SileadSensor {
     FrameIoStatus captureSensorFrame(uint32_t mode, const SileadGain& gain, uint8_t* buf,
                                      uint32_t len);
     IrqWaitResult waitForIrqMode(const sil_reg_pair* regs, uint32_t regCount, uint32_t timeoutMs,
-                                 const std::atomic<bool>& cancelFlag, bool* presentAtArm,
+                                 const std::atomic<bool>& cancelFlag,
+                                 SileadDevice::ScopedWakelock* awake, bool* presentAtArm,
                                  int64_t idleSilenceMs, const IdleHook& onIdle);
     CaptureStatus runPartialAgcPhase(SileadGain* gain, const std::atomic<bool>& cancelFlag,
                                      const AgcEvaluator& evaluator);
