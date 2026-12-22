@@ -87,37 +87,34 @@ class OperationRunner {
     // do not wake the AP every minute.
     static constexpr int64_t kIdleSilenceReinitMs = 60000;
 
-    struct PhantomBurst {
-        int32_t count = 0;
-        int64_t lastMs = 0;
-    };
-
     struct ListenState {
         explicit ListenState(SileadSensor* sensor) : awake(sensor->acquireWakelock()) {}
 
         void touched() {
-            phantoms = PhantomBurst{};
+            phantoms = 0;
             idleSilenceMs = kIdleSilenceReinitMs;
             lastReinitMs = 0;
         }
 
         SileadDevice::ScopedWakelock awake;
+        AlgoImageBuffer frame;
         bool presentAtArm = false;
-        PhantomBurst phantoms;
+        int32_t phantoms = 0;
+        int64_t lastPhantomMs = 0;
         int64_t idleSilenceMs = kIdleSilenceReinitMs;
         int64_t lastReinitMs = 0;
     };
 
     AgcEvaluator makeAgcEvaluator();
     PressResult evaluateAuthPress(uint8_t* imgBuf, const CancellationToken& token);
-    AlgoImageBuffer prepareListening();
+    // Returns false after it reported the error.
+    bool prepareListening(ListenState* listen);
     // Returns false after it reported why listening ended.
     bool waitForTouch(ListenState* listen, CancellationToken& token);
     bool skipScreenOffPress(bool presentAtArm, CancellationToken& token);
     bool reinitSilentSensor(int64_t silenceMs, CancellationToken& token);
-    IrqWaitResult waitForEnrollTouch(SileadDevice::ScopedWakelock* awake,
-                                     CancellationToken& token);
-    void backoffAfterPhantom(PhantomBurst* burst, const CancellationToken& token,
+    IrqWaitResult waitForEnrollTouch(ListenState* listen, CancellationToken& token);
+    void backoffAfterPhantom(ListenState* listen, const CancellationToken& token,
                              std::chrono::milliseconds extraDelay = {});
     void reloadTemplates(bool reinitAlgo);
     bool checkLockoutBeforeAuth();

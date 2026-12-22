@@ -177,12 +177,11 @@ void OperationRunner::revokeChallenge(int64_t challenge) {
     mCb->onChallengeRevoked(challenge);
 }
 
-IrqWaitResult OperationRunner::waitForEnrollTouch(SileadDevice::ScopedWakelock* awake,
-                                                  CancellationToken& token) {
+IrqWaitResult OperationRunner::waitForEnrollTouch(ListenState* listen, CancellationToken& token) {
     const int64_t deadlineMs = LockoutTracker::bootTimeMs() + kEnrollTimeoutMs;
     for (;;) {
         const IrqWaitResult w =
-                mSensor->waitForFingerDown(kEnrollSilenceReinitMs, token.flag(), awake);
+                mSensor->waitForFingerDown(kEnrollSilenceReinitMs, token.flag(), &listen->awake);
         if (w != IrqWaitResult::Timeout || LockoutTracker::bootTimeMs() >= deadlineMs) {
             return w;
         }
@@ -208,7 +207,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
         return std::nullopt;
     }
 
-    auto awake = mSensor->acquireWakelock();
+    ListenState listen(mSensor);
     // Boot-time setup alone can leave the sensor silent; re-init before waiting for IRQs.
     if (!mSensor->initSensor()) {
         LOG(ERROR) << "Failed to reset sensor before enroll";
@@ -216,8 +215,8 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
         return std::nullopt;
     }
 
-    auto imgBuf = mAlgo->allocImageBuffer();
-    if (!imgBuf) {
+    listen.frame = mAlgo->allocImageBuffer();
+    if (!listen.frame) {
         mCb->onError(Error::UNABLE_TO_PROCESS, 0);
         return std::nullopt;
     }
@@ -230,7 +229,6 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
 
     const AgcEvaluator agc = makeAgcEvaluator();
     int32_t badCount = 0;
-    PhantomBurst phantoms;
     Error failError = Error::UNABLE_TO_PROCESS;
     bool framesAdded = false;
 
@@ -240,7 +238,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
             break;
         }
 
-        const IrqWaitResult w = waitForEnrollTouch(&awake, token);
+        const IrqWaitResult w = waitForEnrollTouch(&listen, token);
         if (w == IrqWaitResult::Canceled || token.isCanceled()) {
             failError = Error::CANCELED;
             break;
@@ -259,7 +257,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
         mAlgo->resetAgcState();
         SileadGain usedGain;
         const CaptureStatus cap =
-                mSensor->captureWithFastAgc(imgBuf.data(), &usedGain, token.flag(), agc);
+                mSensor->captureWithFastAgc(listen.frame.data(), &usedGain, token.flag(), agc);
         if (cap == CaptureStatus::Canceled || token.isCanceled()) {
             failError = Error::CANCELED;
             break;
@@ -272,7 +270,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
             }
             if (cap == CaptureStatus::NoFinger &&
                 mSensor->initializedWithin(kPostReinitPhantomWindowMs)) {
-                backoffAfterPhantom(&phantoms, token);
+                backoffAfterPhantom(&listen, token);
                 continue;
             }
             mCb->onAcquired(cap == CaptureStatus::NoFinger ? AcquiredInfo::LIFT_TOO_SOON
@@ -288,7 +286,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
             continue;
         }
 
-        const EnrollStepResult step = mAlgo->enrollAddFrame(imgBuf.data());
+        const EnrollStepResult step = mAlgo->enrollAddFrame(listen.frame.data());
         framesAdded = true;
         if (step.status == AlgoFrameStatus::DuplicateFinger) {
             mCb->onAcquired(AcquiredInfo::IMMOBILE, 0);
@@ -308,7 +306,7 @@ std::optional<PostUnlockWork> OperationRunner::enroll(const keymaster::HardwareA
         }
 
         badCount = 0;
-        phantoms = PhantomBurst{};
+        listen.touched();
         mSensor->setLastGoodGain(usedGain);
         mCb->onAcquired(AcquiredInfo::GOOD, 0);
 
@@ -467,31 +465,33 @@ bool OperationRunner::skipScreenOffPress(bool presentAtArm, CancellationToken& t
     return true;
 }
 
-void OperationRunner::backoffAfterPhantom(PhantomBurst* burst, const CancellationToken& token,
+void OperationRunner::backoffAfterPhantom(ListenState* listen, const CancellationToken& token,
                                           std::chrono::milliseconds extraDelay) {
     // Keeps a chattering IRQ line from spinning captures back to back.
-    if (LockoutTracker::bootTimeMs() - burst->lastMs > kPhantomBurstGapMs) {
-        burst->count = 0;
+    if (LockoutTracker::bootTimeMs() - listen->lastPhantomMs > kPhantomBurstGapMs) {
+        listen->phantoms = 0;
     }
-    if (++burst->count >= 2) {
-        token.sleepFor(std::chrono::milliseconds(std::min(burst->count, 5) * 200) + extraDelay);
+    if (++listen->phantoms >= 2) {
+        token.sleepFor(std::chrono::milliseconds(std::min(listen->phantoms, 5) * 200) +
+                       extraDelay);
     }
-    burst->lastMs = LockoutTracker::bootTimeMs();
+    listen->lastPhantomMs = LockoutTracker::bootTimeMs();
 }
 
-AlgoImageBuffer OperationRunner::prepareListening() {
+bool OperationRunner::prepareListening(ListenState* listen) {
     // Boot-time setup alone can leave the sensor silent; re-init before waiting for IRQs.
     if (!mSensor->initSensorIfStale(kSensorReinitIntervalMs)) {
         LOG(ERROR) << "Failed to reset sensor before listening";
         mSensor->markNeedsInit();
         mCb->onError(Error::HW_UNAVAILABLE, 0);
-        return {};
+        return false;
     }
-    auto imgBuf = mAlgo->allocImageBuffer();
-    if (!imgBuf) {
+    listen->frame = mAlgo->allocImageBuffer();
+    if (!listen->frame) {
         mCb->onError(Error::UNABLE_TO_PROCESS, 0);
+        return false;
     }
-    return imgBuf;
+    return true;
 }
 
 bool OperationRunner::waitForTouch(ListenState* listen, CancellationToken& token) {
@@ -548,15 +548,14 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
     }
 
     ListenState listen(mSensor);
-    auto imgBuf = prepareListening();
-    if (!imgBuf) {
+    if (!prepareListening(&listen)) {
         return std::nullopt;
     }
 
     while (waitForTouch(&listen, token)) {
         bool skipFingerUpWait = false;
         const int64_t t0 = LockoutTracker::bootTimeMs();
-        const PressResult press = evaluateAuthPress(imgBuf.data(), token);
+        const PressResult press = evaluateAuthPress(listen.frame.data(), token);
         LOG(INFO) << "press outcome=" << static_cast<int>(press.outcome)
                   << " fid=" << press.matchedFid << " cov=" << press.coverage
                   << " q=" << press.quality << " captures=" << press.captures
@@ -572,7 +571,7 @@ std::optional<PostUnlockWork> OperationRunner::authenticate(int64_t operationId,
                 (t0 - listen.lastReinitMs) < kPostReinitPhantomWindowMs;
         if (press.outcome == PressOutcome::NoFinger ||
             (postReinitPhantom && press.outcome == PressOutcome::BadImage)) {
-            backoffAfterPhantom(&listen.phantoms, token);
+            backoffAfterPhantom(&listen, token);
             continue;
         }
         listen.touched();
@@ -620,8 +619,7 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
         return std::nullopt;
     }
     ListenState listen(mSensor);
-    auto imgBuf = prepareListening();
-    if (!imgBuf) {
+    if (!prepareListening(&listen)) {
         return std::nullopt;
     }
 
@@ -630,7 +628,7 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
     while (waitForTouch(&listen, token)) {
         mAlgo->resetAgcState();
         SileadGain usedGain;
-        const CaptureStatus cap = mSensor->captureWithFastAgc(imgBuf.data(), &usedGain,
+        const CaptureStatus cap = mSensor->captureWithFastAgc(listen.frame.data(), &usedGain,
                                                               token.flag(), agc, true);
         if (cap == CaptureStatus::Canceled || token.isCanceled()) {
             mCb->onError(Error::CANCELED, 0);
@@ -639,7 +637,7 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
         if (cap == CaptureStatus::Ok) {
             int32_t cov = -1;
             int32_t q = -1;
-            const AlgoFrameStatus status = mAlgo->probeFingerCoverage(imgBuf.data(), &cov, &q);
+            const AlgoFrameStatus status = mAlgo->probeFingerCoverage(listen.frame.data(), &cov, &q);
             LOG(INFO) << "detect cov=" << cov << " q=" << q
                       << " status=" << static_cast<int>(status);
             if (status != AlgoFrameStatus::NoFinger && status != AlgoFrameStatus::Error) {
@@ -653,7 +651,7 @@ std::optional<PostUnlockWork> OperationRunner::detectInteraction(CancellationTok
 
         LOG(WARNING) << "detect irq without finger, rearming";
         mSensor->waitForFingerUp(kFingerUpWaitMs, token.flag());
-        backoffAfterPhantom(&listen.phantoms, token, kDetectRearmDelay);
+        backoffAfterPhantom(&listen, token, kDetectRearmDelay);
     }
     return std::nullopt;
 }
