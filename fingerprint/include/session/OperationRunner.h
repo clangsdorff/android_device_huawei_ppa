@@ -79,15 +79,24 @@ class OperationRunner {
         uint32_t lastV0c = 0;
     };
 
-    enum class TouchGate {
-        Proceed,
-        Skipped,
-        Canceled,
+    // The sensor can stop raising down IRQs during one long armed wait; re-init it after
+    // this much silence and back off while the device stays untouched so reset baseline IRQs
+    // do not wake the AP every minute.
+    static constexpr int64_t kIdleSilenceReinitMs = 60000;
+
+    struct ListenState {
+        bool presentAtArm = false;
+        int32_t phantoms = 0;
+        int64_t idleSilenceMs = kIdleSilenceReinitMs;
+        int64_t lastReinitMs = 0;
     };
 
     AgcEvaluator makeAgcEvaluator();
     PressResult evaluateAuthPress(uint8_t* imgBuf, const CancellationToken& token);
-    TouchGate gateScreenOffPress(bool presentAtArm, CancellationToken& token);
+    AlgoImageBuffer prepareListening();
+    // Returns false after it reported why listening ended.
+    bool waitForTouch(ListenState* listen, CancellationToken& token);
+    bool skipScreenOffPress(bool presentAtArm, CancellationToken& token);
     bool reinitSilentSensor(int64_t silenceMs, CancellationToken& token);
     IrqWaitResult waitForEnrollTouch(CancellationToken& token);
     void backoffAfterPhantom(int32_t consecutive, CancellationToken& token);
